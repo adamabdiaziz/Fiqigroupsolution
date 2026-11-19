@@ -1,16 +1,15 @@
 {
+  "//": "Extensions this project benefits from. VS Code offers these on first open.",
   "recommendations": [
-    "esbenp.prettier-vscode",
-    "dbaeumer.vscode-eslint",
-    "ms-vscode.live-server",
     "supabase.vscode-supabase-extension",
     "mtxr.sqltools",
     "mtxr.sqltools-driver-pg",
-    "eamodio.gitlens",
-    "github.vscode-pull-request-github",
+    "ritwickdey.liveserver",
+    "esbenp.prettier-vscode",
     "editorconfig.editorconfig",
-    "streetsidesoftware.code-spell-checker",
     "formulahendry.auto-rename-tag",
-    "ritwickdey.liveserver"
+    "streetsidesoftware.code-spell-checker",
+    "eamodio.gitlens",
+    "github.vscode-pull-request-github"
   ]
 }

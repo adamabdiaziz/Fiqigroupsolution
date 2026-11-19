@@ -28,7 +28,7 @@ const copyBtn = $('copyBtn');
 const say = (text, ok) => {
   if (!noteEl) return;
   noteEl.textContent = (ok ? '✓ ' : '⚠ ') + text;
-  noteEl.style.color = ok ? 'var(--green)' : '#b3261e';
+  noteEl.style.color = ok ? 'var(--mint)' : '#b3261e';
   noteEl.style.display = 'block';
 };
 

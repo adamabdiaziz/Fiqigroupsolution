@@ -306,7 +306,7 @@ function formCampaign(existing) {
   const cur = select('c-cur', ['USD', 'SOS'], { value: edit ? existing.currency : 'USD' });
   const loc = el('input', { id: 'c-loc', className: 'p-input', type: 'text', maxLength: 200, value: edit && existing.location ? existing.location : '' });
   const summary = el('textarea', { id: 'c-sum', className: 'p-textarea', maxLength: 500, value: edit && existing.summary ? existing.summary : '' });
-  const pub = el('input', { id: 'c-pub', type: 'checkbox', checked: edit ? existing.is_published : false, style: 'width:18px;height:18px;accent-color:#0c672e' });
+  const pub = el('input', { id: 'c-pub', type: 'checkbox', checked: edit ? existing.is_published : false, style: 'width:18px;height:18px;accent-color:#0a6e50' });
 
   // Keep the slug in step with the title until the user edits it themselves.
   let slugTouched = edit;
@@ -397,7 +397,7 @@ function formContribution() {
   const date = el('input', { id: 't-date', className: 'p-input', type: 'date', value: new Date().toISOString().slice(0, 10) });
   const status = el('select', { id: 't-status', className: 'p-select' });
   for (const [v, l] of [['la helay', 'La helay'], ['ballanqaad', 'Ballanqaad'], ['la joojiyay', 'La joojiyay']]) status.append(new Option(l, v));
-  const anon = el('input', { id: 't-anon', type: 'checkbox', style: 'width:18px;height:18px;accent-color:#0c672e' });
+  const anon = el('input', { id: 't-anon', type: 'checkbox', style: 'width:18px;height:18px;accent-color:#0a6e50' });
   const note = el('textarea', { id: 't-note', className: 'p-textarea', maxLength: 2000 });
 
   const body = el('div', { style: 'display:grid; gap:16px' },

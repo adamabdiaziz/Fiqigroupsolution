@@ -202,7 +202,7 @@ function wireForm() {
   const say = (text, ok) => {
     if (!note) return;
     note.textContent = (ok ? '✓ ' : '⚠ ') + text;
-    note.style.color = ok ? 'var(--green)' : '#b3261e';
+    note.style.color = ok ? 'var(--mint)' : '#b3261e';
     note.style.display = 'block';
   };
 

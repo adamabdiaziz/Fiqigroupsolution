@@ -11,7 +11,14 @@ const { createClient } = await import(
 );
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: { persistSession: false },
+  auth: {
+    // The portal spans several pages, so the session has to survive a
+    // navigation; without this every link would bounce back to sign-in.
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+    storageKey: 'fiqi-xirsi-auth',
+  },
   global: { headers: { 'x-application-name': 'fiqi-xirsi-web' } },
 });
 

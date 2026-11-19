@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="so"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guudmar — Fiqi Xirsi</title>
+<meta name="theme-color" content="#0c672e">
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/img/logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/portal.css">
+</head>
+<body class="portal-body">
+
+<div class="dash">
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="dash-side">
+    <a class="dash-brand" href="index.html" style="text-decoration:none; color:inherit">
+      <img src="assets/img/logo.jpg" alt="Fiqi Xirsi">
+      <span><b>Fiqi Xirsi</b><span>Maaraynta samafalka</span></span>
+    </a>
+
+    <nav class="dash-nav" id="dashNav">
+      <a href="#guudmar" data-view="guudmar" aria-current="page">
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none"><rect x="2.5" y="2.5" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="11.5" y="2.5" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="2.5" y="11.5" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="11.5" y="11.5" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/></svg>
+        Guudmar
+      </a>
+      <a href="#ololeyaal" data-view="ololeyaal">
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none"><path d="M3 7.5l7-4 7 4-7 4-7-4z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 12.5l7 4 7-4" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        Ololeyaasha
+      </a>
+      <a href="#tabaruc" data-view="tabaruc">
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none"><path d="M10 16.5s-6-3.8-6-8a3.4 3.4 0 016-2.2A3.4 3.4 0 0116 8.5c0 4.2-6 8-6 8z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        Tabaruca
+      </a>
+      <a href="#kharash" data-view="kharash">
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none"><rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 8.5h15" stroke="currentColor" stroke-width="1.5"/></svg>
+        Kharashyada
+        <span id="pendingDot" class="p-pill pill-warn" style="margin-inline-start:auto; display:none"></span>
+      </a>
+      <a href="#sanduuq" data-view="sanduuq">
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none"><rect x="2.5" y="5.5" width="15" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 9h15M13 12.5h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Sanduuqyada
+      </a>
+      <a href="#faa-iidaystayaal" data-view="faa-iidaystayaal" data-staff>
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none"><circle cx="7.5" cy="7" r="2.8" stroke="currentColor" stroke-width="1.5"/><path d="M2.8 16c0-2.6 2.1-4.4 4.7-4.4s4.7 1.8 4.7 4.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M13.5 5.5a2.6 2.6 0 010 5M15 15.6c0-2 .6-3.2-1-4.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Ka faa'iidaystayaal
+      </a>
+      <a href="#isticmaalayaal" data-view="isticmaalayaal" data-admin>
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="6.5" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M4 16.2c0-3 2.7-5 6-5s6 2 6 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Isticmaalayaasha
+      </a>
+      <a href="ololeyaasha.html">
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.5"/><path d="M2.6 10h14.8M10 2.5c4 4.6 4 10.4 0 15-4-4.6-4-10.4 0-15z" stroke="currentColor" stroke-width="1.5"/></svg>
+        Bogga dadweynaha
+      </a>
+    </nav>
+
+    <div class="dash-foot">
+      <button class="p-btn p-btn-quiet p-btn-sm p-btn-block" id="signOut" type="button" style="margin-bottom:12px">Ka bax</button>
+      © 2026 Fiqi Xirsi
+    </div>
+  </aside>
+
+  <!-- ===================== MAIN ===================== -->
+  <main class="dash-main">
+    <header class="dash-top">
+      <div>
+        <h1 id="viewTitle">Guudmar</h1>
+        <p id="viewLead">Xaaladda guud ee lacagta bulshada.</p>
+      </div>
+      <div class="who" id="who"></div>
+    </header>
+
+    <div id="views"></div>
+  </main>
+</div>
+
+<!-- modal host -->
+<div class="p-modal" id="modal" hidden>
+  <div class="p-modal-box" id="modalBox" role="dialog" aria-modal="true"></div>
+</div>
+
+<div id="toast" style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--green-800);color:#fff;padding:13px 20px;border-radius:12px;font-size:14px;font-weight:500;box-shadow:var(--sh-lg);opacity:0;pointer-events:none;transition:.25s;z-index:300;display:flex;align-items:center;gap:10px"></div>
+
+<script src="js/site.js"></script>
+<script type="module" src="js/maamulka.js"></script>
+</body></html>

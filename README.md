@@ -28,14 +28,23 @@ features that need to store data.
 ├── index.html                      home page
 ├── diiwaanka-ceelasha.html         well registry
 ├── casuumadda-caaqillada.html      elder invitations
-├── css/site.css                    shared stylesheet for all three pages
+├── ololeyaasha.html                public accountability page
+├── soo-gal.html                    sign in / sign up
+├── maamulka.html                   portal dashboard
+├── css/
+│   ├── site.css                    shared stylesheet, public site
+│   └── portal.css                  portal design layer: auth, dashboard, tables
 ├── js/
 │   ├── config.js                   public Supabase URL + anon key
 │   ├── supabase-client.js          shared browser client (supabase-js from CDN)
 │   ├── site.js                     sticky nav, scroll reveals, count-up, toast
 │   ├── contact-form.js             contact form → contact_messages
 │   ├── wells.js                    registry list, filters, submissions
-│   └── invitations.js              invitation text, WhatsApp hand-off, logging
+│   ├── invitations.js              invitation text, WhatsApp hand-off, logging
+│   ├── auth.js                     session, roles, money and date formatting
+│   ├── soo-gal.js                  sign in / sign up
+│   ├── maamulka.js                 dashboard views and forms
+│   └── ololeyaasha.js              public accountability page
 ├── assets/
 │   ├── img/                        logo, hero, about, story, elders, news
 │   ├── fonts/                      Spectral woff2 subsets (OFL, see archive note)
@@ -57,9 +66,65 @@ npm run dev          # serves the site at http://localhost:5173
 The pages load `supabase-js` from jsDelivr as an ES module, so they must be
 served over HTTP — opening the `.html` files straight off disk will not work.
 
+## The welfare portal
+
+The portal is the accountability half of the site: it records who contributed,
+what the money bought, and who approved the spending.
+
+| Page | Who it is for |
+|---|---|
+| `ololeyaasha.html` | **Public.** Campaign totals, per-fund balances and every approved expense. No login. |
+| `soo-gal.html` | Sign in or create an account. |
+| `maamulka.html` | The dashboard. One page, several views, filtered by role. |
+
+### Roles
+
+| Role | Can |
+|---|---|
+| `maamule` (admin) | Everything, including changing other people's roles |
+| `xisaabiye` (treasurer) | Record campaigns, contributions, expenses, beneficiaries |
+| `guddi` (committee) | Approve or reject expenses — but never record them |
+| `xubin` (member) | See their own contributions and the published reports |
+
+New sign-ups always start as `xubin`. Only a `maamule` can promote anyone, and
+the database rejects a user trying to promote themselves.
+
+### The three rules the database enforces
+
+These are triggers and policies, not UI checks, so they hold even if someone
+calls the API directly:
+
+1. **Nobody approves their own spending.** If the person who recorded an
+   expense is the one approving it, Postgres refuses.
+2. **A fund cannot be overdrawn.** Approving an expense fails if its own fund
+   does not hold the money — so general spending can never quietly borrow from
+   zakat, even when the campaign as a whole has a balance.
+3. **Zakat stays separate.** A zakat expense must name one of the eight
+   categories (Quran 9:60); a non-zakat expense must not carry one.
+
+Funds are `Guud` (general), `Zakada` (zakat), `Sadaqo` (sadaqah) and `Gaar`
+(earmarked). The eight zakat categories are recorded, not interpreted — the
+schema deliberately encodes no ruling on contested questions, so the
+organisation's own scholar decides and the record reflects that decision.
+
+### Creating the first administrator
+
+The role guard only applies to logged-in users, because something has to be
+able to appoint the first `maamule` when none exists yet. From the Supabase SQL
+editor:
+
+```sql
+update public.profiles set role = 'maamule'
+where id = (select id from auth.users where email = 'you@example.com');
+```
+
+> **You need a second person.** Because no one may approve their own expense,
+> a single admin cannot complete the spending flow alone. Appoint at least one
+> real `guddi` member before recording expenses.
+
 ## Database
 
-Three tables, all with Row Level Security enabled. The migrations in
+Six tables, all with Row Level Security enabled. The migrations in
 `supabase/migrations/` are the source of truth and have already been applied to
 the project above.
 
@@ -68,6 +133,16 @@ the project above.
 | `contact_messages` | `INSERT` a message | read anything back |
 | `wells` | `SELECT` rows where `is_approved = true`, `INSERT` with `is_approved = false` | read pending rows, approve its own submission |
 | `invitations` | `INSERT` a log entry | read anything back |
+| `profiles` | nothing | read or change anyone's role |
+| `campaigns` | `SELECT` published ones | see drafts |
+| `contributions` | nothing at all | see who gave, or how much |
+| `expenses` | `SELECT` approved ones on published campaigns | see drafts or pending ones |
+| `beneficiaries` | nothing at all | see who received help |
+
+Two views carry the public numbers without exposing anyone: `campaign_totals`
+(amounts and counts per campaign) and `fund_totals` (balance per fund). Both
+are aggregate-only, which is what lets a stranger verify a total without
+learning a single donor's name.
 
 Two consequences worth knowing:
 

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="so"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Soo gal — Fiqi Xirsi</title>
+<meta name="description" content="Soo gal portalka Fiqi Xirsi — maaraynta samafalka iyo xisaabtanka lacagta bulshada.">
+<meta name="theme-color" content="#0c672e">
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/img/logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/portal.css">
+</head>
+<body class="portal-body">
+
+<div class="auth-wrap">
+
+  <!-- ===================== LEFT: the promise ===================== -->
+  <aside class="auth-aside">
+    <a href="index.html" style="display:flex; align-items:center; gap:12px; text-decoration:none; color:inherit; position:relative; z-index:1">
+      <img src="assets/img/logo.jpg" alt="Fiqi Xirsi" style="height:46px; border-radius:9px; background:#fff; padding:3px">
+      <span>
+        <b style="display:block; font-size:17px; line-height:1.2">Fiqi Xirsi</b>
+        <span style="font-size:12px; color:rgba(255,255,255,.7)">Garasho Dhaqan iyo Guri Nabaddeed</span>
+      </span>
+    </a>
+
+    <div style="position:relative; z-index:1">
+      <span class="p-eyebrow" style="color:#e8c97a">Xisaabtan furan</span>
+      <h2>Lacagta bulshada — si cad looma arko, waa la xisaabtamaa.</h2>
+      <p>
+        Portalkan wuxuu muujiyaa cidda wax ku biirisay iyo meesha lacagtaas loo
+        geliyay — hal xarig oo laga bilaabo tabaruca ilaa kharashka.
+      </p>
+
+      <div class="auth-points">
+        <div>
+          <svg width="19" height="19" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="9" stroke="#e8c97a" stroke-width="1.5"/><path d="M6.2 10.3l2.4 2.4 5.2-5.4" stroke="#e8c97a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Qof keliya ma diiwaan gelin karo kharash isla markaana ansixin karo</span>
+        </div>
+        <div>
+          <svg width="19" height="19" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="9" stroke="#e8c97a" stroke-width="1.5"/><path d="M6.2 10.3l2.4 2.4 5.2-5.4" stroke="#e8c97a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Zakada waa ka gooni lacagta guud — lamana isku dari karo</span>
+        </div>
+        <div>
+          <svg width="19" height="19" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="9" stroke="#e8c97a" stroke-width="1.5"/><path d="M6.2 10.3l2.4 2.4 5.2-5.4" stroke="#e8c97a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Dadka la caawiyay magacyadooda lama muujiyo dadweynaha</span>
+        </div>
+      </div>
+    </div>
+
+    <p style="font-size:13px; color:rgba(255,255,255,.6); position:relative; z-index:1">
+      © 2026 Fiqi Xirsi · Buurtinle, Gobolka Nugaal
+    </p>
+  </aside>
+
+  <!-- ===================== RIGHT: the form ===================== -->
+  <main class="auth-main">
+    <div class="auth-card">
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" role="tab" id="tab-in" aria-selected="true" aria-controls="pane-in">Soo gal</button>
+        <button type="button" role="tab" id="tab-up" aria-selected="false" aria-controls="pane-up">Iska diiwaan geli</button>
+      </div>
+
+      <h1 id="formTitle" style="font-size:27px; line-height:1.25">Ku soo dhawoow</h1>
+      <p class="p-muted" id="formLead" style="margin-top:8px; font-size:15px">
+        Geli iimaylkaaga iyo furahaaga si aad u gasho portalka.
+      </p>
+
+      <!-- sign in -->
+      <form id="pane-in" class="p-card" style="margin-top:22px; display:grid; gap:16px" novalidate>
+        <div class="p-field">
+          <label for="in-email">Iimayl</label>
+          <input class="p-input" id="in-email" type="email" autocomplete="email" placeholder="magacaaga@tusaale.com" required>
+        </div>
+        <div class="p-field">
+          <label for="in-pw">Furaha sirta</label>
+          <input class="p-input" id="in-pw" type="password" autocomplete="current-password" placeholder="••••••••" required>
+        </div>
+        <button class="p-btn p-btn-primary p-btn-block" id="in-btn" type="submit">Soo gal</button>
+        <p class="p-msg" id="in-msg"></p>
+      </form>
+
+      <!-- sign up -->
+      <form id="pane-up" class="p-card" style="margin-top:22px; display:grid; gap:16px" novalidate hidden>
+        <div class="p-field">
+          <label for="up-name">Magacaaga oo dhan</label>
+          <input class="p-input" id="up-name" type="text" autocomplete="name" maxlength="120" placeholder="Tusaale: Cabdi Maxamed Faarax" required>
+        </div>
+        <div class="p-field">
+          <label for="up-email">Iimayl</label>
+          <input class="p-input" id="up-email" type="email" autocomplete="email" placeholder="magacaaga@tusaale.com" required>
+        </div>
+        <div class="p-field">
+          <label for="up-phone">Taleefan <span class="hint">(ikhtiyaari)</span></label>
+          <input class="p-input" id="up-phone" type="tel" autocomplete="tel" maxlength="32" placeholder="+252 90 779 6952">
+        </div>
+        <div class="p-field">
+          <label for="up-pw">Furaha sirta</label>
+          <input class="p-input" id="up-pw" type="password" autocomplete="new-password" minlength="8" placeholder="Ugu yaraan 8 xaraf" required>
+          <span class="hint">Ugu yaraan 8 xaraf. Isticmaal mid aan la saadaalin karin.</span>
+        </div>
+        <button class="p-btn p-btn-primary p-btn-block" id="up-btn" type="submit">Iska diiwaan geli</button>
+        <p class="p-msg" id="up-msg"></p>
+        <p class="p-note">
+          Akoon cusub wuxuu ku bilaabmaa doorka <b>Xubin</b>. Maamuluhu waa
+          kan keliya ee doorar kale ku siin kara.
+        </p>
+      </form>
+
+      <p style="margin-top:22px; font-size:14px" class="p-muted">
+        <a href="index.html" style="color:var(--green); font-weight:600">&larr; Ku noqo bogga hore</a>
+      </p>
+    </div>
+  </main>
+</div>
+
+<script type="module" src="js/soo-gal.js"></script>
+</body></html>

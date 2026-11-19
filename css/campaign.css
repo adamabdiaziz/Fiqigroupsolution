@@ -26,12 +26,12 @@
 .cmp-cover::after {
   content: "";
   position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(4,42,31,.18) 0%, rgba(4,42,31,.06) 40%, rgba(246,250,248,.96) 100%);
+  background: linear-gradient(180deg, rgba(20,43,35,.18) 0%, rgba(20,43,35,.06) 40%, rgba(246,250,248,.96) 100%);
 }
 .cmp-cover-empty {
   position: absolute; inset: 0;
   background:
-    radial-gradient(70% 90% at 78% 10%, rgba(53,196,148,.3), transparent 60%),
+    radial-gradient(70% 90% at 78% 10%, rgba(111,154,136,.3), transparent 60%),
     radial-gradient(60% 80% at 10% 20%, rgba(194,144,47,.22), transparent 62%),
     var(--grad-deep);
 }
@@ -86,7 +86,7 @@
   border: 1px solid var(--line);
   border-radius: var(--r-xl);
   padding: 26px;
-  box-shadow: 0 1px 2px rgba(16,40,32,.05), 0 20px 46px -26px rgba(10,110,80,.5);
+  box-shadow: 0 1px 2px rgba(16,40,32,.05), 0 20px 46px -26px rgba(47,90,75,.5);
 }
 
 .cmp-raised {
@@ -109,7 +109,7 @@
 }
 .cmp-bar > i {
   display: block; height: 100%; border-radius: 999px;
-  background: linear-gradient(90deg, #0a6e50, #14a97a 62%, #35c494);
+  background: linear-gradient(90deg, #2f5a4b, #527f6e 62%, #6f9a88);
   transition: width 1s cubic-bezier(.22,1,.36,1);
 }
 
@@ -139,7 +139,7 @@
 .cmp-btn:active { transform: translateY(1px); }
 .cmp-give {
   background: var(--grad-mint); color: #fff;
-  box-shadow: 0 2px 4px rgba(7,84,61,.28), 0 14px 28px -14px rgba(7,84,61,.8);
+  box-shadow: 0 2px 4px rgba(38,74,62,.28), 0 14px 28px -14px rgba(38,74,62,.8);
 }
 .cmp-share { background: #25d366; color: #06321d; border-color: #25d366; }
 .cmp-share:hover { background: #1fbb59; }

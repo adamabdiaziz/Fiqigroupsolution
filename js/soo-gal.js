@@ -1,104 +1,161 @@
-/** Fiqi Xirsi — sign-in and sign-up behaviour for soo-gal.html. */
-import { signIn, signUp, authMessage, currentProfile } from './auth.js';
+/**
+ * Fiqi Xirsi — sign in (soo-gal.html).
+ *
+ * Two steps: password, then — only for accounts that have turned it on — a
+ * six-digit code from an authenticator app. There is no open sign-up: an
+ * administrator creates accounts and sends a one-time link (furaha.html).
+ *
+ * Error copy never says whether an email address has an account: "email or
+ * password is wrong" either way, so the form can't be used to discover who
+ * is registered.
+ */
+import { supabase } from './supabase-client.js';
 
 const $ = (id) => document.getElementById(id);
+const steps = { pw: $('step-pw'), code: $('step-2fa'), forgot: $('step-forgot') };
 
-/** Where to land after a successful sign-in. */
+function show(name) {
+  for (const [k, el] of Object.entries(steps)) el.hidden = k !== name;
+  const focus = { pw: 'email', code: 'code', forgot: 'forgotBack' }[name];
+  setTimeout(() => $(focus)?.focus(), 30);
+}
+
+function say(id, text) {
+  const el = $(id);
+  el.textContent = text;
+  el.hidden = !text;
+}
+
+/** Only ever return to a page of this site. */
 function destination() {
-  const wanted = new URLSearchParams(location.search).get('ku-noqo');
-  // Only ever return to a page of this site, never an absolute URL.
-  if (wanted && /^[\w.-]+\.html(\?[\w%=&.-]*)?$/.test(wanted)) return wanted;
+  const want = new URLSearchParams(location.search).get('ku-noqo');
+  if (want && /^[\w.-]+\.html([?#][\w%=&.#-]*)?$/.test(want)) return want;
   return 'maamulka.html';
 }
 
-// Already signed in? Go straight through.
-currentProfile().then((p) => {
-  if (p) location.replace(destination());
-});
-
-/* ------------------------------------------------------------------ tabs */
-const tabIn = $('tab-in');
-const tabUp = $('tab-up');
-const paneIn = $('pane-in');
-const paneUp = $('pane-up');
-
-function show(which) {
-  const signingIn = which === 'in';
-  tabIn.setAttribute('aria-selected', String(signingIn));
-  tabUp.setAttribute('aria-selected', String(!signingIn));
-  paneIn.hidden = !signingIn;
-  paneUp.hidden = signingIn;
-  $('formTitle').textContent = signingIn ? 'Ku soo dhawoow' : 'Samee akoon cusub';
-  $('formLead').textContent = signingIn
-    ? 'Geli iimaylkaaga iyo furahaaga si aad u gasho portalka.'
-    : 'Buuxi faahfaahintaada si aad u hesho akoon.';
-}
-tabIn.addEventListener('click', () => show('in'));
-tabUp.addEventListener('click', () => show('up'));
-
-/* --------------------------------------------------------------- helpers */
-const say = (el, text, ok) => {
-  el.textContent = text;
-  el.className = 'p-msg on ' + (ok ? 'p-msg-ok' : 'p-msg-bad');
-};
-
-const busy = (btn, on, labelBusy, label) => {
+function busy(btn, on, label) {
   btn.disabled = on;
-  btn.textContent = on ? labelBusy : label;
-};
+  btn.replaceChildren(...(on ? [Object.assign(document.createElement('span'), { className: 'af-spin' }), document.createTextNode(' Fadlan sug…')] : [document.createTextNode(label)]));
+}
 
-/* --------------------------------------------------------------- sign in */
-paneIn.addEventListener('submit', async (e) => {
+/** After a password sign-in: is a second step needed? */
+async function next() {
+  const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (data && data.nextLevel === 'aal2' && data.currentLevel !== 'aal2') { show('code'); return; }
+  location.replace(destination());
+}
+
+/* --------------------------------------------------------- show / hide */
+for (const t of document.querySelectorAll('[data-toggle]')) {
+  t.addEventListener('click', () => {
+    const input = $(t.dataset.toggle);
+    const reveal = input.type === 'password';
+    input.type = reveal ? 'text' : 'password';
+    t.textContent = reveal ? 'Qari' : 'Muuji';
+    t.setAttribute('aria-pressed', String(reveal));
+    t.setAttribute('aria-label', reveal ? 'Qari furaha' : 'Muuji furaha');
+    input.focus();
+  });
+}
+
+/* ------------------------------------------------------------ password */
+$('pwForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const msg = $('in-msg');
-  const btn = $('in-btn');
-  const email = $('in-email').value.trim();
-  const pw = $('in-pw').value;
+  say('pwMsg', '');
+  const email = $('email').value.trim();
+  const pw = $('pw').value;
+  const btn = $('pwBtn');
+  $('email').setAttribute('aria-invalid', String(!email));
+  $('pw').setAttribute('aria-invalid', String(!pw));
+  if (!email || !pw) { say('pwMsg', 'Geli iimaylkaaga iyo furahaaga.'); return; }
 
-  if (!email || !pw) {
-    say(msg, 'Fadlan geli iimaylka iyo furaha.', false);
+  busy(btn, true);
+  const { error } = await supabase.auth.signInWithPassword({ email, password: pw });
+  if (error) {
+    const m = (error.message || '').toLowerCase();
+    let text = 'Iimaylka ama furaha waa khaldan yahay.';
+    if (error.status === 429 || m.includes('rate limit') || m.includes('too many')) text = 'Isku day badan ayaa la sameeyay. Sug dhowr daqiiqo, kadibna isku day mar kale.';
+    else if (m.includes('email not confirmed')) text = 'Akoonkan weli lama dhammaystirin. Fur xiriirka maamulaha kuu soo diray si aad u doorato furahaaga.';
+    else if (m.includes('failed to fetch') || m.includes('network')) text = 'Internetka ayaa go’ay. Hubi xiriirkaaga oo isku day mar kale.';
+    say('pwMsg', text);
+    $('pw').value = '';
+    // A short pause after a failure blunts rapid guessing from this form.
+    setTimeout(() => busy(btn, false, 'Soo gal'), 1200);
+    $('pw').focus();
     return;
   }
-
-  busy(btn, true, 'Waa la galayaa…', 'Soo gal');
-  try {
-    await signIn(email, pw);
-    location.href = destination();
-  } catch (error) {
-    console.error('[fiqi] sign-in failed:', error);
-    say(msg, authMessage(error), false);
-    busy(btn, false, '', 'Soo gal');
-  }
+  busy(btn, false, 'Soo gal');
+  await next();
 });
 
-/* --------------------------------------------------------------- sign up */
-paneUp.addEventListener('submit', async (e) => {
+/* ---------------------------------------------------------- 2FA code */
+$('code').addEventListener('input', (e) => {
+  e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+  if (e.target.value.length === 6) $('codeForm').requestSubmit();
+});
+
+$('codeForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const msg = $('up-msg');
-  const btn = $('up-btn');
-  const name = $('up-name').value.trim();
-  const email = $('up-email').value.trim();
-  const phone = $('up-phone').value.trim();
-  const pw = $('up-pw').value;
+  say('codeMsg', '');
+  const code = $('code').value.trim();
+  const btn = $('codeBtn');
+  if (code.length !== 6) { say('codeMsg', 'Koodku waa lix lambar.'); return; }
 
-  if (name.length < 2) { say(msg, 'Fadlan geli magacaaga oo dhan.', false); $('up-name').focus(); return; }
-  if (!email)          { say(msg, 'Fadlan geli iimaylkaaga.', false); $('up-email').focus(); return; }
-  if (pw.length < 8)   { say(msg, 'Furahu waa inuu ugu yaraan 8 xaraf ahaadaa.', false); $('up-pw').focus(); return; }
+  busy(btn, true);
+  const { data: f, error: le } = await supabase.auth.mfa.listFactors();
+  const factor = (f?.totp || []).find((x) => x.status === 'verified');
+  if (le || !factor) { busy(btn, false, 'Xaqiiji'); say('codeMsg', 'Xaqiijinta labaad lama helin. Ka bax oo dib u soo gal.'); return; }
 
-  busy(btn, true, 'Waa la diiwaan gelinayaa…', 'Iska diiwaan geli');
-  try {
-    await signUp(email, pw, name, phone);
-    // With email confirmation on, there is no session yet; with it off there is.
-    const profile = await currentProfile();
-    if (profile) {
-      location.href = destination();
-      return;
-    }
-    say(msg, 'Akoonkaaga waa la sameeyay. Hubi iimaylkaaga si aad u xaqiijiso, ka dibna soo gal.', true);
-    busy(btn, false, '', 'Iska diiwaan geli');
-  } catch (error) {
-    console.error('[fiqi] sign-up failed:', error);
-    say(msg, authMessage(error), false);
-    busy(btn, false, '', 'Iska diiwaan geli');
+  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+  if (error) {
+    busy(btn, false, 'Xaqiiji');
+    say('codeMsg', error.status === 429 ? 'Isku day badan. Sug hal daqiiqo.' : 'Koodku waa khaldan yahay ama wuu dhacay. Geli kan hadda app-ka ka muuqda.');
+    $('code').value = '';
+    $('code').focus();
+    return;
   }
+  location.replace(destination());
 });
+
+$('codeCancel').addEventListener('click', async () => {
+  await supabase.auth.signOut();
+  $('code').value = '';
+  show('pw');
+});
+
+/* -------------------------------------------------------------- forgot */
+$('forgotBtn').addEventListener('click', () => show('forgot'));
+$('forgotBack').addEventListener('click', () => show('pw'));
+
+(async function contacts() {
+  const { data: s } = await supabase.from('org_settings').select('phone, whatsapp, email, org_name').eq('id', 1).maybeSingle();
+  const box = $('forgotContact');
+  const line = $('contactLine');
+  if (!s) return;
+  const wa = String(s.whatsapp || s.phone || '').replace(/\D/g, '');
+  const items = [];
+  if (wa) {
+    const a = document.createElement('a');
+    a.className = 'af-btn';
+    a.href = `https://wa.me/${wa}?text=${encodeURIComponent(`Asc, furaha portalka ${s.org_name || 'Fiqi Xirsi'} waan ilaaway. Fadlan ii soo dir xiriir cusub.`)}`;
+    a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = 'Weydii maamulaha — WhatsApp';
+    items.push(a);
+  }
+  if (s.phone) {
+    const a = document.createElement('a');
+    a.className = 'af-btn af-btn-sec';
+    a.href = `tel:${s.phone.replace(/\s/g, '')}`;
+    a.textContent = `Wac ${s.phone}`;
+    items.push(a);
+  }
+  box.replaceChildren(...items);
+  if (s.phone && line) line.append(document.createTextNode(` · ${s.phone}`));
+})();
+
+/* ---------------------------------------------------------------- boot */
+(async () => {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) { show('pw'); return; }
+  await next();
+})();

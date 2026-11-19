@@ -13,8 +13,8 @@
   --ink-3: #64756c;
 
   /* Semantic colour for money and state */
-  --pos:        #0a6e50;
-  --pos-soft:   #d6f7e8;
+  --pos:        #2f5a4b;
+  --pos-soft:   #e3ece7;
   --warn:       #8a5a07;
   --warn-soft:  #fdf0da;
   --neg:        #99221a;
@@ -25,15 +25,15 @@
   /* Layered, warm elevation */
   --sh-xs:   0 1px 2px rgba(16,40,32, .06);
   --sh-ring: 0 0 0 1px rgba(16,40,32, .06);
-  --sh-up:   0 18px 40px -16px rgba(10,110,80, .28), 0 2px 8px rgba(16,40,32, .06);
-  --sh-deep: 0 36px 80px -28px rgba(7,84,61, .40), 0 4px 14px rgba(16,40,32, .08);
+  --sh-up:   0 18px 40px -16px rgba(47,90,75, .28), 0 2px 8px rgba(16,40,32, .06);
+  --sh-deep: 0 36px 80px -28px rgba(38,74,62, .40), 0 4px 14px rgba(16,40,32, .08);
 
   /* Premium surface treatments */
   --grad-gold:  linear-gradient(135deg, #d8a845 0%, #c2902f 48%, #a97a22 100%);
   --grad-sheen: linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,0));
   --grad-paper: linear-gradient(168deg, #ffffff 0%, #f4faf7 100%);
 
-  --ring-focus: 0 0 0 3px rgba(20,169,122, .18);
+  --ring-focus: 0 0 0 3px rgba(82,127,110, .18);
 
   /* Tabular figures for every money column */
   --num: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -44,7 +44,7 @@
 .portal-body {
   background:
     radial-gradient(1200px 600px at 85% -10%, rgba(194, 144, 47, .07), transparent 60%),
-    radial-gradient(900px 500px at -10% 0%, rgba(20,169,122, .06), transparent 55%),
+    radial-gradient(900px 500px at -10% 0%, rgba(82,127,110, .06), transparent 55%),
     var(--bg);
   min-height: 100vh;
 }
@@ -161,7 +161,7 @@
   width: 3px;
   background: var(--grad-gold);
 }
-.stat-green::after { background: linear-gradient(180deg, #14a97a, #07543d); }
+.stat-green::after { background: linear-gradient(180deg, #527f6e, #264a3e); }
 .stat-warn::after  { background: linear-gradient(180deg, #d9a43c, #8a5a07); }
 .stat-neg::after   { background: linear-gradient(180deg, #c2503f, #99221a); }
 
@@ -205,7 +205,7 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #0d8b64, #14a97a 60%, #d8a845);
+  background: linear-gradient(90deg, #3f6b5c, #527f6e 60%, #d8a845);
   transition: width .9s cubic-bezier(.22, 1, .36, 1);
 }
 .p-progress-lab {
@@ -324,9 +324,9 @@
 .p-btn-primary {
   background: var(--grad-mint);
   color: #fff;
-  box-shadow: 0 1px 2px rgba(7,84,61, .3), 0 8px 20px -10px rgba(7,84,61, .6);
+  box-shadow: 0 1px 2px rgba(38,74,62, .3), 0 8px 20px -10px rgba(38,74,62, .6);
 }
-.p-btn-primary:hover:not([disabled]) { box-shadow: 0 2px 4px rgba(7,84,61,.32), 0 14px 28px -12px rgba(7,84,61,.7); }
+.p-btn-primary:hover:not([disabled]) { box-shadow: 0 2px 4px rgba(38,74,62,.32), 0 14px 28px -12px rgba(38,74,62,.7); }
 
 .p-btn-gold { background: var(--grad-gold); color: #3a2a05; }
 
@@ -624,7 +624,7 @@
   height: auto;
   z-index: 1;
   background:
-    linear-gradient(168deg, rgba(4,42,31,.80) 0%, rgba(5,56,42,.86) 42%, rgba(3,34,25,.96) 100%),
+    linear-gradient(168deg, rgba(20,43,35,.80) 0%, rgba(28,58,48,.86) 42%, rgba(16,36,29,.96) 100%),
     radial-gradient(70% 46% at 88% 2%, rgba(194,144,47,.22), transparent 62%);
   pointer-events: none;
 }
@@ -650,4 +650,4 @@
 .auth-aside p { color: rgba(255,255,255,.88); }
 .auth-aside h2,
 .auth-aside p,
-.auth-aside .auth-points { text-shadow: 0 1px 3px rgba(3,30,22,.45); }
+.auth-aside .auth-points { text-shadow: 0 1px 3px rgba(14,32,26,.45); }

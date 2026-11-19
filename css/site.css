@@ -536,30 +536,30 @@
    FIQI XIRSI — Garasho Dhaqan iyo Guri Nabaddeed
    Urur dhaqan oo ka shaqeeya nabadda, xalinta khilaafaadka
    iyo horumarinta bulshada.
-   Brand: cagaar keyn #0A6E50 · dahab acacia #C2902F
+   Brand: cagaar keyn #2F5A4B · dahab acacia #C2902F
    Type: Spectral (serif) · IBM Plex Sans (body)
    ============================================================ */
 
 :root {
   /* ---- Mint scale ------------------------------------------------------
-     The primary (--mint, #0a6e50) is a DEEP mint, about 5.6:1 on white, so
+     The primary (--mint, #2f5a4b) is a DEEP mint, about 5.6:1 on white, so
      it is safe for body links, labels and icon strokes. The bright mints
      (400/500) are for fills, gradients and accents only — as text on a light
      background they would fail contrast. Pick from this scale rather than
      inventing a one-off hex. */
-  --mint-50:   #f0fdf7;
-  --mint-100:  #d6f7e8;
-  --mint-200:  #a9edd1;
-  --mint-300:  #6fdcb4;
-  --mint-400:  #35c494;
-  --mint-500:  #14a97a;
-  --mint-600:  #0d8b64;
-  --mint:      #0a6e50;   /* primary */
-  --mint-700:  #07543d;
-  --mint-800:  #05382a;
-  --mint-900:  #042a1f;
-  --mint-soft: #d6f7e8;
-  --mint-tint: #f0fdf7;
+  --mint-50:   #f3f7f5;
+  --mint-100:  #e3ece7;
+  --mint-200:  #c6d8cf;
+  --mint-300:  #9dbcae;
+  --mint-400:  #6f9a88;
+  --mint-500:  #527f6e;
+  --mint-600:  #3f6b5c;
+  --mint:      #2f5a4b;   /* primary */
+  --mint-700:  #264a3e;
+  --mint-800:  #1c3a30;
+  --mint-900:  #142b23;
+  --mint-soft: #e3ece7;
+  --mint-tint: #f3f7f5;
 
   /* Warm accent — acacia / savanna, kept as the counterweight to all the
      cool mint so the palette does not read clinical. */
@@ -594,14 +594,14 @@
   --sh-sm: 0 1px 2px rgba(16,40,32,.05), 0 1px 1px rgba(16,40,32,.04);
   --sh-md: 0 2px 6px rgba(16,40,32,.05), 0 10px 24px rgba(16,40,32,.07);
   --sh-lg: 0 6px 14px rgba(16,40,32,.06), 0 24px 54px rgba(16,40,32,.12);
-  --sh-mint: 0 18px 40px -18px rgba(10,110,80,.45);
+  --sh-mint: 0 18px 40px -18px rgba(47,90,75,.45);
 
   --pad: clamp(20px, 5vw, 92px);
   --maxw: 1220px;
 
-  --grad-mint:  linear-gradient(150deg, #0d8b64 0%, #0a6e50 52%, #07543d 100%);
-  --grad-deep:  linear-gradient(155deg, #07543d 0%, #05382a 60%, #042a1f 100%);
-  --grad-fresh: linear-gradient(135deg, #35c494 0%, #14a97a 55%, #0d8b64 100%);
+  --grad-mint:  linear-gradient(150deg, #3f6b5c 0%, #2f5a4b 52%, #264a3e 100%);
+  --grad-deep:  linear-gradient(155deg, #264a3e 0%, #1c3a30 60%, #142b23 100%);
+  --grad-fresh: linear-gradient(135deg, #6f9a88 0%, #527f6e 55%, #3f6b5c 100%);
   --grad-gold:  linear-gradient(135deg, #d8a845 0%, #c2902f 50%, #a97a22 100%);
   --grad-warm:  linear-gradient(160deg, #ffffff, #eef5f1);
 }
@@ -685,7 +685,7 @@ button { font-family: inherit; cursor: pointer; }
 .ph {
   position: relative; overflow: hidden; border-radius: var(--r-lg);
   background:
-    repeating-linear-gradient(135deg, rgba(20,169,122,.05) 0 10px, rgba(20,169,122,.02) 10px 20px),
+    repeating-linear-gradient(135deg, rgba(82,127,110,.05) 0 10px, rgba(82,127,110,.02) 10px 20px),
     var(--mint-tint);
   border: 1px solid var(--line);
   display: grid; place-items: center;
@@ -693,7 +693,7 @@ button { font-family: inherit; cursor: pointer; }
 .ph .ph-lab {
   font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-size: 12px; letter-spacing: .04em; color: var(--mint); opacity: .72;
-  text-align: center; padding: 12px 16px; border: 1px dashed rgba(20,169,122,.3);
+  text-align: center; padding: 12px 16px; border: 1px dashed rgba(82,127,110,.3);
   border-radius: 8px; background: rgba(255,255,255,.5);
 }
 
@@ -729,13 +729,13 @@ button { font-family: inherit; cursor: pointer; }
 
 /* ============ HERO ============ */
 .hero { position: relative; overflow: hidden; padding-top: clamp(36px,5vw,70px); padding-bottom: clamp(48px,7vw,100px);   background:
-    radial-gradient(900px 480px at 88% -12%, rgba(53,196,148,.22), transparent 62%),
+    radial-gradient(900px 480px at 88% -12%, rgba(111,154,136,.22), transparent 62%),
     radial-gradient(700px 420px at -5% 10%, rgba(194,144,47,.10), transparent 58%),
     linear-gradient(180deg, var(--mint-50) 0%, var(--bg) 62%);
 }
 .hero::before { content: ""; position: absolute; inset: 0; background:
   radial-gradient(54% 50% at 84% -8%, rgba(194,144,47,.12), transparent 60%),
-  radial-gradient(46% 56% at 4% 6%, rgba(20,169,122,.07), transparent 62%); pointer-events: none; }
+  radial-gradient(46% 56% at 4% 6%, rgba(82,127,110,.07), transparent 62%); pointer-events: none; }
 .hero-grid { position: relative; display: grid; grid-template-columns: 1.08fr .92fr; gap: clamp(28px,4vw,62px); align-items: center; }
 .hero h1 { font-size: clamp(38px, 5.6vw, 70px); font-weight: 600; letter-spacing: -0.02em; }
 .hero h1 .leaf { color: var(--mint-600); }
@@ -811,7 +811,7 @@ button { font-family: inherit; cursor: pointer; }
 .approach { background: var(--grad-mint); color: #d9e8dc; position: relative; overflow: hidden; }
 .approach::before { content: ""; position: absolute; inset: 0; background:
   radial-gradient(46% 60% at 88% 0%, rgba(194,144,47,.18), transparent 58%),
-  radial-gradient(40% 50% at 0% 100%, rgba(20,169,122,.5), transparent 60%); }
+  radial-gradient(40% 50% at 0% 100%, rgba(82,127,110,.5), transparent 60%); }
 .approach .eyebrow { color: #e8c987; }
 .approach .eyebrow::before { background: #e8c987; }
 .approach h2 { color: #fff; }
@@ -855,13 +855,13 @@ button { font-family: inherit; cursor: pointer; }
 .elder:hover { transform: translateY(-4px); box-shadow: var(--sh-md); border-color: var(--line-2); }
 .elder .ph-av, .elder image-slot.av { width: 100px; height: 100px; border-radius: 50%; margin: 0 auto 18px; display: grid; place-items: center; font-family: "Spectral", serif; font-weight: 600; font-size: 30px; color: #fff; position: relative; box-shadow: inset 0 0 0 4px rgba(255,255,255,.25), var(--sh-sm); }
 .elder image-slot.av { overflow: hidden; }
-.elder:nth-child(4n+1) image-slot.av { box-shadow: 0 0 0 3px #0a6e50, var(--sh-sm); }
+.elder:nth-child(4n+1) image-slot.av { box-shadow: 0 0 0 3px #2f5a4b, var(--sh-sm); }
 .elder:nth-child(4n+2) image-slot.av { box-shadow: 0 0 0 3px #c2902f, var(--sh-sm); }
-.elder:nth-child(4n+3) image-slot.av { box-shadow: 0 0 0 3px #07543d, var(--sh-sm); }
+.elder:nth-child(4n+3) image-slot.av { box-shadow: 0 0 0 3px #264a3e, var(--sh-sm); }
 .elder:nth-child(4n)   image-slot.av { box-shadow: 0 0 0 3px #b1592f, var(--sh-sm); }
-.elder:nth-child(1) .ph-av { background: linear-gradient(150deg,#0a6e50,#05382a); }
+.elder:nth-child(1) .ph-av { background: linear-gradient(150deg,#2f5a4b,#1c3a30); }
 .elder:nth-child(2) .ph-av { background: linear-gradient(150deg,#c2902f,#9a6f1f); }
-.elder:nth-child(3) .ph-av { background: linear-gradient(150deg,#07543d,#0a6e50); }
+.elder:nth-child(3) .ph-av { background: linear-gradient(150deg,#264a3e,#2f5a4b); }
 .elder:nth-child(4) .ph-av { background: linear-gradient(150deg,#b1592f,#8a4421); }
 .elder h3 { font-size: 19px; }
 .elder .role { font-size: 13.5px; color: var(--gold); font-weight: 600; margin-top: 6px; }
@@ -922,7 +922,7 @@ image-slot.nimg      { aspect-ratio: 16/10; height: auto; border-radius: 0; bord
   width: 100%; border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 12px 14px;
   font-family: inherit; font-size: 15px; color: var(--ink); background: var(--surface); transition: border-color .16s, box-shadow .16s;
 }
-.field input:focus, .field textarea:focus, .field select:focus { outline: 0; border-color: var(--mint); box-shadow: 0 0 0 4px rgba(20,169,122,.1); }
+.field input:focus, .field textarea:focus, .field select:focus { outline: 0; border-color: var(--mint); box-shadow: 0 0 0 4px rgba(82,127,110,.1); }
 .field textarea { resize: vertical; min-height: 110px; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 @media (max-width: 800px){ .contact-grid { grid-template-columns: 1fr; } .field-row { grid-template-columns: 1fr; } }

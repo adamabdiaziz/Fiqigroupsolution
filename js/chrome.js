@@ -171,9 +171,9 @@ function footer() {
             iyo wada-tashiga.
           </p>
           <div class="sf-social">
-            <a href="#" aria-label="Facebook"><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path d="M11.5 18v-7h2.3l.35-2.7H11.5V6.6c0-.78.22-1.3 1.33-1.3h1.42V2.9c-.25-.03-1.1-.1-2.08-.1-2.06 0-3.47 1.26-3.47 3.57v2.04H6.4V11h2.3v7h2.8z"/></svg></a>
-            <a href="#" aria-label="X"><svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path d="M15.3 2h2.8l-6.1 7 7.2 9.5h-5.6l-4.4-5.8L4 18.5H1.2l6.5-7.5L.8 2h5.8l4 5.3L15.3 2zm-1 14.8h1.55L5.3 3.6H3.65l10.65 13.2z"/></svg></a>
-            <a href="https://wa.me/252907796952" aria-label="WhatsApp"><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a8 8 0 00-6.9 12l-1 3.6 3.7-1A8 8 0 1010 2zm0 1.5a6.5 6.5 0 015.5 10l.2.3-.6 2.1-2.2-.6-.3.2A6.5 6.5 0 1110 3.5zm-2.9 3c-.15 0-.4.06-.6.3-.2.24-.78.76-.78 1.86s.8 2.16.92 2.3c.12.16 1.56 2.5 3.86 3.4 1.9.76 2.3.6 2.7.56.4-.04 1.3-.53 1.5-1.05.18-.5.18-.95.13-1.04-.06-.1-.22-.16-.46-.28-.24-.12-1.4-.7-1.6-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1-.37-1.9-1.18-.7-.62-1.18-1.4-1.32-1.64-.14-.24-.01-.36.1-.48.1-.1.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.18-.44-.36-.38-.5-.4h-.42z"/></svg></a>
+            <a href="#" aria-label="Facebook" data-org-href="facebook_url" hidden><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path d="M11.5 18v-7h2.3l.35-2.7H11.5V6.6c0-.78.22-1.3 1.33-1.3h1.42V2.9c-.25-.03-1.1-.1-2.08-.1-2.06 0-3.47 1.26-3.47 3.57v2.04H6.4V11h2.3v7h2.8z"/></svg></a>
+            <a href="#" aria-label="X" data-org-href="x_url" hidden><svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path d="M15.3 2h2.8l-6.1 7 7.2 9.5h-5.6l-4.4-5.8L4 18.5H1.2l6.5-7.5L.8 2h5.8l4 5.3L15.3 2zm-1 14.8h1.55L5.3 3.6H3.65l10.65 13.2z"/></svg></a>
+            <a href="https://wa.me/252907796952" aria-label="WhatsApp" data-org-wa="whatsapp"><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a8 8 0 00-6.9 12l-1 3.6 3.7-1A8 8 0 1010 2zm0 1.5a6.5 6.5 0 015.5 10l.2.3-.6 2.1-2.2-.6-.3.2A6.5 6.5 0 1110 3.5zm-2.9 3c-.15 0-.4.06-.6.3-.2.24-.78.76-.78 1.86s.8 2.16.92 2.3c.12.16 1.56 2.5 3.86 3.4 1.9.76 2.3.6 2.7.56.4-.04 1.3-.53 1.5-1.05.18-.5.18-.95.13-1.04-.06-.1-.22-.16-.46-.28-.24-.12-1.4-.7-1.6-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1-.37-1.9-1.18-.7-.62-1.18-1.4-1.32-1.64-.14-.24-.01-.36.1-.48.1-.1.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.18-.44-.36-.38-.5-.4h-.42z"/></svg></a>
           </div>
         </div>
 
@@ -199,8 +199,8 @@ function footer() {
           <h5>Nala soo xiriir</h5>
           <div class="sf-contact">
             <div>${svg('<path d="M10 17.5s-5.5-4.2-5.5-9a5.5 5.5 0 0 1 11 0c0 4.8-5.5 9-5.5 9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="10" cy="8.4" r="2.1" stroke="currentColor" stroke-width="1.5"/>')}<span>Buurtinle, Gobolka Nugaal,<br>Soomaaliya</span></div>
-            <div>${svg('<path d="M4.5 4.5h2.6l1.3 3.4-1.7 1.3a10 10 0 0 0 4.6 4.6l1.3-1.7 3.4 1.3v2.6a.9.9 0 0 1-.9.9A13 13 0 0 1 3.6 5.4a.9.9 0 0 1 .9-.9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>')}<a href="tel:+252907796952">+252 90 779 6952</a></div>
-            <div>${svg(ICON.mail)}<a href="mailto:info@fiqixirsi.org">info@fiqixirsi.org</a></div>
+            <div>${svg('<path d="M4.5 4.5h2.6l1.3 3.4-1.7 1.3a10 10 0 0 0 4.6 4.6l1.3-1.7 3.4 1.3v2.6a.9.9 0 0 1-.9.9A13 13 0 0 1 3.6 5.4a.9.9 0 0 1 .9-.9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>')}<a href="tel:+252907796952" data-org-tel="phone">+252 90 779 6952</a></div>
+            <div data-org-row="email" hidden>${svg(ICON.mail)}<a href="#" data-org-mail="email"></a></div>
           </div>
           <a class="sh-btn sh-cta" href="taageer.html" style="margin-top:20px">Deeq bixi</a>
         </div>
@@ -292,5 +292,14 @@ function mount() {
   matchMedia('(min-width: 1081px)').addEventListener('change', (e) => { if (e.matches) closeDrawer(); });
 }
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
-else mount();
+function loadOrg() {
+  // Footer contact details and social links come from the settings an
+  // administrator edits in the portal, not from this file.
+  const m = document.createElement('script');
+  m.type = 'module';
+  m.src = 'js/org.js';
+  document.body.append(m);
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { mount(); loadOrg(); });
+else { mount(); loadOrg(); }

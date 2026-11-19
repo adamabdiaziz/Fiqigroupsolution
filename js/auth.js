@@ -63,7 +63,7 @@ export async function requireAuth(roles) {
       '<h1 style="font-size:26px;margin-bottom:12px">Ogolaansho kuma filna</h1>' +
       '<p style="color:#64756c">Boggan waxaa geli kara doorar gaar ah oo keliya. ' +
       'Haddii aad u malaynayso inay tani qalad tahay, la xiriir maamulaha.</p>' +
-      '<p style="margin-top:22px"><a href="maamulka.html" style="color:#0a6e50;font-weight:600">&larr; Ku noqo guudmarka</a></p></div>';
+      '<p style="margin-top:22px"><a href="maamulka.html" style="color:#2f5a4b;font-weight:600">&larr; Ku noqo guudmarka</a></p></div>';
     return null;
   }
   return profile;

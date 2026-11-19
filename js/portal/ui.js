@@ -1,0 +1,293 @@
+/**
+ * Fiqi Xirsi portal — shared UI toolkit.
+ *
+ * Small on purpose: an element builder, a slide-in drawer for every form, a
+ * confirm step for anything destructive, and formatting. Every form in the
+ * portal goes through openDrawer(), so validation errors and database
+ * refusals are shown the same way everywhere.
+ */
+
+/* ------------------------------------------------------------- elements */
+
+/**
+ * h('div', { class: 'x', on: { click: fn }, text: 'hi' }, child, [children])
+ * Text is always set as text, never parsed as HTML.
+ */
+export function h(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k === 'style') n.setAttribute('style', v);
+    else if (k === 'on') for (const [ev, fn] of Object.entries(v)) n.addEventListener(ev, fn);
+    else if (k === 'dataset') Object.assign(n.dataset, v);
+    else if (k in n && typeof v !== 'string') n[k] = v;
+    else if (k === 'value' || k === 'checked' || k === 'disabled' || k === 'selected') n[k] = v;
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat(Infinity)) {
+    if (k == null || k === false) continue;
+    n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+  return n;
+}
+
+/* ---------------------------------------------------------------- icons */
+
+const PATHS = {
+  home: '<rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/>',
+  pulse: '<path d="M2.5 10h3l2-5 3 10 2-5h5"/>',
+  flag: '<path d="M4.5 17V3.5M4.5 4h9l-1.8 3.2L13.5 10.5h-9"/>',
+  heart: '<path d="M10 16.5s-6-3.8-6-8a3.4 3.4 0 0 1 6-2.2A3.4 3.4 0 0 1 16 8.5c0 4.2-6 8-6 8Z"/>',
+  receipt: '<path d="M5 2.8h10v14.4l-2-1.3-1.7 1.3L10 15.9l-1.3 1.3L7 15.9l-2 1.3V2.8Z"/><path d="M7.5 6.5h5M7.5 9.5h5M7.5 12.5h3"/>',
+  wallet: '<rect x="2.5" y="5" width="15" height="11" rx="2"/><path d="M2.5 8.5h15M13 12h2"/>',
+  report: '<path d="M5 3h7.5L16 6.5V17H5V3Z"/><path d="M12 3v3.5h4M7.5 10.5h5M7.5 13.5h3.5"/>',
+  people: '<circle cx="7.5" cy="7" r="2.7"/><path d="M2.8 16.5c0-2.6 2.1-4.4 4.7-4.4s4.7 1.8 4.7 4.4M13.5 4.5a2.7 2.7 0 0 1 0 5.2M17.2 16.3c0-2-.8-3.3-2.4-4"/>',
+  water: '<path d="M10 2.8s5 5.5 5 9.1a5 5 0 1 1-10 0c0-3.6 5-9.1 5-9.1Z"/>',
+  inbox: '<path d="M2.8 11 5 4h10l2.2 7v5H2.8v-5Z"/><path d="M2.8 11h4.4l1.3 2h3l1.3-2h4.4"/>',
+  user: '<circle cx="10" cy="6.7" r="3"/><path d="M4 17c0-3.1 2.7-5.2 6-5.2s6 2.1 6 5.2"/>',
+  gear: '<circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>',
+  help: '<circle cx="10" cy="10" r="7.3"/><path d="M7.9 7.8a2.1 2.1 0 1 1 3 1.9c-.6.3-.9.8-.9 1.4v.5M10 13.9v.2"/>',
+  globe: '<circle cx="10" cy="10" r="7.3"/><path d="M2.7 10h14.6M10 2.7c3.8 4.4 3.8 10.2 0 14.6-3.8-4.4-3.8-10.2 0-14.6Z"/>',
+  plus: '<path d="M10 4v12M4 10h12"/>',
+  search: '<circle cx="8.7" cy="8.7" r="5.2"/><path d="m16.5 16.5-3.9-3.9"/>',
+  close: '<path d="m5 5 10 10M15 5 5 15"/>',
+  edit: '<path d="M12.6 3.7 16.3 7.4 7.2 16.5H3.5v-3.7l9.1-9.1Z"/>',
+  trash: '<path d="M4 6h12M8 6V4h4v2M5.5 6l.8 10.5h7.4L14.5 6"/>',
+  check: '<path d="m4.5 10.3 3.6 3.6 7.4-7.6"/>',
+  x: '<path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/>',
+  link: '<path d="M8.5 11.5a3.2 3.2 0 0 0 4.6 0l2.5-2.5a3.2 3.2 0 0 0-4.6-4.6l-1 1"/><path d="M11.5 8.5a3.2 3.2 0 0 0-4.6 0L4.4 11a3.2 3.2 0 0 0 4.6 4.6l1-1"/>',
+  ext: '<path d="M11 3.5h5.5V9M16.5 3.5 9 11M14 12.5v3.5a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1H8"/>',
+  arrow: '<path d="m7.5 4.5 5.5 5.5-5.5 5.5"/>',
+  download: '<path d="M10 3v10m0 0-4-4m4 4 4-4M3.5 16.5h13"/>',
+  send: '<path d="M17 3 3 9l6 2 2 6 6-14Z"/>',
+  lock: '<rect x="4" y="9" width="12" height="8" rx="1.8"/><path d="M6.8 9V6.5a3.2 3.2 0 0 1 6.4 0V9"/>',
+  clock: '<circle cx="10" cy="10" r="7.3"/><path d="M10 6v4.3l2.8 1.7"/>',
+  mail: '<rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="m3.5 6 6.5 5 6.5-5"/>',
+};
+
+export function icon(name, size = 17) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('width', size);
+  s.setAttribute('height', size);
+  s.setAttribute('viewBox', '0 0 20 20');
+  s.setAttribute('fill', 'none');
+  s.setAttribute('stroke', 'currentColor');
+  s.setAttribute('stroke-width', '1.6');
+  s.setAttribute('stroke-linecap', 'round');
+  s.setAttribute('stroke-linejoin', 'round');
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = PATHS[name] || '';
+  return s;
+}
+
+/* -------------------------------------------------------------- pieces */
+
+export const btn = (label, kind = 'sec', on, extra = {}) =>
+  h('button', { type: 'button', class: `b b-${kind}${extra.sm ? ' b-sm' : ''}`, on: on ? { click: on } : null, disabled: extra.disabled, title: extra.title },
+    extra.icon ? icon(extra.icon, extra.sm ? 15 : 16) : null, label);
+
+export const tag = (text, kind = 'mute') => h('span', { class: `tag t-${kind}`, text });
+
+export function fld(label, control, hint) {
+  if (!control.id) control.id = 'f' + Math.random().toString(36).slice(2, 9);
+  return h('div', { class: 'fld' },
+    h('label', { for: control.id, text: label }),
+    control,
+    hint ? h('span', { class: 'hint', text: hint }) : null);
+}
+
+export const inp = (attrs = {}) => h('input', { class: 'inp', type: 'text', ...attrs });
+export const ta = (attrs = {}) => h('textarea', { class: 'ta', ...attrs });
+
+/** <select>; options are strings or [value, label] pairs. */
+export function sel(options, value, attrs = {}) {
+  const s = h('select', { class: 'sel', ...attrs });
+  for (const o of options) {
+    const [v, l] = Array.isArray(o) ? o : [o, o];
+    s.append(new Option(l, v));
+  }
+  if (value != null) s.value = value;
+  return s;
+}
+
+export function chk(label, hint, checked = false) {
+  const box = h('input', { type: 'checkbox', checked });
+  const node = h('label', { class: 'chk' }, box, h('span', {}, h('b', { text: label }), hint ? h('small', { text: hint }) : null));
+  node.input = box;
+  return node;
+}
+
+export function empty({ ic = 'flag', title, text, actions = [] }) {
+  const e = h('div', { class: 'empty' },
+    h('div', { class: 'empty-ic' }, icon(ic, 22)),
+    h('h3', { text: title }),
+    text ? h('p', { text }) : null);
+  if (actions.length) e.append(h('div', { class: 'row' }, actions));
+  return e;
+}
+
+export function searchBox(placeholder, oninput) {
+  const i = h('input', { type: 'search', placeholder, on: { input: oninput } });
+  return h('div', { class: 'search' }, icon('search', 16), i);
+}
+
+/** Segmented filter; returns the node, calls onpick(value). */
+export function seg(options, current, onpick) {
+  const s = h('div', { class: 'seg', role: 'group' });
+  for (const [v, l, n] of options) {
+    s.append(h('button', {
+      type: 'button', 'aria-pressed': String(v === current),
+      on: { click: () => onpick(v) },
+    }, l, n != null ? h('em', { text: String(n) }) : null));
+  }
+  return s;
+}
+
+/* -------------------------------------------------------------- format */
+
+export function money(amount, currency = 'USD') {
+  const n = Number(amount || 0);
+  const s = n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return currency === 'SOS' ? `${s} SOS` : `$${s}`;
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Abr', 'Maj', 'Jun', 'Luu', 'Ago', 'Seb', 'Okt', 'Nof', 'Dis'];
+export function soDate(iso) {
+  if (!iso) return '—';
+  const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
+  return y && m && d ? `${d} ${MONTHS[m - 1]} ${y}` : String(iso);
+}
+
+export function ago(iso) {
+  if (!iso) return '';
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return 'hadda';
+  const m = Math.round(s / 60); if (m < 60) return `${m} daq`;
+  const hr = Math.round(m / 60); if (hr < 24) return `${hr} saac`;
+  const d = Math.round(hr / 24); if (d < 30) return `${d} maalin`;
+  return soDate(iso);
+}
+
+export const today = () => new Date().toISOString().slice(0, 10);
+export const initials = (n) => (n || '?').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+
+/* --------------------------------------------------------------- toast */
+
+let toastTimer;
+export function toast(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.opacity = '1';
+  el.style.transform = 'translateX(-50%) translateY(0)';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateX(-50%) translateY(20px)';
+  }, 2800);
+}
+
+/* ------------------------------------------------------- error messages */
+
+/** Turn a database refusal into a sentence a treasurer can act on. */
+export function dbMessage(error) {
+  const m = error?.message || String(error || '');
+  if (/Sanduuqa .* kuma filna/.test(m)) return m;
+  if (m.includes('Qofka kharashka diiwaan geliyay')) return 'Qofka kharashka diiwaan geliyay ma ansixin karo isagu — waa inuu ansixiyo xubin guddi kale.';
+  if (m.includes('Doorka iyo xaaladda')) return 'Doorarka iyo xaaladda akoonnada waxaa bedeli kara maamulaha oo keliya.';
+  if (m.includes('expenses_zakat_category_required')) return 'Kharashka zakada waa inuu sheego qaybta zakada ee uu ku baxayo; kharash aan zakada ahayn ma yeelan karo qayb zakada.';
+  if (m.includes('row-level security') || m.includes('42501')) return 'Ogolaanshahaagu kuma filna hawshan.';
+  if (m.includes('duplicate key') && m.includes('slug')) return 'Sumaddan olole kale ayaa haysta. Dooro mid kale.';
+  if (m.includes('duplicate key') && m.includes('user_invites')) return 'Iimaylkan horay ayaa loo casuumay.';
+  if (m.includes('user_invites_email_check')) return 'Iimaylku sax ma aha.';
+  if (m.includes('campaigns_dates_ordered')) return 'Taariikhda dhammaadku waa inay ka dambayso tan bilowga.';
+  if (m.includes('violates check constraint')) return 'Mid ka mid ah xogta aad gelisay ma ahan qaab la aqbali karo. Hubi tirooyinka iyo dhererka qoraalka.';
+  if (m.includes('Failed to fetch') || m.includes('NetworkError')) return 'Internetka ayaa go’ay. Hubi xiriirkaaga oo isku day mar kale.';
+  return m || 'Khalad baa dhacay. Isku day mar kale.';
+}
+
+/* --------------------------------------------------------------- drawer */
+
+const drawer = () => document.getElementById('drawer');
+const scrim = () => document.getElementById('scrim');
+let lastFocus = null;
+
+export function closeDrawer() {
+  const d = drawer();
+  const s = scrim();
+  if (!d || !d.classList.contains('on')) return;
+  d.classList.remove('on');
+  d.setAttribute('aria-hidden', 'true');
+  s.classList.remove('on');
+  setTimeout(() => { s.hidden = true; d.replaceChildren(); }, 240);
+  document.body.style.overflow = '';
+  lastFocus?.focus?.();
+}
+
+/**
+ * Open a form in the side drawer.
+ * onSubmit may throw; its message is shown in the drawer and the drawer
+ * stays open so nothing typed is lost.
+ */
+export function openDrawer({ title, sub, body, submit = 'Kaydi', danger = false, onSubmit, cancel = 'Jooji', hideSubmit = false }) {
+  const d = drawer();
+  const s = scrim();
+  lastFocus = document.activeElement;
+
+  const err = h('div', { class: 'err', hidden: true, role: 'alert' });
+  const go = h('button', { type: 'submit', class: `b ${danger ? 'b-bad' : 'b-pri'}`, text: submit });
+  const form = h('form', { style: 'display:contents', novalidate: true });
+
+  form.append(
+    h('div', { class: 'drawer-h' },
+      h('div', {}, h('h2', { text: title }), sub ? h('p', { text: sub }) : null),
+      h('button', { type: 'button', class: 'b b-ghost b-icon', 'aria-label': 'Xir', on: { click: closeDrawer } }, icon('close'))),
+    h('div', { class: 'drawer-b' }, err, body),
+    h('div', { class: 'drawer-f' },
+      h('button', { type: 'button', class: 'b b-sec', text: cancel, on: { click: closeDrawer } }),
+      hideSubmit ? null : go));
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!onSubmit) { closeDrawer(); return; }
+    err.hidden = true;
+    go.disabled = true;
+    const label = go.textContent;
+    go.textContent = 'Waa la kaydinayaa…';
+    try {
+      await onSubmit();
+      closeDrawer();
+    } catch (error) {
+      console.error('[fiqi]', error);
+      err.textContent = dbMessage(error);
+      err.hidden = false;
+      err.scrollIntoView({ block: 'nearest' });
+      go.disabled = false;
+      go.textContent = label;
+    }
+  });
+
+  d.replaceChildren(form);
+  s.hidden = false;
+  requestAnimationFrame(() => {
+    s.classList.add('on');
+    d.classList.add('on');
+    d.setAttribute('aria-hidden', 'false');
+    d.querySelector('.drawer-b input:not([type=checkbox]), .drawer-b select, .drawer-b textarea')?.focus();
+  });
+  document.body.style.overflow = 'hidden';
+}
+
+/** A destructive or irreversible step always asks first. */
+export function confirmStep({ title, text, submit, danger = true, onConfirm }) {
+  openDrawer({
+    title, submit, danger,
+    body: h('p', { class: 'note', text }),
+    onSubmit: onConfirm,
+  });
+}
+
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+document.addEventListener('click', (e) => { if (e.target?.id === 'scrim') closeDrawer(); });

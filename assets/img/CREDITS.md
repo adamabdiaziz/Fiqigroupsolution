@@ -14,6 +14,35 @@ image you did not take.
   required, credited here as good practice.
 - **Used on:** `soo-gal.html` (sign-in panel), behind a mint duotone.
 
+## assets/img/web/
+
+Illustrative photographs from Wikimedia Commons. Each one is shown on the site
+with a visible caption saying it is illustrative, where it was taken and who
+took it — this is an accountability site, and an uncaptioned photo of someone
+else's project could be read as evidence of Fiqi Xirsi's own work. Keep them
+out of evidence sections (completed work, campaign covers).
+
+All are **CC0 1.0** (public-domain dedication).
+
+| File | Shows | Source | Used on |
+|---|---|---|---|
+| `ceel-garbahaarey.jpg` | A man drawing water at a well, Garbahaarey, Gedo region | [AMISOM Public Information](https://commons.wikimedia.org/wiki/File:A_man_collects_water_from_a_well_in_Garbahaarey_town_in_the_Gedo_region_of_Somalia_on_August_11._AMISOM%27s_Humanitarian_Unit_today_conducted_an_assesment_of_Garbahaarey_town_in_the_Gedo_region_of_(14700908410).jpg) | `diiwaanka-ceelasha.html` |
+| `oday-ka-hadlaya-tababar.jpg` | An elder speaking at a human-rights awareness meeting, Mogadishu 2017 | [AMISOM Public Information](https://commons.wikimedia.org/wiki/File:2017_29_Human_Rights_Training-7_(32208560450).jpg) | `barnaamijyada.html` header |
+| `tababar-xuquuqda-haweenka.jpg` | A woman speaking at a women's-rights and anti-GBV training, Mogadishu 2017 | [AMISOM Public Information](https://commons.wikimedia.org/wiki/File:2017_29_Human_Rights_Training-5_(31743887844).jpg) | `barnaamijyada.html`, youth & women section |
+| `wareejinta-mashruuc-ceel.jpg` | A community chairwoman speaking at a wells-project handover, Mogadishu 2014 | [AMISOM Public Information](https://commons.wikimedia.org/wiki/File:Zeinab_Mohamed,_chairlady_of_the_local_community,_gives_a_speech_at_a_handover_ceremony_for_a_well_donated_by_the_African_Union_Mission_in_Somalia_to_a_local_community_in_the_country%27s_capital_of_(14350766904).jpg) | `xisaabtanka.html` header |
+| `maktabad.jpg` | Stacked books in a library | [Eli Francis, via Unsplash](https://commons.wikimedia.org/wiki/File:Old_books_(Unsplash).jpg) | `wararka.html`, third news card |
+
+Considered and **not** used: two photos from the same well handovers that are
+dominated by Somali-flag placards and clothing. Prominent national-flag imagery
+was flagged in the earlier research as something to use only deliberately.
+
+## Not filled on purpose
+
+`annaga.html` has nine empty portrait slots (`fx-elder-9` … `fx-elder-17`).
+They are meant for photographs of specific, named elders, so a stock
+photograph of a stranger would misrepresent a real person. Fill them with the
+elders' own photos, with their consent.
+
 ## Everything else
 
 `logo.jpg`, `hero.webp`, `about.webp`, `story.webp`, `news-*.webp` and

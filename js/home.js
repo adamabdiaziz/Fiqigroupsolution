@@ -13,14 +13,67 @@ const set = (key, value) => {
   if (el) el.textContent = value;
 };
 
+const make = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  for (const k of kids.flat()) if (k != null) n.append(k);
+  return n;
+};
+
+/** A campaign card that links to its own shareable page. */
+function campaignCard(c) {
+  const raised = Number(c.total_raised || 0);
+  const goal = Number(c.goal_amount || 0);
+  const pct = c.percent_funded != null ? Number(c.percent_funded) : (goal ? Math.min(100, raised / goal * 100) : 0);
+
+  return make('a', {
+    className: 'card2',
+    href: `olole.html?olole=${encodeURIComponent(c.slug)}`,
+    style: 'text-decoration:none; display:block',
+  },
+    make('div', { className: 'p-spread', style: 'margin-bottom:10px' },
+      make('span', { className: 'cmp-cat', textContent: c.category }),
+      make('span', {
+        className: 'p-pill ' + (c.status === 'xiran' ? 'pill-mute' : 'pill-ok'),
+        textContent: c.status === 'xiran' ? 'La xiray' : 'Furan',
+      })),
+    make('h3', { style: 'margin-top:12px', textContent: c.title }),
+    c.summary ? make('p', { textContent: c.summary }) : null,
+    make('div', { style: 'margin-top:18px' },
+      goal ? make('div', { className: 'cmp-bar', style: 'height:8px' }, make('i', { style: `width:${Math.max(1.5, pct)}%` })) : null,
+      make('div', { style: 'display:flex;justify-content:space-between;gap:12px;font-size:14px;margin-top:10px' },
+        make('b', { style: 'color:var(--mint-700);font-variant-numeric:tabular-nums', textContent: money(raised, c.currency) }),
+        make('span', { className: 'p-muted', textContent: goal ? `${Math.round(pct)}% ee ${money(goal, c.currency)}` : `${c.contributor_count || 0} tabaruc` }))),
+    make('span', { className: 'card-link', style: 'margin-top:14px', textContent: 'Eeg faahfaahinta →' }));
+}
+
 (async () => {
   try {
     const { data, error } = await supabase
       .from('campaign_totals')
-      .select('total_raised, total_spent, contributor_count');
+      .select('*')
+      .order('status', { ascending: true })
+      .order('total_raised', { ascending: false });
     if (error) throw error;
 
     const rows = data || [];
+
+    // Open campaigns first, then the most recently funded.
+    const grid = document.getElementById('liveCampaigns');
+    const note = document.getElementById('liveCampaignsNote');
+    if (grid) {
+      const featured = [...rows].sort((a, b) =>
+        (a.status === 'furan' ? 0 : 1) - (b.status === 'furan' ? 0 : 1)).slice(0, 3);
+      if (featured.length) {
+        grid.replaceChildren(...featured.map(campaignCard));
+        if (note) note.style.display = 'none';
+      } else {
+        grid.replaceChildren();
+        if (note) {
+          note.style.display = '';
+          note.textContent = 'Weli olole la daabacay ma jiro. Marka mid la furo, halkan ayuu ka muuqan doonaa.';
+        }
+      }
+    }
     const raised = rows.reduce((t, r) => t + Number(r.total_raised || 0), 0);
     const spent = rows.reduce((t, r) => t + Number(r.total_spent || 0), 0);
     const givers = rows.reduce((t, r) => t + Number(r.contributor_count || 0), 0);
@@ -30,9 +83,9 @@ const set = (key, value) => {
     set('campaigns', String(rows.length));
     set('contributors', String(givers));
 
-    const note = document.getElementById('liveNote');
-    if (note) {
-      note.textContent = rows.length
+    const statsNote = document.getElementById('liveNote');
+    if (statsNote) {
+      statsNote.textContent = rows.length
         ? 'Si toos ah ayaa loo soo dejiyay diiwaanka.'
         : 'Weli olole lama daabicin — tiradu way bedelayaan marka la bilaabo.';
     }

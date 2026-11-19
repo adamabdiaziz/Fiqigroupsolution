@@ -1,0 +1,258 @@
+/* ===========================================================================
+   Fiqi Xirsi — campaign page.
+
+   Laid out the way a community fundraising page has to be: the number people
+   came for is the largest thing on the page, the proof sits directly under it,
+   and sharing is one tap away. The right column is sticky on desktop because
+   the ask should never scroll out of reach.
+   =========================================================================== */
+
+.cmp-shell { min-height: 60vh; }
+
+/* ------------------------------------------------------------------ cover */
+
+.cmp-cover {
+  position: relative;
+  height: clamp(220px, 34vw, 400px);
+  overflow: hidden;
+  background: var(--mint-900);
+}
+.cmp-cover img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: saturate(1.03);
+}
+.cmp-cover::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(4,42,31,.18) 0%, rgba(4,42,31,.06) 40%, rgba(246,250,248,.96) 100%);
+}
+.cmp-cover-empty {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(70% 90% at 78% 10%, rgba(53,196,148,.3), transparent 60%),
+    radial-gradient(60% 80% at 10% 20%, rgba(194,144,47,.22), transparent 62%),
+    var(--grad-deep);
+}
+
+/* ------------------------------------------------------------------ layout */
+
+.cmp-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, .95fr);
+  gap: clamp(26px, 3.4vw, 54px);
+  align-items: start;
+  padding-block: clamp(26px, 3.4vw, 44px) clamp(50px, 6vw, 86px);
+}
+.cmp-main { min-width: 0; }
+
+.cmp-side {
+  position: sticky;
+  top: 96px;
+  display: grid;
+  gap: 16px;
+}
+
+/* ------------------------------------------------------------------ header */
+
+.cmp-kicker { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.cmp-cat {
+  font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase;
+  color: var(--mint); background: var(--mint-50);
+  border: 1px solid var(--mint-100);
+  padding: 5px 11px; border-radius: 999px;
+}
+
+.cmp-title {
+  font-size: clamp(27px, 3.9vw, 46px);
+  line-height: 1.14;
+  letter-spacing: -.017em;
+  margin-top: 16px;
+}
+
+.cmp-meta {
+  display: flex; gap: 18px; flex-wrap: wrap;
+  margin-top: 16px; font-size: 14.5px; color: var(--muted);
+}
+.cmp-meta span { display: inline-flex; align-items: center; gap: 7px; }
+.cmp-meta svg { opacity: .65; }
+
+/* -------------------------------------------------------------- money card */
+
+.cmp-money {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  padding: 26px;
+  box-shadow: 0 1px 2px rgba(16,40,32,.05), 0 20px 46px -26px rgba(10,110,80,.5);
+}
+
+.cmp-raised {
+  font-family: Spectral, Georgia, serif;
+  font-size: clamp(33px, 4.4vw, 46px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -.02em;
+  color: var(--mint-800);
+  font-variant-numeric: tabular-nums;
+}
+.cmp-goal { font-size: 15px; color: var(--muted); margin-top: 9px; }
+.cmp-goal b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.cmp-bar {
+  height: 11px; border-radius: 999px; overflow: hidden;
+  background: #e2ebe6;
+  margin-top: 18px;
+  box-shadow: inset 0 1px 2px rgba(16,40,32,.09);
+}
+.cmp-bar > i {
+  display: block; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #0a6e50, #14a97a 62%, #35c494);
+  transition: width 1s cubic-bezier(.22,1,.36,1);
+}
+
+.cmp-facts {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 1px; background: var(--line);
+  border: 1px solid var(--line); border-radius: 13px;
+  overflow: hidden; margin-top: 20px;
+}
+.cmp-facts > div { background: var(--surface-2); padding: 14px 12px; text-align: center; }
+.cmp-facts b {
+  display: block; font-size: 19px; line-height: 1.1;
+  font-variant-numeric: tabular-nums; color: var(--ink);
+}
+.cmp-facts span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 5px; letter-spacing: .02em; }
+
+.cmp-actions { display: grid; gap: 10px; margin-top: 20px; }
+
+.cmp-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  font-size: 15.5px; font-weight: 600;
+  padding: 14px 22px; border-radius: 13px;
+  text-decoration: none; border: 1px solid transparent; cursor: pointer;
+  font-family: inherit;
+  transition: transform .14s ease, box-shadow .2s ease, background .2s ease, border-color .2s ease;
+}
+.cmp-btn:active { transform: translateY(1px); }
+.cmp-give {
+  background: var(--grad-mint); color: #fff;
+  box-shadow: 0 2px 4px rgba(7,84,61,.28), 0 14px 28px -14px rgba(7,84,61,.8);
+}
+.cmp-share { background: #25d366; color: #06321d; border-color: #25d366; }
+.cmp-share:hover { background: #1fbb59; }
+.cmp-copy { background: var(--surface); color: var(--ink-2); border-color: var(--line-2); }
+.cmp-copy:hover { border-color: var(--mint-300); color: var(--mint); }
+
+.cmp-closed {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--muted);
+  border-radius: 11px; padding: 14px 16px;
+  font-size: 14.5px; color: var(--ink-2); margin-top: 18px;
+}
+
+/* ------------------------------------------------------------------- tabs */
+
+.cmp-tabs {
+  display: flex; gap: 4px;
+  border-bottom: 1px solid var(--line);
+  margin-top: 38px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cmp-tabs::-webkit-scrollbar { display: none; }
+.cmp-tabs button {
+  font: inherit; font-size: 15px; font-weight: 600;
+  background: none; border: 0; cursor: pointer;
+  color: var(--muted);
+  padding: 13px 16px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  white-space: nowrap;
+  transition: color .18s ease, border-color .18s ease;
+}
+.cmp-tabs button:hover { color: var(--ink); }
+.cmp-tabs button[aria-selected="true"] { color: var(--mint); border-bottom-color: var(--mint); }
+.cmp-tabs .n {
+  display: inline-block; margin-inline-start: 7px;
+  font-size: 12px; font-weight: 700;
+  background: var(--mint-50); color: var(--mint);
+  padding: 2px 8px; border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cmp-panel { padding-top: 26px; }
+.cmp-panel[hidden] { display: none; }
+
+/* --------------------------------------------------------------- feed rows */
+
+.feed { display: grid; }
+.feed-row {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 15px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.feed-row:last-child { border-bottom: 0; }
+
+.feed-av {
+  width: 42px; height: 42px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-weight: 700; font-size: 15px;
+  background: var(--mint-50); color: var(--mint-700);
+  border: 1px solid var(--mint-100);
+}
+.feed-av-anon { background: var(--surface-3); color: var(--muted); border-color: var(--line); }
+
+.feed-name { font-weight: 600; font-size: 15.5px; line-height: 1.3; }
+.feed-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.feed-amt {
+  font-family: var(--num, "IBM Plex Mono", monospace);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600; font-size: 16px;
+  color: var(--mint-700);
+  white-space: nowrap;
+}
+
+/* expense rows carry the approver, which is the whole point */
+.feed-exp { grid-template-columns: minmax(0, 1fr) auto; }
+.feed-appr {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12.5px; color: var(--mint-700);
+  background: var(--mint-50); border: 1px solid var(--mint-100);
+  padding: 3px 9px; border-radius: 999px; margin-top: 7px;
+}
+
+.feed-empty { text-align: center; padding: 46px 20px; color: var(--muted); font-size: 15.5px; }
+
+/* ------------------------------------------------------------ fund splits */
+
+.fundbar { display: grid; gap: 12px; margin-top: 8px; }
+.fundbar-row { display: grid; gap: 7px; }
+.fundbar-top { display: flex; justify-content: space-between; font-size: 14px; }
+.fundbar-top b { font-variant-numeric: tabular-nums; }
+.fundbar-track { height: 7px; border-radius: 999px; background: #e2ebe6; overflow: hidden; }
+.fundbar-track > i { display: block; height: 100%; border-radius: 999px; background: var(--mint); }
+.fundbar-zakat .fundbar-track > i { background: #1f5673; }
+
+/* ------------------------------------------------------------- responsive */
+
+@media (max-width: 980px) {
+  .cmp-grid { grid-template-columns: 1fr; }
+  .cmp-side { position: static; }
+  /* The ask moves above the story on a phone, not below it. */
+  .cmp-side { order: -1; }
+}
+@media (max-width: 520px) {
+  .cmp-facts { grid-template-columns: 1fr; }
+  .cmp-facts > div { display: flex; justify-content: space-between; align-items: baseline; text-align: start; }
+  .cmp-facts span { margin-top: 0; }
+  .cmp-money { padding: 20px; border-radius: var(--r-lg); }
+  .feed-row { grid-template-columns: 36px minmax(0,1fr) auto; gap: 11px; }
+  .feed-av { width: 36px; height: 36px; font-size: 13px; }
+}

@@ -62,7 +62,9 @@ function card(c) {
 
     el('p', { className: 'p-muted p-small', style: 'margin-top:14px', textContent: `${c.contributor_count} tabaruc · Riix si aad u aragto faahfaahinta` }));
 
-  const open = () => showDetail(c);
+  // Each campaign has its own shareable page, so the card is a link to it
+  // rather than a modal: a link can be copied, sent on WhatsApp and indexed.
+  const open = () => { location.href = `olole.html?olole=${encodeURIComponent(c.slug)}`; };
   node.addEventListener('click', open);
   node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
   return node;

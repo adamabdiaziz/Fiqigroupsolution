@@ -359,14 +359,8 @@
   flex-direction: column;
   justify-content: space-between;
 }
-.auth-aside::after {
-  content: "";
-  position: absolute;
-  inset: auto -20% -35% -20%;
-  height: 70%;
-  background: radial-gradient(60% 100% at 50% 100%, rgba(216, 168, 69, .34), transparent 70%);
-  pointer-events: none;
-}
+/* The original gold glow here was superseded by the photographic panel
+   further down this file; it set height:70%, which left the duotone short. */
 .auth-aside h2 {
   font-size: clamp(27px, 3vw, 40px);
   line-height: 1.18;
@@ -598,3 +592,62 @@
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+
+/* ---------------------------------------------- auth panel photograph ----
+   A real photograph of a completed community well handover, carried under a
+   mint duotone so the image belongs to the palette instead of fighting it.
+   Credit and licence: assets/img/CREDITS.md
+
+   Stacking, in order: photo (0) -> duotone (1) -> grain (2) -> content (3).
+   The content must be last, or the overlays dim the text. */
+.auth-aside { isolation: isolate; }
+
+.auth-photo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: url('../assets/img/community-well.jpg');
+  background-size: cover;
+  background-position: 62% 46%;
+  /* The photograph is bright and sunlit; it has to be taken well down before
+     white type can sit on it. */
+  filter: grayscale(.45) brightness(.42) contrast(1.12) saturate(.85);
+}
+
+/* Duotone: deep mint in the shadows, warm gold lifting one corner. Kept light
+   enough that the people in the photograph are still legible. */
+.auth-aside::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  height: auto;
+  z-index: 1;
+  background:
+    linear-gradient(168deg, rgba(4,42,31,.80) 0%, rgba(5,56,42,.86) 42%, rgba(3,34,25,.96) 100%),
+    radial-gradient(70% 46% at 88% 2%, rgba(194,144,47,.22), transparent 62%);
+  pointer-events: none;
+}
+
+/* A faint grain stops the large flat panel banding on cheap screens. */
+.auth-aside::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: .22;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+}
+
+.auth-aside > *:not(.auth-photo) { position: relative; z-index: 3; }
+
+/* The panel carries white text over a photograph, so give it a shadow rather
+   than trusting the gradient alone. */
+/* site.css colours h2 for light backgrounds; this panel is dark. */
+.auth-aside h2,
+.auth-aside h2 * { color: #fff; }
+.auth-aside p { color: rgba(255,255,255,.88); }
+.auth-aside h2,
+.auth-aside p,
+.auth-aside .auth-points { text-shadow: 0 1px 3px rgba(3,30,22,.45); }

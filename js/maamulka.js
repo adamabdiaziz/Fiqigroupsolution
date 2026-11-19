@@ -285,13 +285,103 @@ function viewOloleyaal() {
         el('div', { className: 'p-row', style: 'margin-top:14px; gap:18px; font-size:13.5px' },
           el('span', { className: 'p-muted' }, 'La bixiyay: ', el('b', { className: 'money', textContent: money(spent, c.currency) })),
           el('span', { className: 'p-muted' }, 'Haraaga: ', el('b', { className: 'money', textContent: money(raised - spent, c.currency) }))),
-        can.record()
-          ? el('div', { className: 'p-row', style: 'margin-top:16px' },
-              el('button', { className: 'p-btn p-btn-quiet p-btn-sm', textContent: 'Wax ka bedel', onclick: () => formCampaign(c) }))
-          : null);
+        campaignActions(c));
     }));
 
   return el('div', {}, head, cards);
+}
+
+/** Share, edit and lifecycle controls for one campaign. */
+function campaignActions(c) {
+  const row = el('div', { className: 'p-row', style: 'margin-top:16px; gap:7px' });
+  const shareUrl = `${location.origin}${location.pathname.replace(/maamulka\.html$/, '')}olole.html?olole=${encodeURIComponent(c.slug)}`;
+
+  if (c.is_published) {
+    row.append(
+      el('a', {
+        className: 'p-btn p-btn-quiet p-btn-sm', href: shareUrl, target: '_blank', rel: 'noopener',
+        textContent: 'Fiiri bogga',
+      }),
+      el('button', {
+        className: 'p-btn p-btn-quiet p-btn-sm', type: 'button', textContent: 'Koobi xiriirka',
+        onclick: async (e) => {
+          try {
+            await navigator.clipboard.writeText(shareUrl);
+            const b = e.currentTarget;
+            b.textContent = '✓ La koobiyeeyay';
+            toast('Xiriirka waa la koobiyeeyay');
+            setTimeout(() => { b.textContent = 'Koobi xiriirka'; }, 2000);
+          } catch { alertNote('Koobiga ma suurtoobin. Xiriirka waa: ' + shareUrl); }
+        },
+      }));
+  }
+
+  if (can.record()) {
+    row.append(el('button', { className: 'p-btn p-btn-quiet p-btn-sm', textContent: 'Wax ka bedel', onclick: () => formCampaign(c) }));
+
+    if (c.status === 'xiran') {
+      row.append(el('button', {
+        className: 'p-btn p-btn-quiet p-btn-sm', textContent: 'Dib u fur',
+        onclick: () => lifecycle(c, 'furan'),
+      }));
+    } else {
+      row.append(
+        el('button', { className: 'p-btn p-btn-quiet p-btn-sm', textContent: 'Kordhi muddada', onclick: () => extendCampaign(c) }),
+        el('button', { className: 'p-btn p-btn-danger p-btn-sm', textContent: 'Xir ololaha', onclick: () => closeCampaign(c) }));
+    }
+  }
+  return row;
+}
+
+async function lifecycle(c, status) {
+  try {
+    await run(supabase.from('campaigns').update({ status }).eq('id', c.id),
+      status === 'furan' ? 'Ololaha waa la dib u furay' : 'Waa la cusboonaysiiyay');
+    await refresh();
+  } catch (error) { alertNote(error.message); }
+}
+
+/** Push the end date out, or set one for the first time. */
+function extendCampaign(c) {
+  const base = c.ends_on && c.ends_on > new Date().toISOString().slice(0, 10)
+    ? c.ends_on : new Date().toISOString().slice(0, 10);
+  const plus = (days) => {
+    const d = new Date(base + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + days);
+    return d.toISOString().slice(0, 10);
+  };
+  const date = el('input', { id: 'x-date', className: 'p-input', type: 'date', value: plus(30) });
+
+  const quick = el('div', { className: 'p-row', style: 'gap:7px' },
+    [7, 14, 30, 60, 90].map((d) =>
+      el('button', {
+        className: 'p-btn p-btn-quiet p-btn-sm', type: 'button', textContent: `+${d} maalmood`,
+        onclick: () => { date.value = plus(d); },
+      })));
+
+  openModal('Kordhi muddada', el('div', { style: 'display:grid; gap:16px' },
+    el('p', { className: 'p-muted p-small', textContent: c.ends_on ? `Hadda wuxuu dhammaanayaa ${soDate(c.ends_on)}.` : 'Ololahan weli taariikh dhammaad ma laha.' }),
+    quick,
+    field('Taariikhda cusub ee dhammaadka', date)), async () => {
+    if (!date.value) throw new Error('Fadlan dooro taariikh.');
+    await run(supabase.from('campaigns').update({ ends_on: date.value, status: 'furan' }).eq('id', c.id), 'Muddada waa la kordhiyay');
+    await refresh();
+  }, 'Kordhi');
+}
+
+/** Closing is public: the note shown here appears on the campaign page. */
+function closeCampaign(c) {
+  const note = el('textarea', { id: 'x-note', className: 'p-textarea', maxLength: 1000,
+    placeholder: 'Tusaale: Yoolkii waa la gaaray, ceelkana waa la dayactiray.' });
+  openModal('Xir ololaha', el('div', { style: 'display:grid; gap:16px' },
+    el('p', { className: 'p-note', textContent: 'Markaad xirto, tabaruc cusub lama sugayo. Qoraalkan hoose waxaa arka dadweynaha bogga ololaha.' }),
+    field('Natiijada / sababta', note)), async () => {
+    await run(supabase.from('campaigns').update({
+      status: 'xiran',
+      closed_note: note.value.trim() || null,
+    }).eq('id', c.id), 'Ololaha waa la xiray');
+    await refresh();
+  }, 'Xir');
 }
 
 function formCampaign(existing) {
@@ -305,7 +395,12 @@ function formCampaign(existing) {
   const goal = el('input', { id: 'c-goal', className: 'p-input', type: 'number', min: '0', step: '0.01', value: edit && existing.goal_amount ? existing.goal_amount : '' });
   const cur = select('c-cur', ['USD', 'SOS'], { value: edit ? existing.currency : 'USD' });
   const loc = el('input', { id: 'c-loc', className: 'p-input', type: 'text', maxLength: 200, value: edit && existing.location ? existing.location : '' });
+  const organiser = el('input', { id: 'c-org', className: 'p-input', type: 'text', maxLength: 160, value: edit && existing.organiser ? existing.organiser : '' });
+  const starts = el('input', { id: 'c-starts', className: 'p-input', type: 'date', value: edit && existing.starts_on ? existing.starts_on : new Date().toISOString().slice(0, 10) });
+  const ends = el('input', { id: 'c-ends', className: 'p-input', type: 'date', value: edit && existing.ends_on ? existing.ends_on : '' });
+  const cover = el('input', { id: 'c-cover', className: 'p-input', type: 'url', maxLength: 500, value: edit && existing.cover_url ? existing.cover_url : '' });
   const summary = el('textarea', { id: 'c-sum', className: 'p-textarea', maxLength: 500, value: edit && existing.summary ? existing.summary : '' });
+  const description = el('textarea', { id: 'c-desc', className: 'p-textarea', maxLength: 8000, style: 'min-height:150px', value: edit && existing.description ? existing.description : '' });
   const pub = el('input', { id: 'c-pub', type: 'checkbox', checked: edit ? existing.is_published : false, style: 'width:18px;height:18px;accent-color:#0a6e50' });
 
   // Keep the slug in step with the title until the user edits it themselves.
@@ -322,8 +417,11 @@ function formCampaign(existing) {
     field('Sumadda (URL)', slug, 'Xarfo yar yar iyo jiido oo keliya, tusaale: biyo-buurtinle'),
     el('div', { className: 'p-grid-2' }, field('Qaybta', cat), field('Xaaladda', status)),
     el('div', { className: 'p-grid-2' }, field('Yoolka lacagta', goal, 'Ka tag madhan haddii yool la\'aan'), field('Lacagta', cur)),
-    field('Goobta', loc),
-    field('Soo koobid', summary),
+    el('div', { className: 'p-grid-2' }, field('Bilaabmay', starts), field('Dhammaanaya', ends, 'Ka tag madhan haddii aan xad lahayn')),
+    el('div', { className: 'p-grid-2' }, field('Goobta', loc), field('Mas\'uulka', organiser, 'Magaca qofka/guddiga hagaya')),
+    field('Sawirka korka (link)', cover, 'URL sawir oo muuqda bogga ololaha'),
+    field('Soo koobid', summary, 'Hal ama labo jumlo — waxay ka muuqataa kaadhka'),
+    field('Sheekada buuxda', description, 'Waxa loo baahan yahay, sababta, iyo waxa la qorsheeyay'),
     el('label', { className: 'p-row', style: 'gap:10px; font-size:14.5px; cursor:pointer' }, pub,
       el('span', {}, el('b', { textContent: 'Tus dadweynaha' }),
         el('div', { className: 'p-muted p-small', textContent: 'Ololaha lama arko ilaa tan la calaamadiyo.' }))));
@@ -336,10 +434,18 @@ function formCampaign(existing) {
       status: status.value,
       goal_amount: goal.value ? Number(goal.value) : null,
       currency: cur.value,
+      starts_on: starts.value || null,
+      ends_on: ends.value || null,
       location: loc.value.trim() || null,
+      organiser: organiser.value.trim() || null,
+      cover_url: cover.value.trim() || null,
       summary: summary.value.trim() || null,
+      description: description.value.trim() || null,
       is_published: pub.checked,
     };
+    if (payload.ends_on && payload.starts_on && payload.ends_on < payload.starts_on) {
+      throw new Error('Taariikhda dhammaadku waa inay ka dambayso tan bilowga.');
+    }
     if (payload.title.length < 3) throw new Error('Cinwaanku waa inuu ugu yaraan 3 xaraf ahaadaa.');
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(payload.slug)) throw new Error('Sumaddu waa inay ka koobnaato xarfo yar yar, lambaro iyo jiido oo keliya.');
 
@@ -597,6 +703,87 @@ function viewSanduuq() {
     blocks);
 }
 
+/**
+ * Per-campaign statement: what came in, what went out, what is left, and
+ * whether anything is still waiting on the committee. This is the view a
+ * treasurer reads out at a meeting, so it downloads as CSV too.
+ */
+function viewWarbixino() {
+  const received = state.contributions.filter((c) => c.status === 'la helay');
+  const approved = state.expenses.filter((e) => e.status === 'la ansixiyay');
+  const waiting = state.expenses.filter((e) => e.status === 'la gudbiyay');
+
+  const rows = state.campaigns.map((c) => {
+    const r = sum(received.filter((x) => x.campaign_id === c.id));
+    const s = sum(approved.filter((x) => x.campaign_id === c.id));
+    const w = waiting.filter((x) => x.campaign_id === c.id).length;
+    const z = sum(received.filter((x) => x.campaign_id === c.id && x.fund === 'Zakada'));
+    return { c, raised: r, spent: s, balance: r - s, waiting: w, zakat: z,
+             givers: received.filter((x) => x.campaign_id === c.id).length };
+  });
+
+  const csv = () => {
+    const head = ['Ololaha', 'Xaalad', 'La daabacay', 'Tabaruc', 'La ururiyay', 'Zakada', 'La bixiyay', 'Haraaga', 'Sugaya ansixin'];
+    const body = rows.map((r) => [
+      r.c.title, r.c.status, r.c.is_published ? 'haa' : 'maya',
+      r.givers, r.raised.toFixed(2), r.zakat.toFixed(2), r.spent.toFixed(2), r.balance.toFixed(2), r.waiting,
+    ]);
+    const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
+    const text = [head, ...body].map((line) => line.map(esc).join(',')).join('\r\n');
+    // ﻿ so Excel opens the Somali characters correctly.
+    const blob = new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `fiqi-xirsi-warbixin-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('Warbixinta waa la soo dejiyay');
+  };
+
+  const totals = {
+    raised: sum(received), spent: sum(approved),
+    zakat: sum(received.filter((c) => c.fund === 'Zakada')),
+  };
+
+  const head = el('div', { className: 'p-spread', style: 'margin-bottom:18px' },
+    el('p', { className: 'p-muted', textContent: `${rows.length} olole · warbixin guud` }),
+    rows.length ? el('button', { className: 'p-btn p-btn-quiet', textContent: '↓ Soo deji CSV', onclick: csv }) : null);
+
+  if (!rows.length) return el('div', {}, head, el('div', { className: 'p-card' }, empty('Wali olole lama abuurin.')));
+
+  const table = el('div', { className: 'p-table-wrap' },
+    el('table', { className: 'p-table' },
+      el('thead', {}, el('tr', {},
+        el('th', { textContent: 'Ololaha' }),
+        el('th', { className: 'ta-end', textContent: 'Tabaruc' }),
+        el('th', { className: 'ta-end', textContent: 'La ururiyay' }),
+        el('th', { className: 'ta-end', textContent: 'Zakada' }),
+        el('th', { className: 'ta-end', textContent: 'La bixiyay' }),
+        el('th', { className: 'ta-end', textContent: 'Haraaga' }),
+        el('th', { className: 'ta-end', textContent: 'Sugaya' }))),
+      el('tbody', {}, rows.map((r) =>
+        el('tr', {},
+          el('td', {}, document.createTextNode(r.c.title),
+            el('div', { className: 'p-small p-muted', textContent: r.c.is_published ? 'La daabacay' : 'Lama daabicin' })),
+          el('td', { className: 'ta-end money', textContent: String(r.givers) }),
+          el('td', { className: 'ta-end money money-pos', textContent: money(r.raised, r.c.currency) }),
+          el('td', { className: 'ta-end money', textContent: r.zakat ? money(r.zakat, r.c.currency) : '—' }),
+          el('td', { className: 'ta-end money', textContent: money(r.spent, r.c.currency) }),
+          el('td', { className: 'ta-end money', textContent: money(r.balance, r.c.currency) }),
+          el('td', { className: 'ta-end' }, r.waiting ? pill(String(r.waiting), 'pill-warn') : document.createTextNode('—'))))),
+      el('tfoot', {}, el('tr', { style: 'font-weight:600; background:var(--surface-2)' },
+        el('td', { textContent: 'Wadarta' }),
+        el('td', { className: 'ta-end money', textContent: String(received.length) }),
+        el('td', { className: 'ta-end money money-pos', textContent: money(totals.raised) }),
+        el('td', { className: 'ta-end money', textContent: money(totals.zakat) }),
+        el('td', { className: 'ta-end money', textContent: money(totals.spent) }),
+        el('td', { className: 'ta-end money', textContent: money(totals.raised - totals.spent) }),
+        el('td', { className: 'ta-end', textContent: String(waiting.length) })))));
+
+  return el('div', {}, head, table,
+    el('p', { className: 'p-note p-section', textContent: 'Warbixintani waxay ka timid diiwaanka tooska ah. Tirooyinka dadweynuhu arko waa isku mid, marka laga reebo ololeyaasha aan la daabicin.' }));
+}
+
 function viewFaaiidaystayaal() {
   const rows = state.beneficiaries;
   const head = el('div', { className: 'p-spread', style: 'margin-bottom:18px' },
@@ -715,6 +902,7 @@ const VIEWS = {
   tabaruc: { title: 'Tabaruca', lead: 'Lacagta bulshadu ku biirisay.', render: viewTabaruc },
   kharash: { title: 'Kharashyada', lead: 'Meesha lacagtu u baxday iyo cidda ansixisay.', render: viewKharash },
   sanduuq: { title: 'Sanduuqyada', lead: 'Haraaga sanduuq kasta, zakadana gooni.', render: viewSanduuq },
+  warbixino: { title: 'Warbixino', lead: 'Warbixin guud oo olole kasta — lana soo dejin karo.', render: viewWarbixino, staff: true },
   'faa-iidaystayaal': { title: "Ka faa'iidaystayaal", lead: 'Dadka la caawiyay — xog qarsoodi ah.', render: viewFaaiidaystayaal, staff: true },
   isticmaalayaal: { title: 'Isticmaalayaasha', lead: 'Xubnaha portalka iyo doorarkooda.', render: viewIsticmaalayaal, admin: true },
 };

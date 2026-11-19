@@ -1,0 +1,254 @@
+/**
+ * Fiqi Xirsi — public campaign page, reached as olole.html?olole=<slug>.
+ *
+ * Everything here comes from views the anon key may read: campaign_totals,
+ * contributions_public, expenses_public and fund_totals. Phone numbers,
+ * payment references and beneficiary records are not in any of them, so this
+ * page cannot leak them even by accident.
+ */
+import { supabase } from './supabase-client.js';
+import { money, soDate } from './auth.js';
+
+const $ = (id) => document.getElementById(id);
+const view = $('view');
+const toast = (m) => (window.fxToast ? window.fxToast(m) : undefined);
+
+const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  for (const k of kids.flat()) if (k != null) n.append(k);
+  return n;
+};
+
+const SVG = {
+  pin: '<path d="M8 14s-5-3.4-5-7a5 5 0 0 1 10 0c0 3.6-5 7-5 7Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8" cy="6.8" r="1.9" stroke="currentColor" stroke-width="1.4"/>',
+  cal: '<rect x="2.2" y="3.4" width="11.6" height="10.4" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M2.2 6.6h11.6M5.5 2v2.6M10.5 2v2.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
+  user: '<circle cx="8" cy="5.8" r="2.6" stroke="currentColor" stroke-width="1.4"/><path d="M3.3 13.5c0-2.4 2.1-3.9 4.7-3.9s4.7 1.5 4.7 3.9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
+  check: '<circle cx="8" cy="8" r="6.4" stroke="currentColor" stroke-width="1.3"/><path d="m5.3 8.2 1.8 1.8 3.7-3.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+  wa: '<path d="M8 1.6a6.4 6.4 0 0 0-5.5 9.6l-.8 2.9 3-.8A6.4 6.4 0 1 0 8 1.6Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>',
+};
+const ico = (d, s = 15) => {
+  const n = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  n.setAttribute('width', s); n.setAttribute('height', s);
+  n.setAttribute('viewBox', '0 0 16 16'); n.setAttribute('fill', 'none');
+  n.innerHTML = d;
+  return n;
+};
+
+const STATUS = { furan: 'Furan', xiran: 'La xiray', qabyo: 'Qabyo' };
+
+/** "3 maalmood ka hor" — relative time, the way a live feed reads. */
+function ago(iso) {
+  if (!iso) return '';
+  const secs = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (secs < 90) return 'Hadda';
+  const mins = Math.round(secs / 60);
+  if (mins < 60) return `${mins} daqiiqo ka hor`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs} saac ka hor`;
+  const days = Math.round(hrs / 24);
+  if (days < 30) return `${days} maalmood ka hor`;
+  const months = Math.round(days / 30);
+  if (months < 12) return `${months} bil ka hor`;
+  return `${Math.round(months / 12)} sano ka hor`;
+}
+
+const initials = (name) =>
+  (name || '?').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+
+/* ------------------------------------------------------------------ render */
+
+function render(c, gifts, spends, funds) {
+  const raised = Number(c.total_raised || 0);
+  const goal = Number(c.goal_amount || 0);
+  const spent = Number(c.total_spent || 0);
+  const pct = c.percent_funded != null ? Number(c.percent_funded) : (goal ? Math.min(100, raised / goal * 100) : 0);
+  const closed = c.status === 'xiran';
+  const shareUrl = `${location.origin}${location.pathname}?olole=${encodeURIComponent(c.slug)}`;
+
+  document.title = `${c.title} — Fiqi Xirsi`;
+
+  /* cover ---------------------------------------------------------------- */
+  const cover = el('div', { className: 'cmp-cover' });
+  if (c.cover_url) {
+    cover.append(el('img', { src: c.cover_url, alt: '', loading: 'eager' }));
+  } else {
+    cover.append(el('div', { className: 'cmp-cover-empty' }));
+  }
+
+  /* money card ----------------------------------------------------------- */
+  const moneyCard = el('div', { className: 'cmp-money' },
+    el('div', { className: 'cmp-raised', textContent: money(raised, c.currency) }),
+    el('div', { className: 'cmp-goal' },
+      goal
+        ? [document.createTextNode('laga ururiyay yoolka '), el('b', { textContent: money(goal, c.currency) })]
+        : [document.createTextNode('la ururiyay')]),
+    goal ? el('div', { className: 'cmp-bar' }, el('i', { style: `width:${Math.max(1.5, pct)}%` })) : null,
+    goal ? el('div', { style: 'display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted);margin-top:9px' },
+      el('span', { textContent: `${Math.round(pct)}% la gaaray` }),
+      el('span', { textContent: `${money(Math.max(0, goal - raised), c.currency)} ka maqan` })) : null,
+
+    el('div', { className: 'cmp-facts' },
+      el('div', {}, el('b', { textContent: String(c.contributor_count || 0) }), el('span', { textContent: 'Tabaruc' })),
+      el('div', {}, el('b', { textContent: money(spent, c.currency) }), el('span', { textContent: 'La bixiyay' })),
+      el('div', {},
+        el('b', { textContent: c.days_left != null ? String(c.days_left) : (closed ? '0' : '∞') }),
+        el('span', { textContent: c.days_left != null ? 'Maalmo hadhay' : (closed ? 'La xiray' : 'Muddo furan') }))),
+
+    closed
+      ? el('div', { className: 'cmp-closed' },
+          el('b', { textContent: 'Ololahan waa la xiray. ' }),
+          document.createTextNode(c.closed_note || 'Mahadsanid cid kasta oo ka qayb qaadatay.'))
+      : el('div', { className: 'cmp-actions' },
+          el('a', { className: 'cmp-btn cmp-give', href: 'taageer.html' },
+            document.createTextNode('Deeq bixi')),
+          el('a', {
+            className: 'cmp-btn cmp-share',
+            href: `https://wa.me/?text=${encodeURIComponent(`${c.title} — ${money(raised, c.currency)} ayaa la ururiyay. Ka qayb qaado: ${shareUrl}`)}`,
+            target: '_blank', rel: 'noopener',
+          }, ico(SVG.wa, 17), document.createTextNode('Ku wadaag WhatsApp')),
+          el('button', {
+            className: 'cmp-btn cmp-copy', type: 'button',
+            onclick: async (e) => {
+              try {
+                await navigator.clipboard.writeText(shareUrl);
+                toast('Xiriirka waa la koobiyeeyay');
+                e.currentTarget.textContent = '✓ La koobiyeeyay';
+                setTimeout(() => { e.currentTarget.textContent = 'Koobi xiriirka'; }, 2200);
+              } catch {
+                toast('Koobiga ma suurtoobin — ka koobi barka cinwaanka');
+              }
+            },
+          }, document.createTextNode('Koobi xiriirka'))),
+
+    el('p', { style: 'font-size:12.5px;color:var(--muted);margin-top:16px;line-height:1.6',
+      textContent: 'Kharash kasta waxaa ansixiya xubin guddi oo aan ahayn qofka diiwaan geliyay.' }));
+
+  /* fund split ----------------------------------------------------------- */
+  const myFunds = funds.filter((f) => f.campaign_id === c.campaign_id);
+  const fundCard = myFunds.length
+    ? el('div', { className: 'cmp-money', style: 'padding:22px' },
+        el('h3', { style: 'font-size:15px;margin-bottom:14px', textContent: 'Sanduuqyada' }),
+        el('div', { className: 'fundbar' }, myFunds.map((f) => {
+          const r = Number(f.raised || 0);
+          const s = Number(f.spent || 0);
+          const w = r ? Math.min(100, s / r * 100) : 0;
+          return el('div', { className: 'fundbar-row' + (f.fund === 'Zakada' ? ' fundbar-zakat' : '') },
+            el('div', { className: 'fundbar-top' },
+              el('span', { textContent: f.fund }),
+              el('b', { textContent: `${money(s, c.currency)} / ${money(r, c.currency)}` })),
+            el('div', { className: 'fundbar-track' }, el('i', { style: `width:${w}%` })));
+        })),
+        el('p', { style: 'font-size:12.5px;color:var(--muted);margin-top:14px;line-height:1.6',
+          textContent: 'Zakadu waa sanduuq gooni ah — lagama amaahan karo lacagta guud.' }))
+    : null;
+
+  /* tabs ----------------------------------------------------------------- */
+  const panels = {};
+  const tabs = el('div', { className: 'cmp-tabs', role: 'tablist' });
+
+  const addTab = (key, label, count, node) => {
+    const b = el('button', { type: 'button', role: 'tab' }, document.createTextNode(label));
+    if (count != null) b.append(el('span', { className: 'n', textContent: String(count) }));
+    b.addEventListener('click', () => {
+      for (const [k, v] of Object.entries(panels)) {
+        v.panel.hidden = k !== key;
+        v.btn.setAttribute('aria-selected', String(k === key));
+      }
+    });
+    const panel = el('div', { className: 'cmp-panel', role: 'tabpanel', hidden: true }, node);
+    panels[key] = { btn: b, panel };
+    tabs.append(b);
+    return panel;
+  };
+
+  // story
+  const story = el('div', { className: 'prose' },
+    c.description
+      ? c.description.split(/\n{2,}/).map((p) => el('p', { textContent: p.trim() }))
+      : el('p', { className: 'p-muted', textContent: c.summary || 'Faahfaahin dheeraad ah weli lama qorin.' }));
+
+  // contributors
+  const giftsNode = gifts.length
+    ? el('div', { className: 'feed' }, gifts.map((g) =>
+        el('div', { className: 'feed-row' },
+          el('div', { className: 'feed-av' + (g.is_anonymous ? ' feed-av-anon' : ''), textContent: g.is_anonymous ? '?' : initials(g.display_name) }),
+          el('div', {},
+            el('div', { className: 'feed-name', textContent: g.display_name }),
+            el('div', { className: 'feed-sub', textContent: [ago(g.created_at), g.fund !== 'Guud' ? g.fund : null].filter(Boolean).join(' · ') })),
+          el('div', { className: 'feed-amt', textContent: money(g.amount, g.currency) }))))
+    : el('div', { className: 'feed-empty', textContent: 'Weli tabaruc lama diiwaan gelin. Noqo kii ugu horreeyay.' });
+
+  // expenses
+  const spendNode = spends.length
+    ? el('div', { className: 'feed' }, spends.map((s) =>
+        el('div', { className: 'feed-row feed-exp' },
+          el('div', {},
+            el('div', { className: 'feed-name', textContent: s.title }),
+            el('div', { className: 'feed-sub', textContent: [soDate(s.spent_on), s.payee, s.fund === 'Zakada' ? `Zakat: ${s.zakat_category}` : null].filter(Boolean).join(' · ') }),
+            s.description ? el('div', { className: 'feed-sub', textContent: s.description }) : null,
+            s.approved_by_name
+              ? el('span', { className: 'feed-appr' }, ico(SVG.check, 13), document.createTextNode(`Ansixiyay ${s.approved_by_name}`))
+              : null),
+          el('div', { className: 'feed-amt', style: 'color:var(--ink)', textContent: money(s.amount, s.currency) }))))
+    : el('div', { className: 'feed-empty', textContent: 'Weli kharash la ansixiyay lama diiwaan gelin.' });
+
+  addTab('story', 'Faahfaahin', null, story);
+  addTab('gifts', 'Bixiyayaasha', gifts.length, giftsNode);
+  addTab('spend', 'Meesha lacagtu tagtay', spends.length, spendNode);
+
+  /* assemble ------------------------------------------------------------- */
+  const main = el('div', { className: 'cmp-main' },
+    el('div', { className: 'cmp-kicker' },
+      el('span', { className: 'cmp-cat', textContent: c.category }),
+      el('span', { className: 'p-pill ' + (closed ? 'pill-mute' : 'pill-ok'), textContent: STATUS[c.status] || c.status })),
+    el('h1', { className: 'cmp-title', textContent: c.title }),
+    el('div', { className: 'cmp-meta' },
+      c.location ? el('span', {}, ico(SVG.pin), document.createTextNode(c.location)) : null,
+      c.organiser ? el('span', {}, ico(SVG.user), document.createTextNode(c.organiser)) : null,
+      c.starts_on ? el('span', {}, ico(SVG.cal), document.createTextNode(`Laga bilaabay ${soDate(c.starts_on)}`)) : null),
+    c.summary ? el('p', { className: 'lede', style: 'margin-top:18px', textContent: c.summary }) : null,
+    tabs,
+    ...Object.values(panels).map((p) => p.panel));
+
+  const side = el('aside', { className: 'cmp-side' }, moneyCard, fundCard);
+
+  view.replaceChildren(cover,
+    el('div', { className: 'wrap' }, el('div', { className: 'cmp-grid' }, main, side)));
+
+  panels.story.btn.click();
+}
+
+/* -------------------------------------------------------------------- load */
+
+function fail(message) {
+  view.replaceChildren(el('div', { className: 'wrap', style: 'padding-block:90px;text-align:center' },
+    el('h1', { style: 'font-size:28px;margin-bottom:12px', textContent: 'Ololahan lama helin' }),
+    el('p', { className: 'p-muted', style: 'font-size:16px', textContent: message }),
+    el('p', { style: 'margin-top:24px' },
+      el('a', { className: 'sh-btn sh-cta', href: 'ololeyaasha.html', textContent: 'Eeg dhammaan ololeyaasha' }))));
+}
+
+(async () => {
+  const slug = new URLSearchParams(location.search).get('olole');
+  if (!slug) { fail('Xiriirku ma sheegin olole.'); return; }
+
+  try {
+    const { data: c, error } = await supabase
+      .from('campaign_totals').select('*').eq('slug', slug).maybeSingle();
+    if (error) throw error;
+    if (!c) { fail('Waxaa laga yaabaa in aan weli la daabicin ama la tirtiray.'); return; }
+
+    const [gifts, spends, funds] = await Promise.all([
+      supabase.from('contributions_public').select('*')
+        .eq('campaign_id', c.campaign_id).order('created_at', { ascending: false }).limit(300),
+      supabase.from('expenses_public').select('*')
+        .eq('campaign_id', c.campaign_id).order('spent_on', { ascending: false }).limit(300),
+      supabase.from('fund_totals').select('*').eq('campaign_id', c.campaign_id),
+    ]);
+
+    render(c, gifts.data || [], spends.data || [], funds.data || []);
+  } catch (error) {
+    console.error('[fiqi] campaign load failed:', error);
+    fail('Xogta lama soo dejin karin hadda. Fadlan cusboonaysii boggan.');
+  }
+})();

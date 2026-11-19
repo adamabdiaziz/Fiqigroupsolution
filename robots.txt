@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://fiqigroup2026-dev.github.io/Fiqigroupsolution/sitemap.xml

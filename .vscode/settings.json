@@ -1,0 +1,25 @@
+{
+  "files.encoding": "utf8",
+  "files.eol": "\n",
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
+  "editor.formatOnSave": false,
+  "html.format.wrapLineLength": 0,
+  "[sql]": { "editor.tabSize": 2 },
+  "sqltools.connections": [
+    {
+      "name": "Fiqi Xirsi — Supabase (pooler)",
+      "driver": "PostgreSQL",
+      "server": "aws-0-eu-central-1.pooler.supabase.com",
+      "port": 6543,
+      "database": "postgres",
+      "username": "postgres.bqcvittywmifvpbhztnw",
+      "askForPassword": true
+    }
+  ],
+  "cSpell.words": [
+    "Buurtinle", "Ceelasha", "Diiwaanka", "Fiqi", "Nugaal", "Soomaaliya",
+    "Xirsi", "berkadaha", "bulshada", "ceelka", "dhaqan", "diiwaan",
+    "gobolka", "nabadda", "supabase", "tuulada", "xaaladda"
+  ]
+}

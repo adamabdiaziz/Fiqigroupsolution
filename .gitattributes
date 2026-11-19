@@ -1,0 +1,10 @@
+# Normalise text to LF in the repository; let Git check out native endings.
+* text=auto eol=lf
+
+# Binary assets — never touch these.
+*.woff2 binary
+*.jpg   binary
+*.jpeg  binary
+*.png   binary
+*.webp  binary
+*.ico   binary

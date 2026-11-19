@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+.pnp*
+# environment / secrets  -- never commit these
+.env
+.env.*
+!.env.example
+*.pem
+# supabase CLI local state
+supabase/.branches/
+supabase/.temp/
+.supabase/
+# editor / OS noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.idea/
+# logs
+npm-debug.log*
+yarn-error.log*
+logs/
+*.log
+# build output (none today — the site ships as-is)
+dist/
+build/

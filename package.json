@@ -1,0 +1,23 @@
+{
+  "name": "fiqigroupsolution",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fiqi Xirsi — Garasho Dhaqan iyo Guri Nabaddeed. Static site with a Supabase-backed contact form and well registry (Diiwaanka Ceelasha).",
+  "homepage": "https://github.com/fiqigroup2026-dev/Fiqigroupsolution",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "start": "npm run dev",
+    "db:push": "supabase db push",
+    "db:diff": "supabase db diff",
+    "db:link": "supabase link --project-ref bqcvittywmifvpbhztnw",
+    "db:types": "supabase gen types typescript --project-id bqcvittywmifvpbhztnw > supabase/types.d.ts"
+  },
+  "devDependencies": {
+    "supabase": "3.2.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

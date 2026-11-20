@@ -56,6 +56,10 @@ even against someone calling the API directly with a valid session.
   - Only the webhook can mark it reversed.
   - A treasurer may still correct its fund or note.
 - **Receipts:** each received contribution gets a sequential receipt number and an unguessable `receipt_token`.
+- **Proof of completed work needs two people:** a `dhammays` post in `campaign_updates` can only be published after someone other than its author (`guddi` or `maamule`) confirms it.
+  - The database sets the author and the confirmer from the session; the form cannot choose them.
+  - Editing a confirmed proof clears the confirmation and takes it off the public site until it is confirmed again.
+- **Pledges** (`ballanqaad`) may carry a `due_on` date. Overdue pledges rise to the top of Sugaya.
 
 ## 3. How data reaches the public pages
 
@@ -67,8 +71,9 @@ read the tables and still expose only what they select.
 | Public page | Reads | What is shown | Never shown |
 |---|---|---|---|
 | `index.html` (home) | `campaign_totals`, `expenses_public`, `wells` (approved) | Live totals, recent approved spending, well count | Anything unpublished |
+| `xisaabtanka.html` | `campaign_updates_public` (proofs), `contributions_public`, `expenses_public` | Confirmed proofs of completed work with both names; a month-by-month statement of money in, money out and the balance, per fund, with CSV | Drafts, unconfirmed proofs, pledges, pending expenses |
 | `ololeyaasha.html` | `campaign_totals`, `fund_totals`, approved `expenses` | Every published campaign and its fund split | Draft campaigns, pending or rejected expenses |
-| `olole.html?olole=…` | `campaign_totals`, `contributions_public`, `expenses_public`, `fund_totals`, `org_settings` | Raised vs goal, donor names (or "Qof qarsoodi ah"), amounts, approved expenses with the **approver's name** | Donor phone numbers, payment references, notes, beneficiaries |
+| `olole.html?olole=…` | `campaign_totals`, `contributions_public`, `expenses_public`, `fund_totals`, `campaign_updates_public`, `org_settings` | Raised vs goal, donor names (or "Qof qarsoodi ah"), amounts, approved expenses with the **approver's name**, a "Wararka" timeline of updates, and a printable A4 poster with a QR code | Donor phone numbers, payment references, notes, beneficiaries |
 | `rasiid.html?r=…` | `receipt(token)` RPC | One receipt, found only by its unguessable token | Anonymous donor's name, all but the last 4 characters of the reference |
 | `taageer.html`, footer | `org_settings` | Payment numbers the admin entered | — |
 
@@ -118,15 +123,15 @@ and RLS decides. Errors come back in Somali through `dbMessage`.
 | Sidebar | View | Who |
 |---|---|---|
 | Guudmar | Overview, charts, what needs attention | all |
-| Sugaya | Expenses waiting for approval, new messages, wells to review | staff |
-| Ololeyaasha | Create, publish, close or extend campaigns; cover photo | staff |
+| Sugaya | Expenses waiting for approval, proofs waiting for a second person, pledges (overdue first, one-click "La helay", part-payments split), new messages, wells to review | staff |
+| Ololeyaasha | Create, publish, close or extend campaigns; cover photo; "Wararka" tab to post updates and proofs with photos | staff |
 | Tabaruca | Gifts: record, paste an SMS, receipt, CSV | all (members see their own) |
 | Kharashyada | Expenses: record → submit → approve or reject; receipt photo | staff |
 | Sanduuqyada | Balance per fund, Zakat categories | staff |
 | Lacag-bixin online | Every WaafiPay attempt; "Hubi" asks WaafiPay; stale ones flagged | staff |
 | Bixiyayaasha, Ka faa'iidaystayaal | Donor relationships, beneficiary register (private) | staff |
 | Diiwaanka Ceelasha, Fariimaha | Well submissions, contact messages | staff |
-| Warbixino, Dhaqdhaqaaqa | Reports and the audit log | staff |
+| Warbixino, Dhaqdhaqaaqa | Per-campaign report, month-by-month statement (the same figures as the public page), CSV; the audit log | staff |
 | Isticmaalayaasha | Invite, change role, deactivate, reset link | maamule |
 | Dejinta | Organisation, payment numbers, Online (WaafiPay), account, 2FA | all; editing is admin only |
 
@@ -141,5 +146,7 @@ and RLS decides. Errors come back in Somali through `dbMessage`.
 | `supabase/functions/_shared/` | WaafiPay helpers (`waafi.ts`, unit-tested), crediting, CORS |
 | `js/portal/` | The portal |
 | `js/bixi.js` | The public "Bixi hadda" dialog |
+| `js/updates-feed.js`, `js/poster.js`, `js/xisaabtanka.js` | Public updates timeline, printable QR poster, monthly statement |
+| `js/portal/views-updates.js` | Writing, confirming and publishing updates and proofs |
 | `docs/SECURITY.md` | Threat model and controls |
 | `docs/WAAFIPAY.md` | Step-by-step setup for online payments |

@@ -41,7 +41,7 @@ export const can = {
 export const store = {
   campaigns: [], contributions: [], expenses: [], beneficiaries: [],
   profiles: [], invites: [], audit: [], messages: [], invitations: [],
-  wells: [], intents: [], settings: null, loadedAt: null,
+  wells: [], intents: [], updates: [], settings: null, loadedAt: null,
 };
 
 async function q(promise, fallback = []) {
@@ -67,6 +67,7 @@ export async function loadAll() {
     jobs.messages = q(supabase.from('contact_messages').select('*').order('created_at', { ascending: false }).limit(500));
     jobs.invitations = q(supabase.from('invitations').select('*').order('created_at', { ascending: false }).limit(500));
     jobs.wells = q(supabase.from('wells').select('*').order('created_at', { ascending: false }).limit(1000));
+    jobs.updates = q(supabase.from('campaign_updates').select('*').order('happened_on', { ascending: false }).limit(1000));
     jobs.intents = q(supabase.from('payment_intents').select('*').order('created_at', { ascending: false }).limit(500));
   }
   if (admin) jobs.invites = q(supabase.from('user_invites').select('*').order('created_at', { ascending: false }));

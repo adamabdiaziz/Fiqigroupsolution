@@ -11,7 +11,8 @@ import {
   campaignTitle, personName, sum, received, pendingExpenses, newMessages, pendingWells,
   fundMoney, downloadCsv,
 } from './data.js';
-import { decide, activityRow } from './views-money.js';
+import { decide, activityRow, receivePledge, overdue } from './views-money.js';
+import { proofsToConfirm, updateCard } from './views-updates.js';
 import { onlineSettings } from './views-online.js';
 
 const F = {
@@ -38,8 +39,12 @@ export function inbox(ctx) {
   const waiting = [...pendingExpenses()].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
   const msgs = newMessages();
   const wells = pendingWells();
-  const pledges = store.contributions.filter((c) => c.status === 'ballanqaad');
-  const total = waiting.length + msgs.length + wells.length;
+  // Overdue first, then the soonest due, then the oldest without a date.
+  const pledges = store.contributions.filter((c) => c.status === 'ballanqaad').sort((a, b) =>
+    (overdue(b) - overdue(a)) || String(a.due_on || '9999').localeCompare(String(b.due_on || '9999')) || String(a.received_on).localeCompare(String(b.received_on)));
+  const late = pledges.filter(overdue);
+  const proofs = ['maamule', 'guddi'].includes(me.profile.role) ? proofsToConfirm() : [];
+  const total = waiting.length + msgs.length + wells.length + proofs.length;
 
   const section = (title, subline, count, node) => h('div', { class: 'panel', style: 'margin-top:18px' },
     h('div', { class: 'panel-h' },
@@ -81,13 +86,21 @@ export function inbox(ctx) {
     : h('div', { class: 'panel-pad', style: 'color:var(--app-mute);font-size:14px', text: 'Ceel sugaya ma jiro.' });
 
   const pledgeNode = pledges.length
-    ? h('div', { class: 'panel-b' }, pledges.slice(0, 8).map((p) => h('div', { class: 'todo' },
-        h('span', { class: 'todo-n', text: `${days(p.received_on)}m` }),
-        h('span', { style: 'flex:1' }, h('b', { text: `${p.donor_name} · ${money(p.amount, p.currency)}` }), h('small', { text: campaignTitle(p.campaign_id) })),
-        p.donor_phone
-          ? h('a', { class: 'b b-sec b-sm', target: '_blank', rel: 'noopener', href: waLink(p.donor_phone, `Asc ${p.donor_name}, waxaan kuu xasuusinaynaa ballanqaadkaagii ${money(p.amount, p.currency)} ee ololaha "${campaignTitle(p.campaign_id)}". Mahadsanid — ${orgName()}.`) }, icon('send', 15), 'Xasuusi')
-          : h('small', { style: 'color:var(--app-mute)', text: 'Taleefan ma laha' }))))
+    ? h('div', { class: 'panel-b' }, pledges.slice(0, 10).map((p) => h('div', { class: 'todo' },
+        h('span', { class: 'todo-n', style: overdue(p) ? 'background:#f8ebe9;color:#8f2f22' : '', title: p.due_on ? 'Waqtiga la ballamay' : 'Maalmaha la sugayay',
+          text: p.due_on ? (overdue(p) ? `+${days(p.due_on)}m` : soDate(p.due_on).split(' ').slice(0, 2).join(' ')) : `${days(p.received_on)}m` }),
+        h('span', { style: 'flex:1;min-width:0' }, h('b', { text: `${p.donor_name} · ${money(p.amount, p.currency)}` }),
+          h('small', { text: [campaignTitle(p.campaign_id), p.due_on ? (overdue(p) ? `waqtigii wuu dhaafay ${days(p.due_on)} maalin` : `waxaa la ballamay ${soDate(p.due_on)}`) : 'waqti lama sheegin'].join(' · ') })),
+        h('span', { style: 'display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end' },
+          can.record() ? btn('La helay', 'ok', () => receivePledge(p, ctx), { sm: true, icon: 'check' }) : null,
+          p.donor_phone
+            ? h('a', { class: 'b b-sec b-sm', target: '_blank', rel: 'noopener', href: waLink(p.donor_phone, `Asc ${p.donor_name}, waxaan kuu xasuusinaynaa ballanqaadkaagii ${money(p.amount, p.currency)} ee ololaha "${campaignTitle(p.campaign_id)}"${p.due_on ? ` (waqtiga: ${soDate(p.due_on)})` : ''}. Haddii aad horay u bixisay, noo soo dir tixraaca SMS-ka. Mahadsanid — ${orgName()}.`) }, icon('send', 15), 'Xasuusi')
+            : h('small', { style: 'color:var(--app-mute)', text: 'Taleefan ma laha' })))))
     : h('div', { class: 'panel-pad', style: 'color:var(--app-mute);font-size:14px', text: 'Ballanqaad la sugayo ma jiro.' });
+
+  const proofNode = proofs.length
+    ? h('div', { class: 'panel-pad upd-list' }, proofs.map((u) => updateCard(u, ctx, { showCampaign: true })))
+    : null;
 
   return {
     title: 'Sugaya',
@@ -95,7 +108,8 @@ export function inbox(ctx) {
     actions: [],
     body: h('div', {},
       section('Kharash sugaya ansixin', 'Ka hor ansixinta hubi rasiidka iyo haraaga sanduuqa', waiting.length, expNode),
-      section('Ballanqaadyo aan la helin', 'Xasuusin WhatsApp ah ayaa diyaar ah — adigaa diraya', pledges.length, pledgeNode),
+      proofNode ? section('Caddaymo sugaya xaqiijintaada', 'Shaqo la sheegay in la dhammeeyay — eeg sawirrada, kadib xaqiiji', proofs.length, proofNode) : null,
+      section('Ballanqaadyo aan la helin', late.length ? `${late.length} waqtigoodii wuu dhaafay — kuwaas ayaa kor ka jira` : 'Xasuusin WhatsApp ah ayaa diyaar ah — adigaa diraya', pledges.length, pledgeNode),
       section('Fariimo cusub', 'Foomka "Nala soo xiriir" ee bogga dadweynaha', msgs.length, msgNode),
       section('Ceelal sugaya xaqiijin', 'Soo-jeedinta dadweynaha — lama muujiyo ilaa la ansixiyo', wells.length, wellNode)),
   };

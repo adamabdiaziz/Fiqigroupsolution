@@ -10,13 +10,14 @@ import { supabase, me, can, loadAll, store, ROLE, pendingExpenses, newMessages, 
 import * as M from './views-money.js';
 import * as O from './views-ops.js';
 import * as W from './views-online.js';
+import { proofsToConfirm } from './views-updates.js';
 
 /* ------------------------------------------------------------- the map */
 
 const NAV = [
   { items: [
     { id: 'guudmar', label: 'Guudmar', icon: 'home', view: M.overview },
-    { id: 'sugaya', label: 'Sugaya', icon: 'inbox', view: O.inbox, show: can.staff, badge: () => pendingExpenses().length + newMessages().length + pendingWells().length },
+    { id: 'sugaya', label: 'Sugaya', icon: 'inbox', view: O.inbox, show: can.staff, badge: () => pendingExpenses().length + newMessages().length + pendingWells().length + (['maamule', 'guddi'].includes(me.profile?.role) ? proofsToConfirm().length : 0) },
   ] },
   { label: 'Lacagta', items: [
     { id: 'ololeyaasha', label: 'Ololeyaasha', icon: 'flag', view: M.campaigns, show: can.staff },

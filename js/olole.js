@@ -9,6 +9,8 @@
 import { supabase } from './supabase-client.js';
 import { money, soDate } from './auth.js';
 import { openGive } from './bixi.js';
+import { openPoster } from './poster.js';
+import { updatesFeed } from './updates-feed.js';
 
 const $ = (id) => document.getElementById(id);
 const view = $('view');
@@ -58,7 +60,7 @@ const initials = (name) =>
 
 /* ------------------------------------------------------------------ render */
 
-function render(c, gifts, spends, funds, pay) {
+function render(c, gifts, spends, funds, pay, updates, org) {
   const raised = Number(c.total_raised || 0);
   const goal = Number(c.goal_amount || 0);
   const spent = Number(c.total_spent || 0);
@@ -128,7 +130,11 @@ function render(c, gifts, spends, funds, pay) {
                 toast('Koobiga ma suurtoobin — ka koobi barka cinwaanka');
               }
             },
-          }, document.createTextNode('Koobi xiriirka'))),
+          }, document.createTextNode('Koobi xiriirka')),
+          el('button', {
+            className: 'cmp-btn cmp-copy', type: 'button',
+            onclick: () => openPoster({ c, raised, goal, url: shareUrl, org }),
+          }, document.createTextNode('Boodh lagu dhejiyo (QR)'))),
 
     el('p', { style: 'font-size:12.5px;color:var(--muted);margin-top:16px;line-height:1.6',
       textContent: 'Kharash kasta waxaa ansixiya xubin guddi oo aan ahayn qofka diiwaan geliyay.' }));
@@ -203,6 +209,7 @@ function render(c, gifts, spends, funds, pay) {
     : el('div', { className: 'feed-empty', textContent: 'Weli kharash la ansixiyay lama diiwaan gelin.' });
 
   addTab('story', 'Faahfaahin', null, story);
+  if (updates.length) addTab('news', 'Wararka', updates.length, updatesFeed(updates));
   addTab('gifts', 'Bixiyayaasha', gifts.length, giftsNode);
   addTab('spend', 'Meesha lacagtu tagtay', spends.length, spendNode);
 
@@ -255,13 +262,15 @@ async function load(quiet) {
     if (error) throw error;
     if (!c) { fail('Waxaa laga yaabaa in aan weli la daabicin ama la tirtiray.'); return; }
 
-    const [gifts, spends, funds, settings] = await Promise.all([
+    const [gifts, spends, funds, settings, updates] = await Promise.all([
       supabase.from('contributions_public').select('*')
         .eq('campaign_id', c.campaign_id).order('created_at', { ascending: false }).limit(300),
       supabase.from('expenses_public').select('*')
         .eq('campaign_id', c.campaign_id).order('spent_on', { ascending: false }).limit(300),
       supabase.from('fund_totals').select('*').eq('campaign_id', c.campaign_id),
-      supabase.from('org_settings').select('online_payments_enabled, online_payment_note').eq('id', 1).maybeSingle(),
+      supabase.from('org_settings').select('org_name, phone, evc_number, zaad_number, sahal_number, edahab_number, online_payments_enabled, online_payment_note').eq('id', 1).maybeSingle(),
+      supabase.from('campaign_updates_public').select('*').eq('campaign_id', c.campaign_id)
+        .order('happened_on', { ascending: false }).order('created_at', { ascending: false }).limit(100),
     ]);
 
     const pay = {
@@ -271,7 +280,7 @@ async function load(quiet) {
     };
     current = pay;
 
-    render(c, gifts.data || [], spends.data || [], funds.data || [], pay);
+    render(c, gifts.data || [], spends.data || [], funds.data || [], pay, updates.data || [], settings.data || {});
   } catch (error) {
     console.error('[fiqi] campaign load failed:', error);
     if (!quiet) fail('Xogta lama soo dejin karin hadda. Fadlan cusboonaysii boggan.');

@@ -2,6 +2,7 @@
  * Fiqi Xirsi portal — the money views.
  * Each view returns { title, sub, actions, body }; app.js frames it.
  */
+import { updatesPane } from './views-updates.js';
 import {
   h, icon, btn, tag, fld, inp, ta, sel, chk, empty, searchBox, seg,
   money, soDate, ago, today, toast, openDrawer, confirmStep, initials, dbMessage,
@@ -369,6 +370,7 @@ export function campaignDetail(ctx, id) {
   const tabs = seg([
     ['tabaruc', 'Tabaruca', gifts.length], ['kharash', 'Kharashyada', spends.length],
     ...(can.staff() ? [['faaiido', 'Ka faa’iidaystayaal', bens.length]] : []),
+    ...(can.staff() ? [['wararka', 'Wararka', (store.updates || []).filter((u) => u.campaign_id === c.id).length]] : []),
     ['taariikh', 'Taariikhda', log.length], ['sheeko', 'Sheekada'],
   ], DETAIL.tab, (v) => { DETAIL.tab = v; ctx.rerender(); });
 
@@ -394,6 +396,8 @@ export function campaignDetail(ctx, id) {
       h('tbody', {}, bens.map((b) => h('tr', {}, h('td', { text: b.full_name }), h('td', { text: [b.village, b.district].filter(Boolean).join(', ') || '—' }),
         h('td', { class: 'r num', text: b.household_size ?? '—' }), h('td', { text: b.support_given || '—' }))))))
       : empty({ ic: 'people', title: 'Weli cidna lama diiwaan gelin', text: 'Qoysaska ololahani caawiyo halkan ayay ka muuqdaan — xog qarsoodi ah oo dadweynuhu aanay arkin.' });
+  } else if (DETAIL.tab === 'wararka') {
+    pane = updatesPane(c, ctx);
   } else if (DETAIL.tab === 'taariikh') {
     pane = log.length ? h('div', { class: 'panel' }, h('div', { class: 'panel-b' }, log.map(activityRow)))
       : empty({ ic: 'pulse', title: 'Weli taariikh ma jirto', text: 'Isbeddel kasta oo ololahan, tabarucyadiisa iyo kharashyadiisa ah halkan ayuu ku qormaa.' });
@@ -581,13 +585,16 @@ function contributionTable(list, ctx, { compact } = {}) {
         !compact && c.donor_phone ? h('span', { class: 'sub', text: c.donor_phone }) : null),
       compact ? null : h('td', { text: campaignTitle(c.campaign_id) }),
       h('td', {}, tag(FUND_LABEL[c.fund] || c.fund, c.fund === 'Zakada' ? 'info' : 'mute')),
-      h('td', {}, c.method, c.reference ? h('span', { class: 'sub', text: c.reference }) : null),
-      h('td', {}, tag(CONTRIB_STATUS.find((s) => s[0] === c.status)?.[1] || c.status, CON_TAG[c.status] || 'mute')),
+      h('td', {}, c.method, c.source === 'waafipay' ? ' ' : null, c.source === 'waafipay' ? tag('Online', 'info') : null,
+        c.reference ? h('span', { class: 'sub', text: c.reference }) : null),
+      h('td', {}, tag(CONTRIB_STATUS.find((s) => s[0] === c.status)?.[1] || c.status, CON_TAG[c.status] || 'mute'),
+        c.status === 'ballanqaad' && c.due_on ? h('span', { class: 'sub', style: overdue(c) ? 'color:#8f2f22' : '', text: overdue(c) ? `Dhacay ${soDate(c.due_on)}` : `Waqtiga: ${soDate(c.due_on)}` }) : null),
       h('td', { class: 'r num pos', text: money(c.amount, c.currency) }),
       compact ? null : h('td', { class: 'acts' },
         c.status === 'la helay' && c.receipt_token ? btn('Rasiid', 'sec', () => receiptDrawer(c), { sm: true, icon: 'receipt', title: 'Rasiidka bixiyaha' }) : null,
+        c.status === 'ballanqaad' && can.record() ? btn('La helay', 'ok', () => receivePledge(c, ctx), { sm: true, icon: 'check', title: 'Ballanqaadkan waa la bixiyay' }) : null,
         can.record() ? btn('', 'ghost', () => contributionForm(c, ctx), { sm: true, icon: 'edit', title: 'Wax ka bedel' }) : null,
-        can.admin() ? btn('', 'ghost', () => confirmStep({
+        can.admin() && c.source !== 'waafipay' ? btn('', 'ghost', () => confirmStep({
           title: 'Tirtir tabaruca?', submit: 'Tirtir',
           text: `${c.donor_name} · ${money(c.amount, c.currency)}. Tirtiriddu waxay ku qoran tahay taariikhda isbeddelka. Haddii qiimaha uun khaldan yahay, wax ka bedel halkii aad tirtiri lahayd.`,
           async onConfirm() { await write(supabase.from('contributions').delete().eq('id', c.id)); toast('Waa la tirtiray'); await ctx.refresh(); },
@@ -616,7 +623,14 @@ export function contributionForm(c, ctx, preset = {}) {
   });
   const ref = inp({ value: v('reference'), maxlength: 120, placeholder: 'Lambarka SMS-ka ama rasiidka' });
   const date = inp({ type: 'date', value: v('received_on', today()) });
-  const status = sel(CONTRIB_STATUS, v('status', 'la helay'));
+  const status = sel(CONTRIB_STATUS, v('status', preset.status || 'la helay'));
+  const due = inp({ type: 'date', value: v('due_on') });
+  const dueFld = fld('Goorma ayuu bixinayaa?', due, 'Ikhtiyaari. Ballanqaadyada waqtigoodu dhacay ayaa Sugaya kor uga muuqda.');
+  const syncDue = () => { dueFld.hidden = status.value !== 'ballanqaad'; };
+  status.addEventListener('change', syncDue);
+  syncDue();
+  const gateway = edit && c.source === 'waafipay';
+  if (gateway) for (const x of [amount, cur, ref, status]) x.disabled = true;
   const anon = chk('Qarsoodi dadweynaha', 'Bogga dadweynaha wuxuu qorayaa "Qof qarsoodi ah". Magaca dhabta ah wuxuu ku jiraa diiwaanka.', v('is_anonymous', false));
   const note = ta({ value: v('note'), maxlength: 2000, rows: 3 });
 
@@ -632,7 +646,9 @@ export function contributionForm(c, ctx, preset = {}) {
       h('div', { class: 'two' }, fld('Qiimaha', amount), fld('Lacagta', cur)),
       h('div', { class: 'two' }, fld('Sanduuqa', fund, 'Zakadu waa gooni — lagama bixin karo kharash guud.'), fld('Habka', method)),
       h('div', { class: 'two' }, fld('Tixraaca', ref), fld('Taariikhda', date)),
+      gateway ? h('p', { class: 'note', text: 'Lacag-bixin online (WaafiPay) ah: qiimaha, tixraaca iyo xaaladda waxaa xaqiijiyay WaafiPay — lama bedeli karo. Sanduuqa iyo qoraalka waad sixi kartaa.' }) : null,
       fld('Xaaladda', status, 'Ballanqaad = la ballan qaaday, weli lama helin. Kuma jiro wadarta.'),
+      dueFld,
       anon, fld('Qoraal', note), donorList),
     async onSubmit() {
       const amt = Number(amount.value);
@@ -648,10 +664,65 @@ export function contributionForm(c, ctx, preset = {}) {
         profile_id: member.value || null, amount: amt, currency: cur.value, fund: fund.value,
         method: method.value, reference: ref.value.trim() || null, received_on: date.value || today(),
         status: status.value, is_anonymous: anon.input.checked, note: note.value.trim() || null,
+        due_on: status.value === 'ballanqaad' ? (due.value || null) : null,
       };
       if (edit) await write(supabase.from('contributions').update(payload).eq('id', c.id));
       else await write(supabase.from('contributions').insert({ ...payload, recorded_by: me.profile.id }));
       toast(edit ? 'Tabaruca waa la cusboonaysiiyay' : 'Tabaruca waa la diiwaan geliyay');
+      await ctx.refresh();
+    },
+  });
+}
+
+/** A pledge whose promised date has passed. */
+export const overdue = (c) => c.status === 'ballanqaad' && c.due_on && c.due_on < today();
+
+/**
+ * Turn a pledge into money received. If less than the pledge arrives, the
+ * pledge is split: what came in is recorded as received, the rest stays a
+ * pledge — the way part-payments really happen.
+ */
+export function receivePledge(p, ctx) {
+  const amount = inp({ type: 'number', min: '0.01', step: '0.01', inputmode: 'decimal', value: p.amount });
+  const method = sel(METHODS, p.method || 'EVC Plus');
+  const ref = inp({ maxlength: 120, placeholder: 'Lambarka SMS-ka ama rasiidka' });
+  const date = inp({ type: 'date', value: today(), max: today() });
+  const sms = ta({ rows: 2, placeholder: 'Ikhtiyaari: ku dheji SMS-ka', style: 'min-height:56px;font-size:13.5px' });
+  sms.addEventListener('paste', () => setTimeout(() => {
+    const x = parseMoneySms(sms.value);
+    if (x.amount) amount.value = x.amount;
+    if (x.reference) ref.value = x.reference;
+    if (x.method) method.value = x.method;
+  }, 0));
+  openDrawer({
+    title: 'Ballanqaadka waa la bixiyay',
+    sub: `${p.donor_name} · ${money(p.amount, p.currency)} · ${campaignTitle(p.campaign_id)}`,
+    submit: 'Diiwaan geli',
+    body: h('div', { style: 'display:grid;gap:15px' },
+      fld('SMS-ka', sms),
+      h('div', { class: 'two' }, fld('Inta la helay', amount, `Haddii ay ka yar tahay ${money(p.amount, p.currency)}, inta hadhay ballanqaad ayay ahaanaysaa.`), fld('Habka', method)),
+      h('div', { class: 'two' }, fld('Tixraaca', ref), fld('Taariikhda', date))),
+    async onSubmit() {
+      const got = Math.round(Number(amount.value) * 100) / 100;
+      const owed = Number(p.amount);
+      if (!(got > 0)) throw new Error('Geli inta la helay.');
+      if (got > owed) throw new Error(`Ka badan ballanqaadka (${money(owed, p.currency)}). Ka diiwaan geli farqiga tabaruc cusub.`);
+      const r = ref.value.trim();
+      const dup = r && store.contributions.find((x) => x.id !== p.id && x.reference && x.reference.trim().toUpperCase() === r.toUpperCase() && x.method === method.value);
+      if (dup) throw new Error(`Tixraacan horay ayaa loo diiwaan geliyay: ${dup.donor_name} · ${money(dup.amount, dup.currency)}.`);
+      await write(supabase.from('contributions').update({
+        status: 'la helay', amount: got, method: method.value, reference: r || null, received_on: date.value || today(), due_on: null,
+      }).eq('id', p.id));
+      const rest = Math.round((owed - got) * 100) / 100;
+      if (rest > 0) {
+        await write(supabase.from('contributions').insert({
+          campaign_id: p.campaign_id, donor_name: p.donor_name, donor_phone: p.donor_phone, profile_id: p.profile_id,
+          amount: rest, currency: p.currency, fund: p.fund, method: p.method, status: 'ballanqaad',
+          is_anonymous: p.is_anonymous, due_on: p.due_on, received_on: today(), recorded_by: me.profile.id,
+          note: `Inta hadhay ballanqaad ${money(owed, p.currency)}`,
+        }));
+      }
+      toast(rest > 0 ? `Waa la diiwaan geliyay — ${money(rest, p.currency)} ayaa weli ballanqaad ah` : 'Waa la diiwaan geliyay — rasiid ayaa diyaar ah');
       await ctx.refresh();
     },
   });
@@ -984,12 +1055,38 @@ export function reports() {
           h('td', { class: 'r', text: String(waiting.length) })))))
     : h('div', { class: 'panel', style: 'margin-top:18px' }, empty({ ic: 'report', title: 'Weli warbixin ma jirto', text: 'Warbixintu waxay si toos ah uga dhalanaysaa ololeyaasha iyo lacagta la diiwaan geliyay.' }));
 
+  // Month by month, USD — the same figures the public statement shows on
+  // "Sida aan u xisaabtanno", computed from received gifts and approved
+  // expenses on published campaigns.
+  const pub = new Set(store.campaigns.filter((c) => c.is_published).map((c) => c.id));
+  const months = new Map();
+  const mrow = (ym) => months.get(ym) || months.set(ym, { in: 0, out: 0 }).get(ym);
+  for (const g of rec) if (g.currency === 'USD' && pub.has(g.campaign_id)) mrow(String(g.received_on).slice(0, 7)).in += Math.round(g.amount * 100);
+  for (const e of appr) if (e.currency === 'USD' && pub.has(e.campaign_id)) mrow(String(e.spent_on).slice(0, 7)).out += Math.round(e.amount * 100);
+  let run = 0;
+  const monthly = [...months.keys()].sort().map((ym) => { const m = months.get(ym); run += m.in - m.out; return { ym, ...m, bal: run }; }).reverse();
+  const monthLabel = (ym) => soDate(`${ym}-01`).split(' ').slice(1).join(' ');
+  const monthCsv = () => downloadCsv(`bil-kasta-${today()}.csv`, ['Bisha', 'Soo galay', 'Baxay', 'Haraaga'],
+    monthly.map((r) => [r.ym, (r.in / 100).toFixed(2), (r.out / 100).toFixed(2), (r.bal / 100).toFixed(2)]));
+  const monthPanel = monthly.length ? h('div', { class: 'panel', style: 'margin-top:18px' },
+    h('div', { class: 'panel-h' },
+      h('div', {}, h('h2', { text: 'Bil kasta (USD)' }), h('p', { text: 'Isla tirooyinka bogga "Sida aan u xisaabtanno" — ololeyaasha la daabacay oo keliya' })),
+      btn('CSV', 'sec', monthCsv, { sm: true, icon: 'download' })),
+    h('div', { class: 'tbl-wrap', style: 'border:0;border-radius:0' }, h('table', { class: 'tbl' },
+      h('thead', {}, h('tr', {}, h('th', { text: 'Bisha' }), h('th', { class: 'r', text: 'Soo galay' }), h('th', { class: 'r', text: 'Baxay' }), h('th', { class: 'r', text: 'Haraaga' }))),
+      h('tbody', {}, monthly.map((r) => h('tr', {},
+        h('td', {}, h('b', { text: monthLabel(r.ym) })),
+        h('td', { class: 'r num pos', text: money(r.in / 100) }),
+        h('td', { class: 'r num', text: r.out ? money(r.out / 100) : '—' }),
+        h('td', { class: 'r num', text: money(r.bal / 100) }))))))) : null;
+
   return {
     title: 'Warbixino',
     sub: 'Xisaab-celin olole kasta — waxa soo galay, waxa baxay, iyo waxa sugaya. Isla tirooyinka dadweynuhu arkaan.',
     actions: rows.length ? [btn('Soo deji CSV', 'sec', csv, { icon: 'download' })] : [],
     body: h('div', {}, kpis,
       h('p', { class: 'note note-plain', style: 'margin-top:14px', text: 'Tirooyinka yar-yar si taxadar leh u fasir: marka tabarucyadu yar yihiin, celceliska iyo boqolleyda si fudud ayay isu bedelaan.' }),
-      table),
+      table,
+      monthPanel),
   };
 }

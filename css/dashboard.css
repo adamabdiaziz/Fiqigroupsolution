@@ -582,3 +582,24 @@ kbd {
 .olist-row .tag { min-width: 26px; text-align: center; }
 .olist-row code { font-size: 12px; color: var(--app-mute); font-family: "IBM Plex Mono", ui-monospace, monospace; }
 .olist-row .b { margin-inline-start: auto; }
+
+/* ----------------------------------------------- campaign updates & proofs */
+.upd-list { display: grid; gap: 14px; }
+.upd { background: var(--app-card); border: 1px solid var(--app-line); border-radius: 14px; padding: 18px 20px; display: grid; gap: 8px; }
+.upd-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.upd-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.upd-date { font-size: 12.5px; color: var(--app-mute); }
+.upd h3 { font-size: 16px; font-weight: 700; margin: 2px 0 0; }
+.upd-sub { font-size: 13px; color: var(--app-mute); display: flex; align-items: center; gap: 4px; margin: 0; }
+.upd-body p { font-size: 14px; line-height: 1.6; margin: 0 0 8px; color: var(--app-ink-2); }
+.upd-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.upd-photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; display: block; background: #eef2ef; }
+.upd-photos-edit:empty { display: none; }
+.upd-kept { position: relative; display: block; }
+.upd-kept button {
+  position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%;
+  border: 0; background: rgba(20, 30, 25, .72); color: #fff; font-size: 16px; line-height: 1; cursor: pointer;
+}
+.upd-by { font-size: 12.5px; color: var(--app-mute); margin: 2px 0 0; }
+.upd-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.upd-acts:empty { display: none; }

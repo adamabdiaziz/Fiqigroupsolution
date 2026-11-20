@@ -64,6 +64,7 @@ const PATHS = {
   send: '<path d="M17 3 3 9l6 2 2 6 6-14Z"/>',
   lock: '<rect x="4" y="9" width="12" height="8" rx="1.8"/><path d="M6.8 9V6.5a3.2 3.2 0 0 1 6.4 0V9"/>',
   clock: '<circle cx="10" cy="10" r="7.3"/><path d="M10 6v4.3l2.8 1.7"/>',
+  bank: '<path d="M3 8.2 10 4l7 4.2"/><path d="M4.5 8.5v6.5M8 8.5v6.5M12 8.5v6.5M15.5 8.5v6.5M3 16.5h14"/>',
   chart: '<path d="M3.5 16.5h13"/><path d="M6 13.5V9.5M10 13.5V5.5M14 13.5V8"/>',
   phone: '<rect x="5.5" y="2.5" width="9" height="15" rx="2"/><path d="M9 15h2"/>',
   mail: '<rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="m3.5 6 6.5 5 6.5-5"/>',
@@ -151,8 +152,10 @@ export function seg(options, current, onpick) {
 
 export function money(amount, currency = 'USD') {
   const n = Number(amount || 0);
-  const s = n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return currency === 'SOS' ? `${s} SOS` : `$${s}`;
+  // A negative amount reads −$585.00, not $-585.00.
+  const sign = n < 0 ? '−' : '';
+  const s = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return currency === 'SOS' ? `${sign}${s} SOS` : `${sign}$${s}`;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Abr', 'Maj', 'Jun', 'Luu', 'Ago', 'Seb', 'Okt', 'Nof', 'Dis'];
@@ -200,7 +203,7 @@ export function dbMessage(error) {
   if (m.includes('Qofka kharashka diiwaan geliyay')) return 'Qofka kharashka diiwaan geliyay ma ansixin karo isagu — waa inuu ansixiyo xubin guddi kale.';
   if (m.includes('Doorka iyo xaaladda')) return 'Doorarka iyo xaaladda akoonnada waxaa bedeli kara maamulaha oo keliya.';
   if (m.includes('expenses_zakat_category_required')) return 'Kharashka zakada waa inuu sheego qaybta zakada ee uu ku baxayo; kharash aan zakada ahayn ma yeelan karo qayb zakada.';
-  if (m.includes('row-level security') || m.includes('42501')) return 'Ogolaanshahaagu kuma filna hawshan.';
+  if (m.includes('row-level security') || m.includes('42501')) return 'Ogolaanshahaagu kuma filna hawshan. Maamulayaasha iyo xisaabiyayaasha waa inay ku jiraan xaqiijinta labaad (2FA) — dib u soo gal adigoo isticmaalaya koodka.';
   if (m.includes('duplicate key') && m.includes('slug')) return 'Sumaddan olole kale ayaa haysta. Dooro mid kale.';
   if (m.includes('duplicate key') && m.includes('user_invites')) return 'Iimaylkan horay ayaa loo casuumay.';
   if (m.includes('user_invites_email_check')) return 'Iimaylku sax ma aha.';

@@ -4,6 +4,7 @@
  */
 import { activeMatch, matchForm, matchPanel } from './views-members.js';
 import { updatesPane } from './views-updates.js';
+import { accountSelect } from './views-accounts.js';
 import {
   h, icon, btn, tag, fld, inp, ta, sel, chk, empty, searchBox, seg, group,
   money, soDate, ago, today, toast, openDrawer, confirmStep, initials, dbMessage,
@@ -662,6 +663,19 @@ export function contributionForm(c, ctx, preset = {}) {
   const cur = sel(['USD', 'SOS'], v('currency', 'USD'));
   const fund = sel(FUNDS.map((x) => [x, FUND_LABEL[x]]), v('fund', 'Guud'));
   const method = sel(METHODS, v('method', 'EVC Plus'));
+  // Where the money landed. Suggest the account whose name matches the method.
+  let acct = accountSelect(v('account_id'), v('currency', 'USD'));
+  const acctFld = fld('Akoonka ay gashay', acct, 'Meesha lacagtu dhab ahaan taal — Xisaabaadka');
+  const suggest = () => {
+    if (acct.value) return;
+    const m = method.value.toLowerCase().split(' ')[0];
+    const hit = (store.accounts || []).find((a) => a.is_active && a.currency === cur.value && a.name.toLowerCase().includes(m));
+    if (hit) acct.value = hit.id;
+  };
+  const reAcct = () => { const n = accountSelect('', cur.value); acct.replaceWith(n); acct = n; suggest(); };
+  method.addEventListener('change', suggest);
+  cur.addEventListener('change', reAcct);
+  if (!edit) setTimeout(suggest, 0);
 
   // Picking a known donor fills their phone, so one person stays one person.
   donor.addEventListener('change', () => {
@@ -693,6 +707,7 @@ export function contributionForm(c, ctx, preset = {}) {
       h('div', { class: 'two' }, fld('Qiimaha', amount), fld('Lacagta', cur)),
       h('div', { class: 'two' }, fld('Sanduuqa', fund, 'Zakadu waa gooni — lagama bixin karo kharash guud.'), fld('Habka', method)),
       h('div', { class: 'two' }, fld('Tixraaca', ref), fld('Taariikhda', date)),
+      (store.accounts || []).length ? acctFld : null,
       gateway ? h('p', { class: 'note', text: 'Lacag-bixin online (WaafiPay) ah: qiimaha, tixraaca iyo xaaladda waxaa xaqiijiyay WaafiPay — lama bedeli karo. Sanduuqa iyo qoraalka waad sixi kartaa.' }) : null,
       fld('Xaaladda', status, 'Ballanqaad = la ballan qaaday, weli lama helin. Kuma jiro wadarta.'),
       dueFld,
@@ -712,6 +727,7 @@ export function contributionForm(c, ctx, preset = {}) {
         method: method.value, reference: ref.value.trim() || null, received_on: date.value || today(),
         status: status.value, is_anonymous: anon.input.checked, note: note.value.trim() || null,
         due_on: status.value === 'ballanqaad' ? (due.value || null) : null,
+        account_id: status.value === 'la helay' ? (acct.value || null) : null,
       };
       if (edit) await write(supabase.from('contributions').update(payload).eq('id', c.id));
       else await write(supabase.from('contributions').insert({ ...payload, recorded_by: me.profile.id }));
@@ -952,6 +968,8 @@ export function expenseForm(e, ctx, preset = {}) {
   const zakat = sel([['', '— dooro —'], ...ZAKAT], v('zakat_category'));
   const payee = inp({ value: v('payee'), maxlength: 200, placeholder: 'Ganacsiga ama qofka loo bixiyay' });
   const date = inp({ type: 'date', value: v('spent_on', today()) });
+  let eacct = accountSelect(v('account_id'), v('currency', 'USD'));
+  cur.addEventListener('change', () => { const n = accountSelect('', cur.value); eacct.replaceWith(n); eacct = n; });
   const receiptPhoto = photoField('Sawirka rasiidka', 'Ku qaad kamarada telefoonka ama dooro fayl (sawir ama PDF). Guddigu wuu arkaa marka uu ansixinayo; dadweynuhu ma arkaan.', { current: v('receipt_url') });
   const desc = ta({ value: v('description'), maxlength: 4000, rows: 3 });
   const balance = h('p', { class: 'hint', style: 'font-size:12.5px;color:var(--app-mute)' });
@@ -975,6 +993,7 @@ export function expenseForm(e, ctx, preset = {}) {
       h('div', { class: 'two' }, fld('Qiimaha', amount), fld('Lacagta', cur)),
       fld('Sanduuqa', fund), balance, zf,
       h('div', { class: 'two' }, fld('Loo bixiyay', payee), fld('Taariikhda', date)),
+      (store.accounts || []).length ? fld('Akoonka laga bixiyay', eacct, 'Wallet-ka, bangiga ama sanduuqa lacagta laga qaaday') : null,
       receiptPhoto,
       fld('Faahfaahin', desc)),
     async onSubmit() {
@@ -988,6 +1007,7 @@ export function expenseForm(e, ctx, preset = {}) {
         fund: fund.value, zakat_category: fund.value === 'Zakada' ? zakat.value : null,
         payee: payee.value.trim() || null, spent_on: date.value || today(),
         receipt_url: v('receipt_url') || null, description: desc.value.trim() || null,
+        account_id: eacct.value || null,
       };
       if (receiptPhoto.file()) payload.receipt_url = RECEIPT_PREFIX + await uploadFile('rasiidyo', receiptPhoto.file(), payload.campaign_id);
       if (edit) await write(supabase.from('expenses').update({ ...payload, status: 'la gudbiyay' }).eq('id', e.id));
@@ -1050,7 +1070,7 @@ export function funds() {
 /* REPORTS                                                             */
 /* =================================================================== */
 
-export function reports() {
+export function reports(ctx) {
   const rec = received();
   const appr = approved();
   const waiting = pendingExpenses();
@@ -1127,13 +1147,46 @@ export function reports() {
         h('td', { class: 'r num', text: r.out ? money(r.out / 100) : '—' }),
         h('td', { class: 'r num', text: money(r.bal / 100) }))))))) : null;
 
+  /* ---- closing months: once the books for a month are checked, lock them */
+  const closedSet = new Set((store.closed || []).map((p) => p.month));
+  const nowM = today().slice(0, 7);
+  const recent = Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(Date.UTC(Number(nowM.slice(0, 4)), Number(nowM.slice(5, 7)) - 1 - i - 1, 1));
+    return d.toISOString().slice(0, 10);
+  });
+  const year = Number(nowM.slice(0, 4));
+  const closePanel = can.staff() ? h('div', { class: 'panel', style: 'margin-top:18px' },
+    h('div', { class: 'panel-h' },
+      h('div', {}, h('h2', { text: 'Xiritaanka bilaha' }),
+        h('p', { text: 'Bil la xiray: tabaruc iyo kharash looma geli karo lagamana bedeli karo. Xir bisha marka xisaabaadka la isbarbardhigo.' }))),
+    h('div', { class: 'months' }, recent.map((m) => {
+      const closed = closedSet.has(m);
+      const label = soDate(m).split(' ').slice(1).join(' ');
+      const row = (store.closed || []).find((p) => p.month === m);
+      return h('div', { class: 'month' + (closed ? ' is-closed' : '') },
+        h('span', { class: 'month-l' }, closed ? icon('lock', 14) : null, label),
+        closed ? h('small', { text: `${personName(row?.closed_by)} · ${soDate(row?.closed_at)}` }) : h('small', { text: 'Furan' }),
+        can.admin()
+          ? (closed
+              ? btn('Dib u fur', 'ghost', () => confirmStep({ title: `Dib u fur ${label}?`, submit: 'Dib u fur', danger: true,
+                  text: 'Bisha ayaa mar kale la bedeli karaa. Dib u furiddu waxay ku qoran tahay Dhaqdhaqaaqa.',
+                  async onConfirm() { await write(supabase.from('closed_periods').delete().eq('month', m)); toast('Waa la furay'); await ctx.refresh(); } }), { sm: true })
+              : btn('Xir', 'sec', () => confirmStep({ title: `Xir ${label}?`, submit: 'Xir bisha', danger: false,
+                  text: 'Kahor intaadan xirin: hubi in xisaabaadka la isbarbardhigay oo farqi furan uusan jirin. Kadib, isbeddel kasta oo bishan ah waa la diidayaa ilaa maamuluhu dib u furo.',
+                  async onConfirm() { await write(supabase.from('closed_periods').insert({ month: m, closed_by: me.profile.id })); toast('Bisha waa la xiray'); await ctx.refresh(); } }), { sm: true, icon: 'lock' }))
+          : null);
+    }))) : null;
+
+  const annual = h('a', { class: 'b b-pri', href: `warbixin.html?sannad=${year}`, target: '_blank', rel: 'noopener' }, icon('report', 16), `Warbixinta sannadka ${year}`);
+
   return {
     title: 'Warbixino',
     sub: 'Xisaab-celin olole kasta — waxa soo galay, waxa baxay, iyo waxa sugaya. Isla tirooyinka dadweynuhu arkaan.',
-    actions: rows.length ? [btn('Soo deji CSV', 'sec', csv, { icon: 'download' })] : [],
+    actions: [annual, rows.length ? btn('Soo deji CSV', 'sec', csv, { icon: 'download' }) : null].filter(Boolean),
     body: h('div', {}, kpis,
       h('p', { class: 'note note-plain', style: 'margin-top:14px', text: 'Tirooyinka yar-yar si taxadar leh u fasir: marka tabarucyadu yar yihiin, celceliska iyo boqolleyda si fudud ayay isu bedelaan.' }),
       table,
-      monthPanel),
+      monthPanel,
+      closePanel),
   };
 }

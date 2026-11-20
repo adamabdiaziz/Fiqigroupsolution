@@ -106,6 +106,10 @@ From the Supabase security advisor and a review of the live site:
 - **Indexes** on every foreign key the advisor flagged.
 - **Sign-ups are off** for every method. Google signs in only invited accounts.
 
+- **2FA is required** for administrators and treasurers. The database refuses their changes without the second factor.
+- **Closed months** can't be edited. Only an administrator can reopen one, and that is logged.
+- **Public forms write only through validating functions,** never directly to tables.
+
 **Accepted advisor findings** (deliberate, re-checked):
 
 - *security_definer_view* on the six public views. These views exist precisely to expose a filtered subset of private tables to anonymous readers. Each one selects named columns only and filters to published campaigns and received or approved money.

@@ -112,6 +112,14 @@ Deno.serve(async (req) => {
       return reply({ error: 'Ololahan zakada ma qaato. Dooro Guud ama Sadaqo.' }, 400, origin);
     }
 
+    // A gift made from a personal fundraiser page counts towards that page.
+    let fundraiserId: string | null = null;
+    const fslug = String(body.fundraiser || '');
+    if (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(fslug)) {
+      const { data: fr } = await admin.from('fundraisers').select('id').eq('campaign_id', camp.id).eq('slug', fslug).eq('status', 'la ansixiyay').maybeSingle();
+      fundraiserId = fr?.id ?? null;
+    }
+
     // ---- rate limits -------------------------------------------------
     const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || req.headers.get('cf-connecting-ip') || 'unknown';
     const client = await fingerprint(ip, Deno.env.get('RATE_LIMIT_SALT') || serviceKey);
@@ -139,7 +147,7 @@ Deno.serve(async (req) => {
     const reference = newReference();
     const { data: intent, error: insErr } = await admin.from('payment_intents').insert({
       reference_id: reference, campaign_id: camp.id, amount, fund, donor_name: name, is_anonymous: isAnon,
-      payer_phone: phone, wallet: detectWallet(phone), client_hash: client,
+      payer_phone: phone, wallet: detectWallet(phone), client_hash: client, fundraiser_id: fundraiserId,
     }).select('*').single();
     if (insErr || !intent) return reply({ error: 'Lama bilaabi karin. Isku day mar kale.' }, 500, origin);
 

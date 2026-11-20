@@ -1,0 +1,106 @@
+/* ===========================================================================
+   Fiqi Group — annual financial report (warbixin.html)
+   On screen: A4 sheets on a grey desk, like a document preview.
+   On paper / PDF: exactly those sheets, one per page, nothing else.
+   =========================================================================== */
+
+.rp-body { margin: 0; background: #e9ebe7; color: #17201b; font-family: "IBM Plex Sans", system-ui, sans-serif; }
+.rp-bar {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 12px 20px; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid #dde1db;
+}
+.rp-back { color: #264a3e; font-weight: 600; text-decoration: none; font-size: 14px; }
+.rp-bar-mid { display: flex; gap: 8px; align-items: center; font-size: 14px; color: #45514a; }
+.rp-bar select { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid #d5dad3; background: #fff; }
+
+.rp { display: grid; justify-items: center; gap: 22px; padding: 28px 12px 60px; }
+.rp-sheet {
+  width: 210mm; min-height: 297mm; box-sizing: border-box; background: #fff; position: relative;
+  padding: 18mm 17mm 22mm; box-shadow: 0 1px 3px rgba(16,26,21,.08), 0 18px 40px -24px rgba(16,26,21,.35);
+  display: flex; flex-direction: column; gap: 9mm;
+}
+.rp-loading { display: grid; place-items: center; color: #6d7871; }
+
+/* cover */
+.rp-cover { padding-bottom: 8mm; border-bottom: 1.5px solid #17201b; }
+.rp-brand { display: flex; align-items: center; gap: 14px; }
+.rp-brand img { height: 48px; width: auto; }
+.rp-brand b { display: block; font-family: Spectral, Georgia, serif; font-size: 22px; font-weight: 600; }
+.rp-brand b em { font-style: normal; font-weight: 500; color: #527f6e; }
+.rp-brand small { display: block; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: #6d7871; margin-top: 3px; }
+.rp-kicker { margin: 16mm 0 0; font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #a97a1c; }
+.rp-cover h1 { font-family: Spectral, Georgia, serif; font-size: 46px; line-height: 1.05; margin: 6px 0 0; letter-spacing: -.02em; }
+.rp-period { margin: 8px 0 0; font-size: 14px; color: #45514a; }
+.rp-status { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.rp-status span { font-size: 11.5px; padding: 4px 10px; border-radius: 99px; background: #eef1ed; color: #45514a; }
+.rp-status .ok { background: #e6efe9; color: #24503f; font-weight: 600; }
+.rp-status .warn { background: #f6ecd6; color: #7a5208; font-weight: 600; }
+
+/* sections */
+.rp-sec { display: grid; gap: 10px; break-inside: avoid-page; }
+.rp-sec h2 { display: flex; align-items: baseline; gap: 10px; margin: 0; font-family: Spectral, Georgia, serif; font-size: 20px; font-weight: 600; }
+.rp-num { font: 600 11px/1 "IBM Plex Mono", monospace; color: #fff; background: #264a3e; border-radius: 6px; padding: 4px 7px; transform: translateY(-2px); }
+.rp-sec h3 { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: #45514a; }
+.rp-lead { margin: 0; font-size: 12.5px; color: #5c6862; line-height: 1.55; }
+.rp-note { margin: 0; font-size: 11.5px; color: #6d7871; line-height: 1.55; border-left: 2px solid #c6d8cf; padding-left: 10px; }
+.rp-empty { margin: 0; font-size: 13px; color: #6d7871; font-style: italic; }
+
+.rp-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid #dfe3dd; border-radius: 10px; overflow: hidden; }
+.rp-kpis-4 { grid-template-columns: repeat(4, 1fr); }
+.rp-kpi { padding: 12px 14px; display: grid; gap: 3px; border-right: 1px solid #dfe3dd; border-bottom: 1px solid #dfe3dd; }
+.rp-kpi small { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: #6d7871; font-weight: 600; }
+.rp-kpi b { font-size: 20px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.rp-kpi span { font-size: 11px; color: #6d7871; }
+
+/* tables */
+.rp-t { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.rp-t th { text-align: left; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: #6d7871; font-weight: 700; padding: 0 8px 6px; border-bottom: 1.5px solid #17201b; }
+.rp-t td { padding: 6px 8px; border-bottom: 1px solid #e7eae5; vertical-align: top; }
+.rp-t tr { break-inside: avoid; }
+.rp-t .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rp-t tfoot td { font-weight: 700; border-top: 1.5px solid #17201b; border-bottom: 0; padding-top: 7px; }
+.rp-t td small { display: block; color: #6d7871; font-size: 10.5px; }
+.rp-lock { font-size: 10px; color: #264a3e; white-space: nowrap; }
+.rp-ok { color: #24503f; font-weight: 600; }
+.rp-bad { color: #8f2f22; font-weight: 700; }
+
+.rp-chart .viz-table, .rp-chart .viz-tip { display: none !important; }
+.rp-chart .viz-keys { font-size: 11px; }
+.rp-two { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10mm; }
+.rp-two .viz-table { display: none; }
+.rp-dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; font-size: 12px; }
+.rp-dl dt { color: #6d7871; }
+.rp-dl dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.rp-basis { margin: 0; padding-left: 18px; display: grid; gap: 5px; font-size: 11.5px; line-height: 1.5; color: #45514a; }
+.rp-sign { margin-top: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10mm; padding-top: 8mm; }
+.rp-sign div { display: grid; gap: 3px; }
+.rp-sign i { height: 16mm; border-bottom: 1px solid #17201b; }
+.rp-sign b { font-size: 12px; }
+.rp-sign small { font-size: 10px; color: #6d7871; }
+
+.rp-foot { margin-top: auto; display: flex; justify-content: space-between; font-size: 9.5px; color: #8a948d; border-top: 1px solid #e7eae5; padding-top: 3mm; position: absolute; left: 17mm; right: 17mm; bottom: 9mm; }
+
+@media (max-width: 860px) {
+  .rp-sheet { width: 100%; min-height: auto; padding: 22px 18px 54px; }
+  .rp-kpis, .rp-kpis-4 { grid-template-columns: 1fr 1fr; }
+  .rp-two, .rp-sign { grid-template-columns: 1fr; }
+  .rp-foot { left: 18px; right: 18px; bottom: 14px; }
+  .rp-cover h1 { font-size: 36px; }
+}
+
+@page { size: A4; margin: 0; }
+@media print {
+  .rp-body { background: #fff; }
+  .rp-bar { display: none; }
+  .rp { padding: 0; gap: 0; display: block; }
+  .rp-sheet { box-shadow: none; width: 210mm; height: 297mm; min-height: 0; overflow: hidden; break-after: page; margin: 0; }
+  .rp-sheet:last-child { break-after: auto; }
+  .rp-kpi, .rp-num, .rp-status span, .rp-lock { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  svg rect, svg path { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+.rp-kpi { align-content: start; }
+.rp-high { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.rp-high li { position: relative; padding-left: 18px; font-size: 13px; line-height: 1.55; color: #2b3631; }
+.rp-high li::before { content: ""; position: absolute; left: 0; top: .55em; width: 7px; height: 7px; border-radius: 2px; background: #2f5a4b; }
+.rp-sec h2 .rp-num:empty { display: none; }

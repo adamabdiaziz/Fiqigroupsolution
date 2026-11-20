@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="so"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Codso caawimaad — Fiqi Group</title>
+<meta name="description" content="Ma u baahan tahay caawimaad? Caafimaad, aas, cunto, hoy, biyo ama khilaaf — u sheeg Fiqi Group. Guddiga ayaa eegaya codsi kasta.">
+<meta name="theme-color" content="#2f5a4b">
+<link rel="icon" type="image/png" href="assets/img/mark.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="so_SO">
+<meta property="og:site_name" content="Fiqi Group">
+<meta property="og:title" content="Codso caawimaad — Fiqi Group">
+<meta property="og:description" content="Ma u baahan tahay caawimaad? U sheeg Fiqi Group — guddiga ayaa eegaya codsi kasta, waxaadna kula socon kartaa xaaladda.">
+<meta property="og:image" content="https://fiqigroup.vercel.app/assets/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/chrome.css">
+<link rel="stylesheet" href="css/pages.css">
+<link rel="stylesheet" href="css/help.css">
+</head>
+<body>
+<div data-site-header></div>
+
+<main id="main">
+<section class="ph">
+  <div class="wrap">
+    <nav class="crumb" aria-label="Meesha aad joogto">
+      <a href="index.html">Bogga hore</a>
+      <svg width="13" height="13" viewBox="0 0 20 20" fill="none"><path d="m8 5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Codso caawimaad</span>
+    </nav>
+    <span class="eb" style="margin-top:20px">Adeegga bulshada</span>
+    <h1>Ma u baahan tahay caawimaad?</h1>
+    <p class="lede">
+      Caafimaad, aas, cunto, hoy, biyo, waxbarasho ama khilaaf — noo sheeg.
+      Guddiga ayaa eegaya codsi kasta, go’aankana waxaa lagu sheegayaa sababtiisa.
+      Xogtaada waa qarsoodi.
+    </p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap hp">
+    <div class="hp-main">
+      <ol class="hp-steps" aria-label="Sida ay u shaqayso">
+        <li><b>Codso</b><span>Buuxi foomka — 3 daqiiqo</span></li>
+        <li><b>La eego</b><span>Xubin ayaa kula soo xiriiraysa</span></li>
+        <li><b>Go’aan</b><span>Guddiga ayaa go’aamiya</span></li>
+        <li><b>Caawimaad</b><span>Waa la diiwaan geliyaa</span></li>
+      </ol>
+      <div id="helpForm" class="hp-card" aria-live="polite">
+        <noscript><p>Foomku wuxuu u baahan yahay JavaScript. Fadlan noogu soo wac telefoonka bogga "Nala soo xiriir".</p></noscript>
+      </div>
+    </div>
+
+    <aside class="hp-side">
+      <div class="hp-card hp-status">
+        <h2>Ka eeg xaaladda codsigaaga</h2>
+        <p>Geli tixraaca aad heshay (tusaale <b>CC-4F2A9B</b>) iyo 4-ta lambar ee ugu dambeeya taleefankaaga.</p>
+        <form id="statusForm" class="hp-form" novalidate>
+          <label>Tixraaca<input id="stRef" autocomplete="off" autocapitalize="characters" placeholder="CC-XXXXXX" maxlength="9" required></label>
+          <label>4-ta lambar ee dambe<input id="stPhone" inputmode="numeric" maxlength="4" placeholder="1234" required></label>
+          <button class="hp-btn hp-btn-sec" type="submit">Eeg xaaladda</button>
+        </form>
+        <div id="statusOut" aria-live="polite"></div>
+      </div>
+      <div class="hp-card hp-promise">
+        <h2>Ballankeena</h2>
+        <ul>
+          <li>Codsi kasta waxaa eegaya qof, mana jiro mid la iska dhaafo.</li>
+          <li>Go’aanka waxaa gaara guddiga — ma aha hal qof.</li>
+          <li>Magacaaga iyo taleefankaaga lama muujiyo dadweynaha.</li>
+          <li><span>Degdeg? Wac isla markiiba: <a id="urgentTel" href="nala-soo-xiriir.html">nala soo xiriir</a></span></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</section>
+</main>
+
+<div data-site-footer></div>
+
+<div id="toast" style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--mint-800);color:#fff;padding:13px 20px;border-radius:12px;font-size:14px;font-weight:500;box-shadow:var(--sh-lg);opacity:0;pointer-events:none;transition:.25s;z-index:300;display:flex;align-items:center;gap:10px"></div>
+
+<script src="js/chrome.js" defer></script>
+<script src="js/site.js" defer></script>
+<script type="module" src="js/caawimaad.js"></script>
+</body></html>

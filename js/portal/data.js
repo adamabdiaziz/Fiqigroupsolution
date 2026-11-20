@@ -41,7 +41,9 @@ export const can = {
 export const store = {
   campaigns: [], contributions: [], expenses: [], beneficiaries: [],
   profiles: [], invites: [], audit: [], messages: [], invitations: [],
-  wells: [], intents: [], updates: [], members: [], matches: [], settings: null, loadedAt: null,
+  wells: [], intents: [], updates: [], members: [], matches: [],
+  cases: [], accounts: [], transfers: [], checks: [], closed: [], fundraisers: [], support: [],
+  settings: null, loadedAt: null,
 };
 
 async function q(promise, fallback = []) {
@@ -69,6 +71,13 @@ export async function loadAll() {
     jobs.messages = q(supabase.from('contact_messages').select('*').order('created_at', { ascending: false }).limit(500));
     jobs.invitations = q(supabase.from('invitations').select('*').order('created_at', { ascending: false }).limit(500));
     jobs.wells = q(supabase.from('wells').select('*').order('created_at', { ascending: false }).limit(1000));
+    jobs.cases = q(supabase.from('help_requests').select('*').order('created_at', { ascending: false }).limit(1000));
+    jobs.accounts = q(supabase.from('money_accounts').select('*').order('name'));
+    jobs.transfers = q(supabase.from('account_transfers').select('*').order('transferred_on', { ascending: false }).limit(2000));
+    jobs.checks = q(supabase.from('account_checks').select('*').order('checked_on', { ascending: false }).limit(1000));
+    jobs.closed = q(supabase.from('closed_periods').select('*').order('month', { ascending: false }));
+    jobs.fundraisers = q(supabase.from('fundraisers').select('*').order('created_at', { ascending: false }).limit(1000));
+    jobs.support = q(supabase.from('support_messages').select('*').order('created_at', { ascending: false }).limit(1000));
     jobs.matches = q(supabase.from('campaign_matches').select('*').order('created_at', { ascending: false }));
     jobs.updates = q(supabase.from('campaign_updates').select('*').order('happened_on', { ascending: false }).limit(1000));
     jobs.intents = q(supabase.from('payment_intents').select('*').order('created_at', { ascending: false }).limit(500));

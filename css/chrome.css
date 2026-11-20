@@ -380,7 +380,7 @@ body.nav-open { overflow: hidden; }
 /* ---------------------------------------------------------------- fixes */
 /* The nav plus both buttons needs ~1340px; between the mobile breakpoint
    and that, tighten instead of letting "Deeq bixi" fall off the edge. */
-@media (min-width: 1081px) and (max-width: 1360px) {
+@media (min-width: 1081px) and (max-width: 1440px) {
   .sh-link { padding: 8px 9px; font-size: 14px; }
   .sh-brand span span { display: none; }
   .sh-act { gap: 7px; }

@@ -13,6 +13,9 @@ import * as W from './views-online.js';
 import { proofsToConfirm } from './views-updates.js';
 import * as X from './views-members.js';
 import * as A from './views-analytics.js';
+import * as C from './views-cases.js';
+import * as K from './views-accounts.js';
+import { twoFactorGate } from './mfa-gate.js';
 
 /* ------------------------------------------------------------- the map */
 
@@ -20,13 +23,14 @@ const NAV = [
   { items: [
     { id: 'guudmar', label: 'Guudmar', icon: 'home', view: M.overview },
     { id: 'xubinnimo', label: 'Xubinnimadayda', icon: 'user', view: X.members, show: () => !can.staff() && store.members.length > 0 },
-    { id: 'sugaya', label: 'Sugaya', icon: 'inbox', view: O.inbox, show: can.staff, badge: () => pendingExpenses().length + newMessages().length + pendingWells().length + (['maamule', 'guddi'].includes(me.profile?.role) ? proofsToConfirm().length : 0) },
+    { id: 'sugaya', label: 'Sugaya', icon: 'inbox', view: O.inbox, show: can.staff, badge: () => pendingExpenses().length + newMessages().length + pendingWells().length + C.openCases().length + C.pendingModeration() + (['maamule', 'guddi'].includes(me.profile?.role) ? proofsToConfirm().length : 0) },
   ] },
   { label: 'Lacagta', items: [
     { id: 'ololeyaasha', label: 'Ololeyaasha', icon: 'flag', view: M.campaigns, show: can.staff },
     { id: 'tabaruca', label: 'Tabaruca', icon: 'heart', view: M.contributions },
     { id: 'kharashyada', label: 'Kharashyada', icon: 'receipt', view: M.expenses, show: can.staff, badge: () => pendingExpenses().length },
     { id: 'sanduuqyada', label: 'Sanduuqyada', icon: 'wallet', view: M.funds, show: can.staff },
+    { id: 'xisaabaadka', label: 'Xisaabaadka', icon: 'bank', view: K.accounts, show: can.staff, badge: () => (store.accounts || []).filter((a) => { const c = K.lastCheck(a); return a.is_active && c && Math.abs(Number(c.actual_balance) - Number(c.expected_balance)) >= 0.01; }).length },
     { id: 'online', label: 'Lacag-bixin online', icon: 'phone', view: W.payments, show: can.staff, badge: () => W.stalePayments().length },
   ] },
   { label: 'Dadka', show: can.staff, items: [
@@ -35,6 +39,7 @@ const NAV = [
     { id: 'ka-faaiidaystayaal', label: 'Ka faa’iidaystayaal', icon: 'user', view: O.beneficiaries, show: can.staff },
   ] },
   { label: 'Adeegyada bulshada', show: can.staff, items: [
+    { id: 'codsiyada', label: 'Codsiyada caawimaadda', icon: 'inbox', view: C.cases, show: can.staff, badge: () => C.openCases().length },
     { id: 'ceelasha', label: 'Diiwaanka Ceelasha', icon: 'water', view: O.wells, show: can.staff, badge: () => pendingWells().length },
     { id: 'fariimaha', label: 'Fariimaha', icon: 'mail', view: O.messages, show: can.staff, badge: () => newMessages().length },
   ] },
@@ -288,6 +293,9 @@ function deny(title, text) {
     .select('id, full_name, phone, role, is_active').eq('id', session.user.id).maybeSingle();
   if (error || !profile) { deny('Akoonka lama helin', 'Akoonkaaga xogtiisa lama soo dejin karin. Isku day mar kale, ama la xiriir maamulaha.'); return; }
   if (!profile.is_active) { deny('Akoonkaaga waa la joojiyay', 'Maamulaha ayaa joojiyay akoonkan. Haddii aad u malaynayso inay khalad tahay, la xiriir isaga.'); return; }
+
+  // Money roles must be on their second factor before the portal opens.
+  if (!(await twoFactorGate(profile))) return;
 
   me.profile = profile;
   document.getElementById('meName').textContent = profile.full_name;

@@ -11,6 +11,7 @@ import { money, soDate } from './auth.js';
 import { openGive } from './bixi.js';
 import { openPoster } from './poster.js';
 import { updatesFeed } from './updates-feed.js';
+import { fundraiserBanner, fundraisersTab, supportTab, startFundraiser } from './olole-community.js';
 
 const $ = (id) => document.getElementById(id);
 const view = $('view');
@@ -75,14 +76,14 @@ function matchBanner(m, c) {
     el('div', { className: 'cmp-match-bar' }, el('i', { style: `width:${Math.max(2, pctUsed)}%` })));
 }
 
-function render(c, gifts, spends, funds, pay, updates, org, match) {
+function render(c, gifts, spends, funds, pay, updates, org, match, community = { fundraisers: [], support: [], active: null }) {
   const raised = Number(c.total_raised || 0);
   const goal = Number(c.goal_amount || 0);
   const spent = Number(c.total_spent || 0);
   const pct = c.percent_funded != null ? Number(c.percent_funded) : (goal ? Math.min(100, raised / goal * 100) : 0);
   const closed = c.status === 'xiran';
   // The short link carries its own WhatsApp/Facebook preview (api/share.js).
-  const shareUrl = `${location.origin}/o/${encodeURIComponent(c.slug)}`;
+  const shareUrl = `${location.origin}/o/${encodeURIComponent(c.slug)}${community.active ? `?f=${encodeURIComponent(community.active.slug)}` : ''}`;
 
   document.title = `${c.title} — Fiqi Group`;
 
@@ -131,7 +132,7 @@ function render(c, gifts, spends, funds, pay, updates, org, match) {
           pay.enabled
             ? el('button', {
                 className: 'cmp-btn cmp-give', type: 'button',
-                onclick: () => openGive({ ...c, zakat_eligible: pay.zakat }, { note: pay.note, onPaid: () => { pay.dirty = true; } }),
+                onclick: () => openGive({ ...c, zakat_eligible: pay.zakat }, { note: pay.note, fundraiser: community.active?.slug, onPaid: () => { pay.dirty = true; } }),
               }, document.createTextNode('Bixi hadda'),
               el('small', { className: 'cmp-give-sub', textContent: 'EVC Plus · Zaad · Sahal' }))
             : el('a', { className: 'cmp-btn cmp-give', href: 'taageer.html' },
@@ -237,10 +238,13 @@ function render(c, gifts, spends, funds, pay, updates, org, match) {
   addTab('story', 'Faahfaahin', null, story);
   if (updates.length) addTab('news', 'Wararka', updates.length, updatesFeed(updates));
   addTab('gifts', 'Bixiyayaasha', gifts.length, giftsNode);
+  if (c.status === 'furan' || community.fundraisers.length) addTab('people', 'Ururiyayaasha', community.fundraisers.length, fundraisersTab(community.fundraisers, c, () => startFundraiser(c)));
+  addTab('support', 'Erayada taageerada', community.support.length, supportTab(community.support, c, community.active?.slug));
   addTab('spend', 'Meesha lacagtu tagtay', spends.length, spendNode);
 
   /* assemble ------------------------------------------------------------- */
   const main = el('div', { className: 'cmp-main' },
+    community.active ? fundraiserBanner(community.active, c) : null,
     el('div', { className: 'cmp-kicker' },
       el('span', { className: 'cmp-cat', textContent: c.category }),
       el('span', { className: 'p-pill ' + (closed ? 'pill-mute' : 'pill-ok'), textContent: STATUS[c.status] || c.status })),
@@ -289,7 +293,7 @@ async function load(quiet) {
     if (error) throw error;
     if (!c) { fail('Waxaa laga yaabaa in aan weli la daabicin ama la tirtiray.'); return; }
 
-    const [gifts, spends, funds, settings, updates, extra, matchRow] = await Promise.all([
+    const [gifts, spends, funds, settings, updates, extra, matchRow, frs, sup] = await Promise.all([
       supabase.from('contributions_public').select('*')
         .eq('campaign_id', c.campaign_id).order('created_at', { ascending: false }).limit(300),
       supabase.from('expenses_public').select('*')
@@ -300,6 +304,8 @@ async function load(quiet) {
         .order('happened_on', { ascending: false }).order('created_at', { ascending: false }).limit(100),
       supabase.from('campaigns').select('zakat_eligible').eq('id', c.campaign_id).maybeSingle(),
       supabase.from('campaign_matches_public').select('*').eq('campaign_id', c.campaign_id).maybeSingle(),
+      supabase.from('fundraisers_public').select('*').eq('campaign_id', c.campaign_id).limit(200),
+      supabase.from('support_public').select('*').eq('campaign_id', c.campaign_id).order('created_at', { ascending: false }).limit(60),
     ]);
 
     const pay = {
@@ -310,14 +316,16 @@ async function load(quiet) {
     };
     current = pay;
 
-    render(c, gifts.data || [], spends.data || [], funds.data || [], pay, updates.data || [], settings.data || {}, matchRow.data || null);
+    const fq = new URLSearchParams(location.search).get('f');
+    const community = { fundraisers: frs.data || [], support: sup.data || [], active: (frs.data || []).find((x) => x.slug === fq) || null };
+    render(c, gifts.data || [], spends.data || [], funds.data || [], pay, updates.data || [], settings.data || {}, matchRow.data || null, community);
 
     // Deep link from the zakat calculator or a shared "give" link:
     //   olole.html?olole=<slug>&bixi=1&lacag=50&sanduuq=Zakada
     const q = new URLSearchParams(location.search);
     if (!quiet && q.get('bixi') === '1' && pay.enabled && c.status === 'furan') {
       const fund = ['Guud', 'Sadaqo', 'Zakada'].includes(q.get('sanduuq')) ? q.get('sanduuq') : undefined;
-      openGive({ ...c, zakat_eligible: pay.zakat }, { note: pay.note, amount: Number(q.get('lacag')) || undefined, fund, onPaid: () => { pay.dirty = true; } });
+      openGive({ ...c, zakat_eligible: pay.zakat }, { note: pay.note, amount: Number(q.get('lacag')) || undefined, fund, fundraiser: q.get('f') || undefined, onPaid: () => { pay.dirty = true; } });
     }
   } catch (error) {
     console.error('[fiqi] campaign load failed:', error);

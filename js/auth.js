@@ -134,8 +134,10 @@ export function renderWho(el, profile) {
 /** Format money the way every table and tile should show it. */
 export function money(amount, currency = 'USD') {
   const n = Number(amount || 0);
-  const s = n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return currency === 'SOS' ? `${s} SOS` : `$${s}`;
+  // A negative amount reads −$585.00, not $-585.00.
+  const sign = n < 0 ? '−' : '';
+  const s = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return currency === 'SOS' ? `${sign}${s} SOS` : `${sign}$${s}`;
 }
 
 /** Somali long date from an ISO yyyy-mm-dd. */

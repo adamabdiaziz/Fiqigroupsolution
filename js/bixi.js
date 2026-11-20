@@ -214,7 +214,7 @@ export function openGive(c, opts = {}) {
     try {
       const r = await call({
         action: 'start', campaign_id: c.campaign_id, amount: state.amount, fund: state.fund,
-        donor_name: nm, is_anonymous: state.anon, phone: d,
+        donor_name: nm, is_anonymous: state.anon, phone: d, fundraiser: opts.fundraiser || null,
       });
       reference = r.reference;
       if (r.state !== 'pending') return finish(r);

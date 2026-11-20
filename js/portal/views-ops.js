@@ -13,6 +13,7 @@ import {
 } from './data.js';
 import { decide, activityRow, receivePledge, overdue } from './views-money.js';
 import { proofsToConfirm, updateCard } from './views-updates.js';
+import { openCases, moderationPanel, CASE_STATUS } from './views-cases.js';
 import { onlineSettings } from './views-online.js';
 
 const F = {
@@ -44,7 +45,7 @@ export function inbox(ctx) {
     (overdue(b) - overdue(a)) || String(a.due_on || '9999').localeCompare(String(b.due_on || '9999')) || String(a.received_on).localeCompare(String(b.received_on)));
   const late = pledges.filter(overdue);
   const proofs = ['maamule', 'guddi'].includes(me.profile.role) ? proofsToConfirm() : [];
-  const total = waiting.length + msgs.length + wells.length + proofs.length;
+  const total = waiting.length + msgs.length + wells.length + proofs.length + openCases().length + (store.fundraisers || []).filter((f) => f.status === 'sugaya').length + (store.support || []).filter((s) => s.status === 'sugaya').length;
 
   const section = (title, subline, count, node) => h('div', { class: 'panel', style: 'margin-top:18px' },
     h('div', { class: 'panel-h' },
@@ -108,6 +109,12 @@ export function inbox(ctx) {
     actions: [],
     body: h('div', {},
       section('Kharash sugaya ansixin', 'Ka hor ansixinta hubi rasiidka iyo haraaga sanduuqa', waiting.length, expNode),
+      openCases().length ? section('Codsiyo caawimaad oo cusub', 'Dad bulshada ka mid ah oo sugaya in la eego codsigooda', openCases().length,
+        h('div', { class: 'panel-b' }, openCases().slice(0, 6).map((c) => h('a', { class: 'todo', href: '#codsiyada' },
+          h('span', { class: 'todo-n', style: c.urgency === 'degdeg' ? 'background:#f8ebe9;color:#8f2f22' : '', text: c.urgency === 'degdeg' ? '!' : `${days(c.created_at)}m` }),
+          h('span', {}, h('b', { text: `${c.category} · ${c.village || 'goob lama sheegin'}` }), h('small', { text: `${c.ref_code} · ${ago(c.created_at)}` })),
+          icon('arrow', 16))))) : null,
+      moderationPanel(ctx),
       proofNode ? section('Caddaymo sugaya xaqiijintaada', 'Shaqo la sheegay in la dhammeeyay — eeg sawirrada, kadib xaqiiji', proofs.length, proofNode) : null,
       section('Ballanqaadyo aan la helin', late.length ? `${late.length} waqtigoodii wuu dhaafay — kuwaas ayaa kor ka jira` : 'Xasuusin WhatsApp ah ayaa diyaar ah — adigaa diraya', pledges.length, pledgeNode),
       section('Fariimo cusub', 'Foomka "Nala soo xiriir" ee bogga dadweynaha', msgs.length, msgNode),

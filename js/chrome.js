@@ -48,6 +48,7 @@ const NAV = [
   {
     label: 'Shaqadayada',
     items: [
+      { href: 'caawimaad.html', icon: 'hand', title: 'Codso caawimaad', blurb: 'Caafimaad, aas, cunto, hoy — noo sheeg' },
       { href: 'barnaamijyada.html', icon: 'work', title: 'Barnaamijyada', blurb: 'Afarta barnaamij ee aan wadno' },
       { href: 'barnaamijyada.html#nabad', icon: 'shield', title: 'Nabad & Wadatashi', blurb: 'Xallinta khilaafaadka beelaha' },
       { href: 'barnaamijyada.html#dhallinyaro', icon: 'people', title: 'Dhallinyarada & Haweenka', blurb: 'Tabobar iyo xuquuq' },
@@ -193,6 +194,7 @@ function footer() {
           <a href="diiwaanka-ceelasha.html">Diiwaanka Ceelasha</a>
           <a href="ololeyaasha.html">Lacagta &amp; Ololeyaasha</a>
           <a href="xisaabtanka.html">Sida aan u xisaabtanno</a>
+          <a href="caawimaad.html">Codso caawimaad</a>
         </div>
 
         <div class="sf-col">

@@ -334,3 +334,108 @@ export function area({ title, points, goal, money, height = 240, empty }) {
   });
   return wrap;
 }
+
+/* ======================================================= paired columns == */
+
+/**
+ * paired({ title, data: [{ label, a, b }], names: [aName, bName], money })
+ * Two series side by side per period (money in vs money out; new vs
+ * returning donors). Two series, so a legend is always shown; the pair's
+ * colours were validated together (Guud green + Sadaqo gold: CVD ΔE 9.8,
+ * normal ΔE 19.7). The gold is under 3:1 on white, so this chart always
+ * ships the legend, the tooltip and the table view. 2px surface gap
+ * between the two bars of a pair.
+ */
+export const PAIR_COLOR = ['#24895f', '#c2902f'];
+
+export function paired({ title, data, names, money, height = 240, empty, fmtValue }) {
+  const wrap = h('div', { class: 'viz' });
+  const val = fmtValue || money;
+  if (!data.length || data.every((d) => !d.a && !d.b)) {
+    wrap.append(h('div', { class: 'viz-empty', text: empty || 'Weli xog ma jirto.' }));
+    return wrap;
+  }
+  const legend = h('div', { class: 'viz-keys', 'aria-hidden': 'true' },
+    names.map((n, i) => h('span', {}, h('i', { style: `background:${PAIR_COLOR[i]}` }), n)));
+  const host = h('div', { class: 'viz-host', style: `height:${height}px` });
+  wrap.append(legend, host, tableView(title, ['Muddada', ...names], data.map((d) => [d.label, val(d.a), val(d.b)])));
+  const tip = tooltipFor(host);
+
+  responsive(host, (W) => {
+    host.querySelector('svg')?.remove();
+    const pad = { t: 18, r: 6, b: 26, l: 46 };
+    const H = height;
+    const iw = W - pad.l - pad.r;
+    const ih = H - pad.t - pad.b;
+    const max = Math.max(...data.map((d) => Math.max(d.a, d.b)));
+    const ticks = niceTicks(max);
+    const top = ticks[ticks.length - 1];
+    const fmt = tickFmt(top);
+    const y = (v) => pad.t + ih - (v / top) * ih;
+    const band = iw / data.length;
+    const bw = Math.min(18, (band * 0.7 - 2) / 2);
+
+    const svg = s('svg', { width: W, height: H, role: 'img', 'aria-label': `${title}: ${names.join(' iyo ')}` });
+    for (const t of ticks) {
+      svg.append(s('line', { x1: pad.l, x2: W - pad.r, y1: y(t), y2: y(t), stroke: GRID, 'stroke-width': 1, 'shape-rendering': 'crispEdges' }));
+      const lab = s('text', { x: pad.l - 8, y: y(t) + 4, 'text-anchor': 'end', fill: MUTE, 'font-size': 11 });
+      lab.textContent = fmt(t);
+      svg.append(lab);
+    }
+    const every = Math.ceil(data.length / Math.max(1, Math.floor(iw / 46)));
+    const bar = (x0, v, color) => {
+      const yv = y(v);
+      const hgt = pad.t + ih - yv;
+      if (hgt <= 0.5) return null;
+      const r = Math.min(4, bw / 2, hgt);
+      return s('path', { d: `M${x0},${pad.t + ih} V${yv + r} Q${x0},${yv} ${x0 + r},${yv} H${x0 + bw - r} Q${x0 + bw},${yv} ${x0 + bw},${yv + r} V${pad.t + ih} Z`, fill: color });
+    };
+    data.forEach((d, i) => {
+      const cx = pad.l + band * i + band / 2;
+      const g = s('g', { tabindex: 0, role: 'img', class: 'viz-mark', 'aria-label': `${d.label}: ${names[0]} ${val(d.a)}, ${names[1]} ${val(d.b)}` });
+      g.append(s('rect', { x: pad.l + band * i, y: pad.t, width: band, height: ih, fill: 'transparent' }));
+      const a = bar(cx - bw - 1, d.a, PAIR_COLOR[0]);
+      const b = bar(cx + 1, d.b, PAIR_COLOR[1]);
+      if (a) g.append(a);
+      if (b) g.append(b);
+      if (i % every === 0 || i === data.length - 1) {
+        const xl = s('text', { x: cx, y: H - 8, 'text-anchor': 'middle', fill: MUTE, 'font-size': 11 });
+        xl.textContent = d.label;
+        svg.append(xl);
+      }
+      const on = () => tip.show(cx, y(Math.max(d.a, d.b)), [d.label, `${names[0]}: ${val(d.a)}`, `${names[1]}: ${val(d.b)}`, d.sub].filter(Boolean));
+      g.addEventListener('mouseenter', on);
+      g.addEventListener('focus', on);
+      g.addEventListener('mouseleave', () => tip.hide());
+      g.addEventListener('blur', () => tip.hide());
+      svg.append(g);
+    });
+    svg.append(s('line', { x1: pad.l, x2: W - pad.r, y1: pad.t + ih, y2: pad.t + ih, stroke: '#d9ddd6', 'stroke-width': 1, 'shape-rendering': 'crispEdges' }));
+    host.prepend(svg);
+  });
+  return wrap;
+}
+
+/* ================================================== ranked bar list == */
+
+/**
+ * hbars({ title, data: [{ label, value, sub }], money, max })
+ * A ranked list: label, a thin single-hue bar, and the value as text.
+ * Rows are already labelled, so values are printed for every row here — it
+ * is a table with a bar, not a plot of points.
+ */
+export function hbars({ title, data, money, empty, limit = 8 }) {
+  const wrap = h('div', { class: 'viz' });
+  const rows = data.filter((d) => d.value > 0).sort((a, b) => b.value - a.value).slice(0, limit);
+  if (!rows.length) { wrap.append(h('div', { class: 'viz-empty', text: empty || 'Weli xog ma jirto.' })); return wrap; }
+  const max = rows[0].value;
+  const total = data.reduce((t, d) => t + Math.max(0, d.value), 0);
+  wrap.append(h('ol', { class: 'hb', 'aria-label': title }, rows.map((d) =>
+    h('li', { class: 'hb-row', tabindex: 0, title: `${d.label}: ${money(d.value)}${total ? ` (${Math.round((d.value / total) * 100)}%)` : ''}` },
+      h('span', { class: 'hb-l' }, h('b', { text: d.label }), d.sub ? h('small', { text: d.sub }) : null),
+      h('span', { class: 'hb-v', text: money(d.value) }),
+      h('span', { class: 'hb-track', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.max(1.5, (d.value / max) * 100)}%` })),
+      h('span', { class: 'hb-p', text: total ? `${Math.round((d.value / total) * 100)}%` : '' })))),
+    tableView(title, ['', 'Qiimaha', 'Saamiga'], rows.map((d) => [d.label, money(d.value), total ? `${((d.value / total) * 100).toFixed(1)}%` : '—'])));
+  return wrap;
+}

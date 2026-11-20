@@ -125,7 +125,7 @@ export function updateForm(u, ctx, preset = {}) {
   syncKind();
 
   openDrawer({
-    title: edit ? 'Wax ka bedel warka' : (preset.kind === 'dhammays' ? 'Caddayn: shaqada la dhammeeyay' : 'War cusub'),
+    title: edit ? 'Wax ka bedel warka' : (preset.kind === 'dhammays' ? 'Caddayn: shaqada la dhammeeyay' : 'War cusub'), icon: 'flag',
     sub: edit && u.confirmed_by ? 'Fiiro: bedelidda qoraalka ama sawirrada waxay meesha ka saaraysaa xaqiijinta.' : 'Waxaa la kaydinayaa qabyo ahaan — adigaa go’aaminaya marka la daabaco.',
     submit: 'Kaydi',
     body: h('div', { style: 'display:grid;gap:15px' },

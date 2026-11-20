@@ -5,7 +5,7 @@
 import { activeMatch, matchForm, matchPanel } from './views-members.js';
 import { updatesPane } from './views-updates.js';
 import {
-  h, icon, btn, tag, fld, inp, ta, sel, chk, empty, searchBox, seg,
+  h, icon, btn, tag, fld, inp, ta, sel, chk, empty, searchBox, seg, group,
   money, soDate, ago, today, toast, openDrawer, confirmStep, initials, dbMessage,
 } from './ui.js';
 import {
@@ -15,7 +15,7 @@ import {
   campaignMoney, fundMoney, publicUrl, slugify, downloadCsv,
   uploadFile, receiptLink, coverUrl, RECEIPT_PREFIX, monthlyRaised, cumulative, knownDonors, parseMoneySms,
 } from './data.js';
-import { columns, segmented, area, FUND_COLOR, FUND_ORDER } from './charts.js';
+import { columns, segmented, area, paired, FUND_COLOR, FUND_ORDER } from './charts.js';
 
 const fmtMoney = (v) => money(v);
 
@@ -144,8 +144,11 @@ export function overview(ctx) {
     body: h('div', {}, setup, kpis,
       h('div', { class: 'grid-2' },
         h('div', { class: 'panel' },
-          h('div', { class: 'panel-h' }, h('div', {}, h('h2', { text: 'Lacagta la helay, bil kasta' }), h('p', { text: '12-kii bilood ee u dambeeyay · lacag la xaqiijiyay oo keliya' }))),
-          h('div', { class: 'panel-pad' }, columns({ title: 'Lacagta la helay bil kasta', data: monthlyRaised(rec), money: fmtMoney,
+          h('div', { class: 'panel-h' },
+            h('div', {}, h('h2', { text: 'Soo galay iyo baxay' }), h('p', { text: '12-kii bilood ee u dambeeyay · la helay iyo la ansixiyay oo keliya' })),
+            btn('Falanqayn', 'ghost', () => ctx.go('falanqayn'), { sm: true, icon: 'chart' })),
+          h('div', { class: 'panel-pad' }, paired({ title: 'Soo galay iyo baxay bil kasta', names: ['Soo galay', 'Baxay'], money: fmtMoney,
+            data: inOut(rec, appr),
             empty: 'Marka tabaruca ugu horreeya la diiwaan geliyo, bil kasta halkan ayay ka muuqanaysaa.' }))),
         h('div', { class: 'panel' },
           h('div', { class: 'panel-h' }, h('div', {}, h('h2', { text: 'Sanduuqyada' }), h('p', { text: 'Sida lacagta la helay u qaybsan tahay' }))),
@@ -153,6 +156,13 @@ export function overview(ctx) {
             empty: 'Weli lacag ma jirto. Zakada, sadaqada iyo lacagta guud waa la kala saarayaa marka ay timaado.' })))),
       h('div', { class: 'grid-2' }, attention, camps), feed),
   };
+}
+
+/** Money in and approved money out for the last 12 months, aligned by month. */
+function inOut(rec, appr) {
+  const inn = monthlyRaised(rec);
+  const out = monthlyRaised(appr.map((e) => ({ ...e, received_on: e.spent_on })));
+  return inn.map((m, i) => ({ label: m.label, a: m.value, b: out[i]?.value || 0 }));
 }
 
 function memberOverview(ctx) {
@@ -450,21 +460,55 @@ export function campaignForm(c, ctx) {
   slug.addEventListener('input', () => { slugTouched = true; });
   title.addEventListener('input', () => { if (!slugTouched) slug.value = slugify(title.value); });
 
+  // Live preview: how the card will look on the public campaigns page.
+  const pvImg = h('div', { class: 'pv-img' });
+  const pvKick = h('div', { class: 'pv-k' });
+  const pvTitle = h('div', { class: 'pv-t' });
+  const pvSum = h('div', { class: 'pv-s' });
+  const pvMoney = h('div', { class: 'pv-m' });
+  const slugUrl = h('div', { class: 'slug-url' });
+  const preview = h('div', {},
+    h('div', { class: 'pv', 'aria-hidden': 'true' }, pvImg,
+      h('div', { class: 'pv-b' }, pvKick, pvTitle, pvSum, h('div', { class: 'pv-bar' }, h('i')), pvMoney)));
+  let objUrl = null;
+  const coverInput = coverPhoto.querySelector('input[type=file]');
+  const paint = () => {
+    const file = coverInput?.files?.[0];
+    if (file) { if (objUrl) URL.revokeObjectURL(objUrl); objUrl = URL.createObjectURL(file); }
+    const src = file ? objUrl : (cover.value.trim() || '');
+    pvImg.replaceChildren(src ? h('img', { src, alt: '' }) : h('span', { text: 'Sawirka korka halkan ayuu ka muuqanayaa' }));
+    pvKick.replaceChildren(...[document.createTextNode(cat.value), zak.input.checked ? h('em', { text: 'Zakada' }) : null, !pub.input.checked ? h('em', { text: 'Qarsoon' }) : null].filter(Boolean));
+    pvTitle.textContent = title.value.trim() || 'Cinwaanka ololaha';
+    pvSum.textContent = summary.value.trim() || 'Soo koobidda ayaa halkan ka muuqata';
+    pvMoney.textContent = goal.value ? `$0 laga ururiyay ${money(Number(goal.value), cur.value)}` : 'Yool la’aan — wadarta ayaa muuqata';
+    slugUrl.replaceChildren(document.createTextNode(publicUrl('').replace(/=$/, '=')), h('b', { text: slug.value.trim() || slugify(title.value) || '…' }));
+  };
+  for (const x of [title, slug, cat, goal, cur, summary, cover]) x.addEventListener('input', paint);
+  for (const x of [cat, cur, coverInput, zak.input, pub.input]) x?.addEventListener('change', paint);
+  paint();
+
   openDrawer({
     title: edit ? 'Wax ka bedel ololaha' : 'Olole cusub',
     sub: edit ? c.title : 'Buuxi xogta ololaha. Waad bedeli kartaa mar walba.',
     submit: edit ? 'Kaydi isbeddelka' : 'Abuur ololaha',
-    body: h('div', { style: 'display:grid;gap:16px' },
-      fld('Cinwaanka', title),
-      fld('Sumadda xiriirka', slug, 'Xarfo yar yar, lambaro iyo jiido. Waxay noqonaysaa xiriirka bogga dadweynaha.'),
-      h('div', { class: 'two' }, fld('Qaybta', cat), fld('Xaaladda', status)),
-      h('div', { class: 'two' }, fld('Yoolka lacagta', goal, 'Madhan = yool la’aan'), fld('Lacagta', cur)),
-      h('div', { class: 'two' }, fld('Bilaabmay', starts), fld('Dhammaanaya', ends, 'Madhan = muddo furan')),
-      h('div', { class: 'two' }, fld('Goobta', loc), fld('Mas’uulka', org)),
-      coverPhoto, cover,
-      fld('Soo koobid', summary),
-      fld('Sheekada buuxda', desc, 'Faqrado kala dheer — sadar madhan u dhexee.'),
-      zak, pub),
+    icon: 'flag', size: 'lg',
+    body: h('div', { style: 'display:grid;gap:18px' },
+      preview,
+      h('p', { class: 'pv-cap', text: 'Muuqaalka bogga dadweynaha — wuu isbeddelayaa markaad qorto' }),
+      group('Ololaha', 'Waxa uu yahay iyo sida loo helo',
+        fld('Cinwaanka', title),
+        fld('Sumadda xiriirka', h('div', { style: 'display:grid;gap:6px' }, slug, slugUrl), 'Xarfo yar yar, lambaro iyo jiido.'),
+        h('div', { class: 'two' }, fld('Qaybta', cat), fld('Xaaladda', status))),
+      group('Lacagta iyo muddada', 'Yoolku wuxuu dadka u sheegaa inta loo baahan yahay',
+        h('div', { class: 'two' }, fld('Yoolka lacagta', goal, 'Madhan = yool la’aan'), fld('Lacagta', cur)),
+        h('div', { class: 'two' }, fld('Bilaabmay', starts), fld('Dhammaanaya', ends, 'Madhan = muddo furan'))),
+      group('Goobta iyo sawirka', 'Sawir dhab ah ayaa kalsooni abuura',
+        h('div', { class: 'two' }, fld('Goobta', loc), fld('Mas’uulka', org)),
+        coverPhoto, fld('Ama xiriir sawir', cover)),
+      group('Sheekada', 'Maxaa loo baahan yahay, maxaase lacagtu qabanaysaa',
+        fld('Soo koobid', summary, 'Hal ama labo jumlo — kaadhka ololaha ayay ka muuqataa'),
+        fld('Sheekada buuxda', desc, 'Faqrado kala dheer — sadar madhan u dhexee.')),
+      group('Daabacaadda', null, zak, pub)),
     async onSubmit() {
       const payload = {
         title: title.value.trim(), slug: slug.value.trim() || slugify(title.value),
@@ -638,7 +682,7 @@ export function contributionForm(c, ctx, preset = {}) {
   const note = ta({ value: v('note'), maxlength: 2000, rows: 3 });
 
   openDrawer({
-    title: edit ? 'Wax ka bedel tabaruca' : 'Diiwaan geli tabaruc',
+    title: edit ? 'Wax ka bedel tabaruca' : 'Diiwaan geli tabaruc', icon: 'heart',
     sub: 'Tixraaca SMS-ka ayaa u oggolaanaya qof kale inuu xaqiijiyo in lacagtu timid.',
     submit: edit ? 'Kaydi' : 'Diiwaan geli',
     body: h('div', { style: 'display:grid;gap:16px' },
@@ -698,7 +742,7 @@ export function receivePledge(p, ctx) {
     if (x.method) method.value = x.method;
   }, 0));
   openDrawer({
-    title: 'Ballanqaadka waa la bixiyay',
+    title: 'Ballanqaadka waa la bixiyay', icon: 'check',
     sub: `${p.donor_name} · ${money(p.amount, p.currency)} · ${campaignTitle(p.campaign_id)}`,
     submit: 'Diiwaan geli',
     body: h('div', { style: 'display:grid;gap:15px' },
@@ -923,7 +967,7 @@ export function expenseForm(e, ctx, preset = {}) {
   sync();
 
   openDrawer({
-    title: edit ? 'Wax ka bedel kharashka' : 'Diiwaan geli kharash',
+    title: edit ? 'Wax ka bedel kharashka' : 'Diiwaan geli kharash', icon: 'receipt',
     sub: 'Wuxuu u gudbayaa guddiga si loo ansixiyo. Ka dib ansixinta kaliya ayuu dadweynaha u muuqdaa.',
     submit: edit ? 'Kaydi' : 'U gudbi ansixin',
     body: h('div', { style: 'display:grid;gap:16px' },

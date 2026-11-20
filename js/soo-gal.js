@@ -1,15 +1,22 @@
 /**
  * Fiqi Xirsi — sign in (soo-gal.html).
  *
- * Two steps: password, then — only for accounts that have turned it on — a
- * six-digit code from an authenticator app. There is no open sign-up: an
- * administrator creates accounts and sends a one-time link (furaha.html).
+ * Two ways in — Google, or email and password — then, only for accounts that
+ * have turned it on, a six-digit code from an authenticator app. There is no
+ * open sign-up: an administrator creates accounts and sends a one-time link
+ * (furaha.html). Google only signs in someone who already has an account
+ * with the same address; open sign-ups are switched off in Supabase, so an
+ * uninvited Google account is refused, not created.
  *
  * Error copy never says whether an email address has an account: "email or
  * password is wrong" either way, so the form can't be used to discover who
  * is registered.
  */
 import { supabase } from './supabase-client.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+
+const LAST = 'fiqi-last-signin';   // only which method was used last — never who
+const remember = (m) => { try { localStorage.setItem(LAST, m); } catch { /* private mode */ } };
 
 const $ = (id) => document.getElementById(id);
 const steps = { pw: $('step-pw'), code: $('step-2fa'), forgot: $('step-forgot') };
@@ -51,7 +58,6 @@ for (const t of document.querySelectorAll('[data-toggle]')) {
     const input = $(t.dataset.toggle);
     const reveal = input.type === 'password';
     input.type = reveal ? 'text' : 'password';
-    t.textContent = reveal ? 'Qari' : 'Muuji';
     t.setAttribute('aria-pressed', String(reveal));
     t.setAttribute('aria-label', reveal ? 'Qari furaha' : 'Muuji furaha');
     input.focus();
@@ -85,8 +91,62 @@ $('pwForm').addEventListener('submit', async (e) => {
     return;
   }
   busy(btn, false, 'Soo gal');
+  remember('password');
   await next();
 });
+
+/* --------------------------------------------------------- caps lock */
+for (const ev of ['keydown', 'keyup']) {
+  $('pw').addEventListener(ev, (e) => { if (e.getModifierState) $('capsMsg').hidden = !e.getModifierState('CapsLock'); });
+}
+$('pw').addEventListener('blur', () => { $('capsMsg').hidden = true; });
+
+/* -------------------------------------------------------------- google */
+let googleReady = null;
+async function googleEnabled() {
+  // Public endpoint: which providers this project has switched on.
+  googleReady ??= fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_ANON_KEY } })
+    .then((r) => r.json()).then((j) => Boolean(j?.external?.google)).catch(() => false);
+  return googleReady;
+}
+
+$('googleBtn').addEventListener('click', async () => {
+  say('oauthMsg', '');
+  const btn = $('googleBtn');
+  btn.disabled = true;
+  if (!(await googleEnabled())) {
+    btn.disabled = false;
+    say('oauthMsg', 'Ku galka Google weli waa la diyaarinayaa. Hadda isticmaal iimaylka iyo furaha.');
+    return;
+  }
+  remember('google');
+  const back = new URL(location.href);
+  back.hash = '';
+  for (const k of ['error', 'error_code', 'error_description']) back.searchParams.delete(k);
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: back.toString(), queryParams: { prompt: 'select_account' } },
+  });
+  if (error) { btn.disabled = false; say('oauthMsg', 'Google lama gaarin. Isku day mar kale.'); }
+});
+
+/** Coming back from Google with an error: say what happened, in Somali. */
+function oauthError() {
+  const q = new URLSearchParams(location.search);
+  const hq = new URLSearchParams(location.hash.slice(1));
+  const err = q.get('error') || hq.get('error');
+  if (!err) return false;
+  const d = (q.get('error_description') || hq.get('error_description') || '').toLowerCase();
+  let text = 'Ku galka Google ma dhammaystirmin. Isku day mar kale.';
+  if (d.includes('signup') || d.includes('sign up') || d.includes('not allowed')) {
+    text = 'Akoonkan Google laguma casuumin portalka. Maamulaha ka codso casuumad — isla iimaylkaaga Google — kadibna mar kale ku gal Google.';
+  } else if (err === 'access_denied') {
+    text = 'Ku galka Google waa la joojiyay.';
+  }
+  say('oauthMsg', text);
+  history.replaceState(null, '', location.pathname + (q.get('ku-noqo') ? `?ku-noqo=${encodeURIComponent(q.get('ku-noqo'))}` : ''));
+  return true;
+}
 
 /* ---------------------------------------------------------- 2FA code */
 $('code').addEventListener('input', (e) => {
@@ -155,7 +215,12 @@ $('forgotBack').addEventListener('click', () => show('pw'));
 
 /* ---------------------------------------------------------------- boot */
 (async () => {
+  let last = null;
+  try { last = localStorage.getItem(LAST); } catch { /* private mode */ }
+  $('lastGoogle').hidden = last !== 'google';
+  $('lastPw').hidden = last !== 'password';
+  const failed = oauthError();
   const { data: { session } } = await supabase.auth.getSession();
-  if (!session) { show('pw'); return; }
+  if (!session || failed) { show('pw'); return; }
   await next();
 })();

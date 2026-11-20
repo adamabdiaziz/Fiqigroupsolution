@@ -64,6 +64,7 @@ const PATHS = {
   send: '<path d="M17 3 3 9l6 2 2 6 6-14Z"/>',
   lock: '<rect x="4" y="9" width="12" height="8" rx="1.8"/><path d="M6.8 9V6.5a3.2 3.2 0 0 1 6.4 0V9"/>',
   clock: '<circle cx="10" cy="10" r="7.3"/><path d="M10 6v4.3l2.8 1.7"/>',
+  chart: '<path d="M3.5 16.5h13"/><path d="M6 13.5V9.5M10 13.5V5.5M14 13.5V8"/>',
   phone: '<rect x="5.5" y="2.5" width="9" height="15" rx="2"/><path d="M9 15h2"/>',
   mail: '<rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="m3.5 6 6.5 5 6.5-5"/>',
 };
@@ -228,27 +229,73 @@ export function closeDrawer() {
 }
 
 /**
+ * A titled group of fields inside a drawer form — "what the campaign is",
+ * "money and dates" — so a long form reads as a few short ones.
+ */
+export function group(title, hint, ...kids) {
+  return h('fieldset', { class: 'fs' },
+    h('legend', { class: 'fs-h' }, h('span', { text: title }), hint ? h('small', { text: hint }) : null),
+    h('div', { class: 'fs-b' }, kids));
+}
+
+let dirty = false;
+let pendingClose = null;
+
+/** Close, unless something was typed and not saved — then ask, inline. */
+function requestClose() {
+  const d = drawer();
+  if (!d || !d.classList.contains('on')) return;
+  if (!dirty) { closeDrawer(); return; }
+  pendingClose?.();
+}
+
+/**
  * Open a form in the side drawer.
  * onSubmit may throw; its message is shown in the drawer and the drawer
  * stays open so nothing typed is lost.
+ *   icon  — a portal icon name shown beside the title
+ *   size  — 'md' (default) or 'lg' for long forms
+ *   aside — optional node shown above the fields (e.g. a live preview)
  */
-export function openDrawer({ title, sub, body, submit = 'Kaydi', danger = false, onSubmit, cancel = 'Jooji', hideSubmit = false }) {
+export function openDrawer({ title, sub, body, submit = 'Kaydi', danger = false, onSubmit, cancel = 'Jooji', hideSubmit = false, icon: ic, size = 'md', aside = null }) {
   const d = drawer();
   const s = scrim();
   lastFocus = document.activeElement;
+  dirty = false;
 
   const err = h('div', { class: 'err', hidden: true, role: 'alert' });
   const go = h('button', { type: 'submit', class: `b ${danger ? 'b-bad' : 'b-pri'}`, text: submit });
-  const form = h('form', { style: 'display:contents', novalidate: true });
+  const form = h('form', { class: 'drawer-form', novalidate: true });
+  const leave = h('div', { class: 'drawer-leave', hidden: true, role: 'alert' },
+    h('span', { text: 'Isbeddellada lama kaydin. Ka bax?' }),
+    h('button', { type: 'button', class: 'b b-sec b-sm', text: 'Sii wad', on: { click: () => { leave.hidden = true; foot.hidden = false; go.focus(); } } }),
+    h('button', { type: 'button', class: 'b b-bad b-sm', text: 'Haa, ka bax', on: { click: () => { dirty = false; closeDrawer(); } } }));
+  const foot = h('div', { class: 'drawer-acts' },
+    hideSubmit ? null : h('span', { class: 'drawer-kbd', 'aria-hidden': 'true' }, h('kbd', { text: 'Ctrl' }), '+', h('kbd', { text: 'Enter' })),
+    h('button', { type: 'button', class: 'b b-sec', text: cancel, on: { click: requestClose } }),
+    hideSubmit ? null : go);
+  pendingClose = () => { foot.hidden = true; leave.hidden = false; leave.querySelector('.b-sec').focus(); };
 
   form.append(
     h('div', { class: 'drawer-h' },
-      h('div', {}, h('h2', { text: title }), sub ? h('p', { text: sub }) : null),
-      h('button', { type: 'button', class: 'b b-ghost b-icon', 'aria-label': 'Xir', on: { click: closeDrawer } }, icon('close'))),
-    h('div', { class: 'drawer-b' }, err, body),
-    h('div', { class: 'drawer-f' },
-      h('button', { type: 'button', class: 'b b-sec', text: cancel, on: { click: closeDrawer } }),
-      hideSubmit ? null : go));
+      ic ? h('span', { class: 'drawer-ic' + (danger ? ' is-bad' : '') }, icon(ic, 20)) : null,
+      h('div', { class: 'drawer-t' }, h('h2', { id: 'drawer-title', text: title }), sub ? h('p', { text: sub }) : null),
+      h('button', { type: 'button', class: 'drawer-x', 'aria-label': 'Xir', on: { click: requestClose } }, icon('close', 18))),
+    h('div', { class: 'drawer-b' }, aside, err, body),
+    h('div', { class: 'drawer-f' }, leave, foot));
+
+  form.addEventListener('input', () => { dirty = true; });
+  form.addEventListener('change', () => { dirty = true; });
+  form.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !hideSubmit) { e.preventDefault(); form.requestSubmit(); }
+    if (e.key === 'Tab') {                       // keep focus inside the open drawer
+      const f = [...d.querySelectorAll('button:not([disabled]):not([hidden]), [href], input:not([type=hidden]):not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])')]
+        .filter((x) => x.offsetParent !== null);
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    }
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -256,27 +303,30 @@ export function openDrawer({ title, sub, body, submit = 'Kaydi', danger = false,
     err.hidden = true;
     go.disabled = true;
     const label = go.textContent;
-    go.textContent = 'Waa la kaydinayaa…';
+    go.replaceChildren(h('span', { class: 'spin', 'aria-hidden': 'true' }), 'Waa la kaydinayaa…');
     try {
       await onSubmit();
+      dirty = false;
       closeDrawer();
     } catch (error) {
       console.error('[fiqi]', error);
       err.textContent = dbMessage(error);
       err.hidden = false;
-      err.scrollIntoView({ block: 'nearest' });
+      err.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       go.disabled = false;
       go.textContent = label;
     }
   });
 
+  d.className = `drawer drawer-${size}`;
+  d.setAttribute('aria-labelledby', 'drawer-title');
   d.replaceChildren(form);
   s.hidden = false;
   requestAnimationFrame(() => {
     s.classList.add('on');
     d.classList.add('on');
     d.setAttribute('aria-hidden', 'false');
-    d.querySelector('.drawer-b input:not([type=checkbox]), .drawer-b select, .drawer-b textarea')?.focus();
+    d.querySelector('.drawer-b input:not([type=checkbox]):not([type=file]), .drawer-b select, .drawer-b textarea')?.focus({ preventScroll: true });
   });
   document.body.style.overflow = 'hidden';
 }
@@ -284,11 +334,11 @@ export function openDrawer({ title, sub, body, submit = 'Kaydi', danger = false,
 /** A destructive or irreversible step always asks first. */
 export function confirmStep({ title, text, submit, danger = true, onConfirm }) {
   openDrawer({
-    title, submit, danger,
+    title, submit, danger, icon: danger ? 'x' : 'check', size: 'sm',
     body: h('p', { class: 'note', text }),
     onSubmit: onConfirm,
   });
 }
 
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
-document.addEventListener('click', (e) => { if (e.target?.id === 'scrim') closeDrawer(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') requestClose(); });
+document.addEventListener('click', (e) => { if (e.target?.id === 'scrim') requestClose(); });

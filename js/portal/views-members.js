@@ -188,7 +188,7 @@ export function memberForm(m, ctx) {
   const active = chk('Waa firfircoon yahay', 'Xubin la joojiyay laguma xisaabiyo bilaha cusub; taariikhdiisu way haraysaa.', v('is_active', true));
   const note = ta({ value: v('note'), maxlength: 1000, rows: 2 });
   openDrawer({
-    title: edit ? 'Wax ka bedel xubinta' : 'Xubin cusub',
+    title: edit ? 'Wax ka bedel xubinta' : 'Xubin cusub', icon: 'user',
     sub: 'Taleefanku waa qarsoodi — waxaa loo isticmaalaa xasuusinta oo keliya.',
     submit: edit ? 'Kaydi' : 'Ku dar',
     body: h('div', { style: 'display:grid;gap:15px' },
@@ -248,7 +248,7 @@ export function duesForm(m, ctx) {
   sync();
 
   openDrawer({
-    title: `Xubinnimo: ${m.full_name}`,
+    title: `Xubinnimo: ${m.full_name}`, icon: 'check',
     sub: `${money(m.monthly_amount, m.currency)} bishii · waxay gelaysaa "${campaignTitle(campaignId)}"`,
     submit: 'Diiwaan geli',
     body: h('div', { style: 'display:grid;gap:15px' },
@@ -329,7 +329,7 @@ export function matchForm(x, c, ctx) {
   const anon = chk('Ha muujin magaca deeq-bixiyaha', 'Bogga dadweynaha wuxuu qorayaa "Deeq-bixiye aan magaciisa la sheegin".', v('is_anonymous', false));
   const note = ta({ value: v('note'), maxlength: 1000, rows: 2 });
   openDrawer({
-    title: edit ? 'Wax ka bedel isku-dhigga' : 'Isku-dhig cusub',
+    title: edit ? 'Wax ka bedel isku-dhigga' : 'Isku-dhig cusub', icon: 'people',
     sub: `${c.title} — deeq-bixiye ayaa ballan qaaday inuu labanlaabo tabaruc kasta ilaa xad. Bogga dadweynaha wuxuu muujinayaa inta hadhay.`,
     submit: edit ? 'Kaydi' : 'Bilow isku-dhigga',
     body: h('div', { style: 'display:grid;gap:15px' },

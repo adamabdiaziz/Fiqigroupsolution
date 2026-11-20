@@ -12,6 +12,7 @@ import * as O from './views-ops.js';
 import * as W from './views-online.js';
 import { proofsToConfirm } from './views-updates.js';
 import * as X from './views-members.js';
+import * as A from './views-analytics.js';
 
 /* ------------------------------------------------------------- the map */
 
@@ -38,6 +39,7 @@ const NAV = [
     { id: 'fariimaha', label: 'Fariimaha', icon: 'mail', view: O.messages, show: can.staff, badge: () => newMessages().length },
   ] },
   { label: 'Maamulka', show: can.staff, items: [
+    { id: 'falanqayn', label: 'Falanqayn', icon: 'chart', view: A.analytics, show: can.staff },
     { id: 'warbixino', label: 'Warbixino', icon: 'report', view: M.reports, show: can.staff },
     { id: 'dhaqdhaqaaqa', label: 'Dhaqdhaqaaqa', icon: 'pulse', view: O.activity, show: can.staff },
     { id: 'isticmaalayaasha', label: 'Isticmaalayaasha', icon: 'people', view: O.users, show: can.admin },

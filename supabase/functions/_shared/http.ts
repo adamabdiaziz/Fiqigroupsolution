@@ -5,6 +5,7 @@ export const ORIGINS = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'https://fiqigroup2026-dev.github.io',
+  'https://fiqigroup.vercel.app',
 ];
 
 export function cors(origin: string | null) {

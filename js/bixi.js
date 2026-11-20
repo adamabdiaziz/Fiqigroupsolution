@@ -73,7 +73,13 @@ export function openGive(c, opts = {}) {
   dlg.addEventListener('close', () => { stop = true; dlg.remove(); });
   let stop = false;
 
-  const state = { amount: 25, fund: 'Guud', name: '', anon: false, phone: '' };
+  const funds = FUNDS.filter(([k]) => k !== 'Zakada' || c.zakat_eligible);
+  const amt0 = Number(opts.amount);
+  const state = {
+    amount: amt0 >= 1 && amt0 <= 2000 ? Math.round(amt0 * 100) / 100 : 25,
+    fund: funds.some(([k]) => k === opts.fund) ? opts.fund : 'Guud',
+    name: '', anon: false, phone: '',
+  };
 
   /* ------------------------------------------------------------ form */
   function form(errorText) {
@@ -92,7 +98,7 @@ export function openGive(c, opts = {}) {
     custom.addEventListener('input', () => { state.amount = Number(custom.value) || 0; sync(); });
 
     const fundRow = el('div', { className: 'gv-funds', role: 'radiogroup', 'aria-label': 'Sanduuqa' },
-      FUNDS.map(([key, label, hint]) => {
+      funds.map(([key, label, hint]) => {
         const r = el('input', { type: 'radio', name: 'gv-fund', value: key, checked: state.fund === key, onchange: () => { state.fund = key; } });
         return el('label', { className: 'gv-fund' }, r, el('span', {}, el('b', { textContent: label }), el('small', { textContent: hint })));
       }));

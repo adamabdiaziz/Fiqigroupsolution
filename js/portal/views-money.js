@@ -2,6 +2,7 @@
  * Fiqi Xirsi portal — the money views.
  * Each view returns { title, sub, actions, body }; app.js frames it.
  */
+import { activeMatch, matchForm, matchPanel } from './views-members.js';
 import { updatesPane } from './views-updates.js';
 import {
   h, icon, btn, tag, fld, inp, ta, sel, chk, empty, searchBox, seg,
@@ -301,6 +302,7 @@ function campaignActions(c, ctx) {
     if (c.status === 'xiran') out.push(btn('Dib u fur', 'sec', () => lifecycle(c, { status: 'furan' }, 'Ololaha waa la dib u furay', ctx), { sm: true }));
     else {
       out.push(btn('Kordhi', 'sec', () => extendForm(c, ctx), { sm: true, title: 'Kordhi muddada' }));
+      if (!activeMatch(c.id)) out.push(btn('Isku-dhig', 'sec', () => matchForm(null, c, ctx), { sm: true, title: 'Deeq-bixiye ayaa labanlaabaya tabarucyada' }));
       out.push(btn('Xir', 'bad', () => closeForm(c, ctx), { sm: true }));
     }
   }
@@ -415,7 +417,7 @@ export function campaignDetail(ctx, id) {
     sub: '',
     crumb: [['Ololeyaasha', '#ololeyaasha'], [c.title]],
     actions,
-    body: h('div', {}, head, kpis, meter, charts, h('div', { class: 'bar', style: 'margin-top:22px' }, tabs), pane),
+    body: h('div', {}, head, kpis, meter, matchPanel(c, ctx), charts, h('div', { class: 'bar', style: 'margin-top:22px' }, tabs), pane),
   };
 }
 
@@ -441,6 +443,7 @@ export function campaignForm(c, ctx) {
   const coverPhoto = photoField('Sawirka korka', 'Sawir dhab ah oo mashruucan ka mid ah — ceelka, goobta, dadka. Waxaa la arkayaa bogga dadweynaha.', { accept: 'image/*', current: v('cover_url') });
   const summary = ta({ value: v('summary'), maxlength: 500, rows: 2, placeholder: 'Hal ama labo jumlo oo ka muuqda kaadhka ololaha' });
   const desc = ta({ value: v('description'), maxlength: 8000, rows: 6, placeholder: 'Waxa loo baahan yahay, sababta, iyo sida lacagta loo isticmaali doono' });
+  const zak = chk('Zakada waa la qaataa', 'Ololahan wuxuu u adeegaa siddeedda qaybood (9:60). Xisaabiyaha zakada ee dadweynaha ayaa liis gareynaya. Guddiga ha go’aamiyo.', v('zakat_eligible', false));
   const pub = chk('Tus dadweynaha', 'Ololaha iyo bixiyayaasha (aan qarsoodiga ahayn) waxay ka muuqanayaan bogga dadweynaha.', v('is_published', false));
 
   let slugTouched = edit;
@@ -461,7 +464,7 @@ export function campaignForm(c, ctx) {
       coverPhoto, cover,
       fld('Soo koobid', summary),
       fld('Sheekada buuxda', desc, 'Faqrado kala dheer — sadar madhan u dhexee.'),
-      pub),
+      zak, pub),
     async onSubmit() {
       const payload = {
         title: title.value.trim(), slug: slug.value.trim() || slugify(title.value),
@@ -471,7 +474,7 @@ export function campaignForm(c, ctx) {
         location: loc.value.trim() || null, organiser: org.value.trim() || null,
         cover_url: cover.value.trim() || null,
         summary: summary.value.trim() || null, description: desc.value.trim() || null,
-        is_published: pub.input.checked,
+        is_published: pub.input.checked, zakat_eligible: zak.input.checked,
       };
       if (payload.title.length < 3) throw new Error('Cinwaanku waa inuu ugu yaraan 3 xaraf ahaadaa.');
       if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(payload.slug)) throw new Error('Sumaddu waa inay ka koobnaato xarfo yar yar, lambaro iyo jiido oo keliya.');

@@ -617,7 +617,18 @@ export function settings(ctx) {
           const patch = Object.fromEntries(Object.entries(x).map(([k, el]) => [k, el.value.trim() || null]));
           await write(supabase.from('org_settings').update({ ...patch, updated_at: new Date().toISOString(), updated_by: me.profile.id }).eq('id', 1));
           await ctx.refreshQuiet();
-        }, { readonly: ro }));
+        }, { readonly: ro }),
+      (() => {
+        const nis = inp({ type: 'number', min: '1', step: '0.01', inputmode: 'decimal', value: s.nisab_usd ?? '', readonly: ro, placeholder: 'tusaale 8500' });
+        return formCard('Nisaabka zakada', `Xisaabiyaha zakada ee bogga "Taageer" ayaa isticmaala. Nisaabku waa qiimaha 85 garaam oo dahab ah — cusboonaysii marka qiimaha dahabku isbeddelo.${s.nisab_updated_on ? ' Ugu dambeysay: ' + soDate(s.nisab_updated_on) + '.' : ''}`,
+          fld('Nisaabka (USD)', nis, 'Madhan = xisaabiyuhu wuxuu weydiinayaa qiimaha dahabka garaamkiiba'),
+          async () => {
+            const v = nis.value ? Number(nis.value) : null;
+            if (v != null && !(v > 0)) throw new Error('Geli qiime sax ah ama ka tag madhan.');
+            await write(supabase.from('org_settings').update({ nisab_usd: v, nisab_updated_on: v ? today() : null, updated_at: new Date().toISOString(), updated_by: me.profile.id }).eq('id', 1));
+            await ctx.refreshQuiet();
+          }, { readonly: ro });
+      })());
   } else if (f.section === 'online') {
     pane = onlineSettings(ctx);
   } else if (f.section === 'akoon') {

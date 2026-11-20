@@ -41,7 +41,7 @@ export const can = {
 export const store = {
   campaigns: [], contributions: [], expenses: [], beneficiaries: [],
   profiles: [], invites: [], audit: [], messages: [], invitations: [],
-  wells: [], intents: [], updates: [], settings: null, loadedAt: null,
+  wells: [], intents: [], updates: [], members: [], matches: [], settings: null, loadedAt: null,
 };
 
 async function q(promise, fallback = []) {
@@ -59,6 +59,8 @@ export async function loadAll() {
     contributions: q(supabase.from('contributions').select('*').order('received_on', { ascending: false }).order('created_at', { ascending: false }).limit(2000)),
     expenses: q(supabase.from('expenses').select('*').order('spent_on', { ascending: false }).limit(2000)),
     settings: q(supabase.from('org_settings').select('*').eq('id', 1).maybeSingle(), null),
+    // RLS: staff see every member, a member sees only their own record.
+    members: q(supabase.from('members').select('*').order('full_name')),
   };
   if (staff) {
     jobs.beneficiaries = q(supabase.from('beneficiaries').select('*').order('created_at', { ascending: false }).limit(2000));
@@ -67,6 +69,7 @@ export async function loadAll() {
     jobs.messages = q(supabase.from('contact_messages').select('*').order('created_at', { ascending: false }).limit(500));
     jobs.invitations = q(supabase.from('invitations').select('*').order('created_at', { ascending: false }).limit(500));
     jobs.wells = q(supabase.from('wells').select('*').order('created_at', { ascending: false }).limit(1000));
+    jobs.matches = q(supabase.from('campaign_matches').select('*').order('created_at', { ascending: false }));
     jobs.updates = q(supabase.from('campaign_updates').select('*').order('happened_on', { ascending: false }).limit(1000));
     jobs.intents = q(supabase.from('payment_intents').select('*').order('created_at', { ascending: false }).limit(500));
   }

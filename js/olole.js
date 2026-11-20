@@ -60,7 +60,22 @@ const initials = (name) =>
 
 /* ------------------------------------------------------------------ render */
 
-function render(c, gifts, spends, funds, pay, updates, org) {
+/** "Every gift doubled" — the live state of a sponsor's matching promise. */
+function matchBanner(m, c) {
+  const left = Math.max(0, Number(m.remaining));
+  const pctUsed = Math.min(100, (Number(m.used) / Number(m.cap)) * 100);
+  return el('div', { className: 'cmp-match' + (left <= 0 ? ' is-done' : '') },
+    el('p', { className: 'cmp-match-h' }, el('span', { textContent: '×2' }),
+      document.createTextNode(left > 0 ? 'Tabaruc kasta waa la labanlaabayaa' : 'Isku-dhigga waa la dhammaystiray')),
+    el('p', { className: 'cmp-match-t' },
+      el('b', { textContent: m.sponsor }),
+      document.createTextNode(left > 0
+        ? ` ayaa ballan qaaday inuu labanlaabo tabarucyada ilaa ${money(m.cap, m.currency)}. ${money(left, m.currency)} ayaa hadhay${m.ends_on ? ` · ilaa ${soDate(m.ends_on)}` : ''}.`
+        : ` wuxuu labanlaabay ${money(m.cap, m.currency)}. Mahadsanid!`)),
+    el('div', { className: 'cmp-match-bar' }, el('i', { style: `width:${Math.max(2, pctUsed)}%` })));
+}
+
+function render(c, gifts, spends, funds, pay, updates, org, match) {
   const raised = Number(c.total_raised || 0);
   const goal = Number(c.goal_amount || 0);
   const spent = Number(c.total_spent || 0);
@@ -85,7 +100,10 @@ function render(c, gifts, spends, funds, pay, updates, org) {
       goal
         ? [document.createTextNode('laga ururiyay yoolka '), el('b', { textContent: money(goal, c.currency) })]
         : [document.createTextNode('la ururiyay')]),
-    goal ? el('div', { className: 'cmp-bar' }, el('i', { style: `width:${Math.max(1.5, pct)}%` })) : null,
+    goal ? el('div', { className: 'cmp-bar' }, el('i', { style: `width:${Math.max(1.5, pct)}%` }),
+      [25, 50, 75].map((m) => el('b', { className: 'cmp-tick' + (pct >= m ? ' is-hit' : ''), style: `left:${m}%`, title: `${m}%` }))) : null,
+    goal && pct >= 25 && !closed ? el('p', { className: 'cmp-mile', textContent: pct >= 100 ? '🎉 Yoolka waa la gaaray — mahadsanid!' : pct >= 75 ? 'Saddex-meelood laba ka badan ayaa la gaaray — wax yar ayaa hadhay' : pct >= 50 ? 'Kala badh ayaa la gaaray' : 'Rubuc ayaa la gaaray — bilow wanaagsan' }) : null,
+    match ? matchBanner(match, c) : null,
     goal ? el('div', { style: 'display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted);margin-top:9px' },
       el('span', { textContent: `${Math.round(pct)}% la gaaray` }),
       el('span', { textContent: `${money(Math.max(0, goal - raised), c.currency)} ka maqan` })) : null,
@@ -97,6 +115,13 @@ function render(c, gifts, spends, funds, pay, updates, org) {
         el('b', { textContent: c.days_left != null ? String(c.days_left) : (closed ? '0' : '∞') }),
         el('span', { textContent: c.days_left != null ? 'Maalmo hadhay' : (closed ? 'La xiray' : 'Muddo furan') }))),
 
+    gifts.length ? el('div', { className: 'cmp-recent' },
+      el('p', { className: 'cmp-recent-h', textContent: 'Ugu dambeeyay' }),
+      gifts.slice(0, 3).map((g) => el('div', { className: 'cmp-recent-row' },
+        el('span', { className: 'feed-av' + (g.is_anonymous ? ' feed-av-anon' : ''), textContent: g.is_anonymous ? '?' : initials(g.display_name) }),
+        el('span', {}, el('b', { textContent: g.display_name }), el('small', { textContent: ago(g.created_at) })),
+        el('b', { className: 'cmp-recent-amt', textContent: money(g.amount, g.currency) })))) : null,
+
     closed
       ? el('div', { className: 'cmp-closed' },
           el('b', { textContent: 'Ololahan waa la xiray. ' }),
@@ -105,7 +130,7 @@ function render(c, gifts, spends, funds, pay, updates, org) {
           pay.enabled
             ? el('button', {
                 className: 'cmp-btn cmp-give', type: 'button',
-                onclick: () => openGive(c, { note: pay.note, onPaid: () => { pay.dirty = true; } }),
+                onclick: () => openGive({ ...c, zakat_eligible: pay.zakat }, { note: pay.note, onPaid: () => { pay.dirty = true; } }),
               }, document.createTextNode('Bixi hadda'),
               el('small', { className: 'cmp-give-sub', textContent: 'EVC Plus · Zaad · Sahal' }))
             : el('a', { className: 'cmp-btn cmp-give', href: 'taageer.html' },
@@ -262,7 +287,7 @@ async function load(quiet) {
     if (error) throw error;
     if (!c) { fail('Waxaa laga yaabaa in aan weli la daabicin ama la tirtiray.'); return; }
 
-    const [gifts, spends, funds, settings, updates] = await Promise.all([
+    const [gifts, spends, funds, settings, updates, extra, matchRow] = await Promise.all([
       supabase.from('contributions_public').select('*')
         .eq('campaign_id', c.campaign_id).order('created_at', { ascending: false }).limit(300),
       supabase.from('expenses_public').select('*')
@@ -271,16 +296,27 @@ async function load(quiet) {
       supabase.from('org_settings').select('org_name, phone, evc_number, zaad_number, sahal_number, edahab_number, online_payments_enabled, online_payment_note').eq('id', 1).maybeSingle(),
       supabase.from('campaign_updates_public').select('*').eq('campaign_id', c.campaign_id)
         .order('happened_on', { ascending: false }).order('created_at', { ascending: false }).limit(100),
+      supabase.from('campaigns').select('zakat_eligible').eq('id', c.campaign_id).maybeSingle(),
+      supabase.from('campaign_matches_public').select('*').eq('campaign_id', c.campaign_id).maybeSingle(),
     ]);
 
     const pay = {
       enabled: Boolean(settings.data?.online_payments_enabled),
       note: settings.data?.online_payment_note || '',
       dirty: false,
+      zakat: Boolean(extra.data?.zakat_eligible),
     };
     current = pay;
 
-    render(c, gifts.data || [], spends.data || [], funds.data || [], pay, updates.data || [], settings.data || {});
+    render(c, gifts.data || [], spends.data || [], funds.data || [], pay, updates.data || [], settings.data || {}, matchRow.data || null);
+
+    // Deep link from the zakat calculator or a shared "give" link:
+    //   olole.html?olole=<slug>&bixi=1&lacag=50&sanduuq=Zakada
+    const q = new URLSearchParams(location.search);
+    if (!quiet && q.get('bixi') === '1' && pay.enabled && c.status === 'furan') {
+      const fund = ['Guud', 'Sadaqo', 'Zakada'].includes(q.get('sanduuq')) ? q.get('sanduuq') : undefined;
+      openGive({ ...c, zakat_eligible: pay.zakat }, { note: pay.note, amount: Number(q.get('lacag')) || undefined, fund, onPaid: () => { pay.dirty = true; } });
+    }
   } catch (error) {
     console.error('[fiqi] campaign load failed:', error);
     if (!quiet) fail('Xogta lama soo dejin karin hadda. Fadlan cusboonaysii boggan.');

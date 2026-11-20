@@ -60,6 +60,9 @@ even against someone calling the API directly with a valid session.
   - The database sets the author and the confirmer from the session; the form cannot choose them.
   - Editing a confirmed proof clears the confirmation and takes it off the public site until it is confirmed again.
 - **Pledges** (`ballanqaad`) may carry a `due_on` date. Overdue pledges rise to the top of Sugaya.
+- **Member dues** are contributions tagged with `member_id` and `period` (the first day of the month paid for). A unique index stops the same month being counted as paid twice.
+- **Matching gifts:** one live `campaign_matches` row per campaign. `match_used()` counts received gifts in the match window, in the campaign currency, excluding the sponsor's own fulfilment (`contributions.match_id`). The public sees only `campaign_matches_public` (sponsor name hidden if anonymous, cap, used, remaining).
+- **Zakat:** only campaigns with `zakat_eligible` offer the Zakada fund online, and `waafi-bixi` refuses zakat for any other campaign.
 
 ## 3. How data reaches the public pages
 
@@ -73,9 +76,9 @@ read the tables and still expose only what they select.
 | `index.html` (home) | `campaign_totals`, `expenses_public`, `wells` (approved) | Live totals, recent approved spending, well count | Anything unpublished |
 | `xisaabtanka.html` | `campaign_updates_public` (proofs), `contributions_public`, `expenses_public` | Confirmed proofs of completed work with both names; a month-by-month statement of money in, money out and the balance, per fund, with CSV | Drafts, unconfirmed proofs, pledges, pending expenses |
 | `ololeyaasha.html` | `campaign_totals`, `fund_totals`, approved `expenses` | Every published campaign and its fund split | Draft campaigns, pending or rejected expenses |
-| `olole.html?olole=…` | `campaign_totals`, `contributions_public`, `expenses_public`, `fund_totals`, `campaign_updates_public`, `org_settings` | Raised vs goal, donor names (or "Qof qarsoodi ah"), amounts, approved expenses with the **approver's name**, a "Wararka" timeline of updates, and a printable A4 poster with a QR code | Donor phone numbers, payment references, notes, beneficiaries |
+| `olole.html?olole=…` | `campaign_totals`, `contributions_public`, `expenses_public`, `fund_totals`, `campaign_updates_public`, `campaign_matches_public`, `org_settings` | Raised vs goal, donor names (or "Qof qarsoodi ah"), amounts, approved expenses with the **approver's name**, a "Wararka" timeline of updates, a live "every gift doubled" matching banner, 25/50/75% milestones, the three latest supporters, and a printable A4 poster with a QR code | Donor phone numbers, payment references, notes, beneficiaries |
 | `rasiid.html?r=…` | `receipt(token)` RPC | One receipt, found only by its unguessable token | Anonymous donor's name, all but the last 4 characters of the reference |
-| `taageer.html`, footer | `org_settings` | Payment numbers the admin entered | — |
+| `taageer.html`, footer | `org_settings`, published zakat-eligible `campaigns` | Payment numbers the admin entered; a zakat calculator (nisab from Dejinta, or the visitor's gold price) linking to zakat-eligible campaigns with the amount prefilled | Nothing typed into the calculator leaves the browser |
 
 `contributions_public` includes a gift only when **both** are true:
 
@@ -129,6 +132,7 @@ and RLS decides. Errors come back in Somali through `dbMessage`.
 | Kharashyada | Expenses: record → submit → approve or reject; receipt photo | staff |
 | Sanduuqyada | Balance per fund, Zakat categories | staff |
 | Lacag-bixin online | Every WaafiPay attempt; "Hubi" asks WaafiPay; stale ones flagged | staff |
+| Xubnaha | Member register, monthly dues, 6-month paid/late grid, arrears, WhatsApp reminders, multi-month payments | staff (a member sees "Xubinnimadayda") |
 | Bixiyayaasha, Ka faa'iidaystayaal | Donor relationships, beneficiary register (private) | staff |
 | Diiwaanka Ceelasha, Fariimaha | Well submissions, contact messages | staff |
 | Warbixino, Dhaqdhaqaaqa | Per-campaign report, month-by-month statement (the same figures as the public page), CSV; the audit log | staff |

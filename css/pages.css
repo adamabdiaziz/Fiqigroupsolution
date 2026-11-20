@@ -294,3 +294,67 @@
   .xs-kpis > div { padding: 14px 18px; grid-template-columns: 1fr auto; align-items: baseline; }
   .xs-kpis b { font-size: 20px; }
 }
+
+/* ------------------------------------------- get-involved band (taageer) */
+.cta .cta-grid { text-align: start; }
+.cta .cta-actions { justify-content: flex-start; }
+a.way { text-decoration: none; color: inherit; }
+a.way:focus-visible { outline: 2px solid #e8c987; outline-offset: 2px; }
+
+/* ------------------------------------------------------ campaigns empty */
+.ol-empty { max-width: 640px; margin: 20px auto 0; padding: 36px 32px; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); }
+.ol-empty h3 { font-size: 22px; margin: 0 0 10px; }
+.ol-empty p { color: var(--ink-2); line-height: 1.65; margin: 0 auto; max-width: 52ch; }
+.ol-empty ul { list-style: none; padding: 0; margin: 20px auto 0; display: grid; gap: 8px; max-width: 360px; text-align: start; }
+.ol-empty li { display: flex; gap: 10px; align-items: center; font-size: 14.5px; color: var(--ink-2); }
+.ol-empty li::before { content: "✓"; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--mint-soft); color: var(--mint-700); font-size: 12px; font-weight: 700; flex: none; }
+.ol-empty-acts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
+
+/* ------------------------------------------------------ zakat calculator */
+.zk { margin-top: 34px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.zk-form { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 26px; display: grid; gap: 18px; }
+.zk-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 18px; }
+.zk-f { display: grid; gap: 6px; align-content: start; }
+.zk-l { font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+.zk-in { display: flex; align-items: center; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--surface); overflow: hidden; }
+.zk-in:focus-within { outline: 2px solid var(--mint-400); outline-offset: 1px; }
+.zk-in i { font-style: normal; padding: 0 0 0 12px; color: var(--muted); font-weight: 600; }
+.zk-in input { flex: 1; min-width: 0; height: 46px; border: 0; outline: none; padding: 0 12px 0 6px; font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; background: transparent; }
+.zk-f small { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.zk-minus .zk-in { background: #fbf6f4; }
+.zk-extra { display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 16px; }
+.zk-nisab { margin: 0; font-size: 14px; color: var(--ink-2); }
+.zk-check { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+.zk-check input { width: 18px; height: 18px; accent-color: var(--mint); }
+
+.zk-out { position: sticky; top: 96px; background: var(--grad-deep); color: rgba(255,255,255,.85); border-radius: var(--r-xl); padding: 26px; display: grid; gap: 10px; }
+.zk-out dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; margin: 0; font-size: 14px; }
+.zk-out dt { color: rgba(255,255,255,.65); }
+.zk-out dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; color: #fff; }
+.zk-due-l { margin: 10px 0 0; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #e8c987; font-weight: 700; }
+.zk-due { font-family: Spectral, Georgia, serif; font-size: clamp(36px, 5vw, 48px); line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
+.zk-note { margin: 0; font-size: 14px; line-height: 1.55; color: rgba(255,255,255,.78); }
+.zk-give { display: grid; gap: 8px; margin-top: 6px; }
+.zk-give:empty { display: none; }
+.zk-give-h { margin: 6px 0 0; font-weight: 600; color: #fff; font-size: 14px; }
+.zk-camp { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-md); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: #fff; text-decoration: none; transition: background .16s ease; }
+.zk-camp:hover { background: rgba(255,255,255,.14); }
+.zk-camp span { display: grid; gap: 2px; min-width: 0; }
+.zk-camp b { font-size: 14.5px; }
+.zk-camp small { font-size: 12.5px; color: rgba(255,255,255,.65); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zk-camp em { font-style: normal; font-weight: 700; color: #e8c987; white-space: nowrap; font-size: 14px; }
+.zk-btn { display: inline-flex; justify-content: center; padding: 11px 18px; border-radius: 999px; font-weight: 600; font-size: 14px; text-decoration: none; }
+.zk-btn-sec { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.25); }
+.zk-fine { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: rgba(255,255,255,.55); }
+
+@media (max-width: 900px) {
+  .zk { grid-template-columns: 1fr; }
+  .zk-out { position: static; }
+}
+@media (max-width: 560px) {
+  .zk-fields { grid-template-columns: 1fr; }
+  .zk-form, .zk-out { padding: 20px 18px; }
+}
+@media (min-width: 561px) {
+  .zk-l { min-height: 2.9em; display: flex; align-items: flex-end; }   /* inputs line up across a row */
+}

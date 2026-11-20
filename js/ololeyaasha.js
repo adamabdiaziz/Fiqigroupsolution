@@ -166,7 +166,18 @@ async function showDetail(c) {
       el('div', { className: cls }, el('div', { className: 'k', textContent: k }), el('div', { className: 'v', textContent: v }))));
 
     if (!campaigns.length) {
-      $('state').textContent = 'Weli olole la daabacay ma jiro.';
+      // An honest empty state that still tells a first visitor what this page will be.
+      $('state').className = 'ol-empty';
+      $('state').replaceChildren(
+        el('h3', { textContent: 'Ololaha ugu horreeya ayaa diyaar loo yahay' }),
+        el('p', { textContent: 'Marka ololaha ugu horreeya la daabaco, halkan waxaad ka arki doontaa: inta la ururiyay, cid kasta oo wax bixisay (ama qarsoodi), kharash kasta oo la ansixiyay iyo magaca cidda ansixisay — wax soo gelin la’aan.' }),
+        el('ul', {},
+          el('li', { textContent: 'Tabaruc kasta wuxuu helaa rasiid lambar leh' }),
+          el('li', { textContent: 'Kharash kasta waxaa ansixiya xubin labaad' }),
+          el('li', { textContent: 'Zakadu waa sanduuq gooni ah' })),
+        el('div', { className: 'ol-empty-acts' },
+          el('a', { className: 'sh-btn sh-cta', href: 'xisaabtanka.html', textContent: 'Sida aan u xisaabtanno' }),
+          el('a', { className: 'sh-btn sh-ghost', href: 'taageer.html#xisaabi-zakada', textContent: 'Xisaabi zakadaada' })));
       return;
     }
     $('state').hidden = true;

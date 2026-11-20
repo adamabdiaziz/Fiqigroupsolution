@@ -444,3 +444,35 @@
   .pst { box-shadow: none; max-width: none; width: 210mm; height: 297mm; aspect-ratio: auto; padding: 18mm 16mm 12mm; }
   .pst-grid { grid-template-columns: 1fr 62mm; }
 }
+
+/* ------------------------------------------------ engagement: money card */
+.cmp-bar { position: relative; }
+.cmp-tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(255,255,255,.75); }
+.cmp-tick:not(.is-hit) { background: rgba(47,90,75,.18); }
+.cmp-mile { margin: 10px 0 0; font-size: 13.5px; font-weight: 600; color: var(--mint-700); }
+
+.cmp-match {
+  margin-top: 16px; padding: 14px 16px; border-radius: var(--r-md);
+  background: var(--gold-soft); border: 1px solid #ecd9ac;
+}
+.cmp-match.is-done { background: var(--mint-tint); border-color: var(--mint-200); }
+.cmp-match-h { margin: 0; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14.5px; color: #6b4a0c; }
+.cmp-match.is-done .cmp-match-h { color: var(--mint-700); }
+.cmp-match-h span {
+  display: inline-grid; place-items: center; min-width: 30px; height: 24px; padding: 0 6px; border-radius: 7px;
+  background: var(--gold); color: #fff; font-size: 13px; font-weight: 800;
+}
+.cmp-match.is-done .cmp-match-h span { background: var(--mint); }
+.cmp-match-t { margin: 6px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
+.cmp-match-bar { margin-top: 10px; height: 6px; border-radius: 999px; background: rgba(194,144,47,.18); overflow: hidden; }
+.cmp-match-bar i { display: block; height: 100%; background: var(--gold); border-radius: 999px; }
+.cmp-match.is-done .cmp-match-bar i { background: var(--mint); }
+
+.cmp-recent { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 10px; }
+.cmp-recent-h { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.cmp-recent-row { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; }
+.cmp-recent-row .feed-av { width: 34px; height: 34px; font-size: 12.5px; }
+.cmp-recent-row span:nth-child(2) { display: grid; min-width: 0; }
+.cmp-recent-row b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmp-recent-row small { font-size: 12px; color: var(--muted); }
+.cmp-recent-amt { font-variant-numeric: tabular-nums; }

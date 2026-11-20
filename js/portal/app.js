@@ -11,12 +11,14 @@ import * as M from './views-money.js';
 import * as O from './views-ops.js';
 import * as W from './views-online.js';
 import { proofsToConfirm } from './views-updates.js';
+import * as X from './views-members.js';
 
 /* ------------------------------------------------------------- the map */
 
 const NAV = [
   { items: [
     { id: 'guudmar', label: 'Guudmar', icon: 'home', view: M.overview },
+    { id: 'xubinnimo', label: 'Xubinnimadayda', icon: 'user', view: X.members, show: () => !can.staff() && store.members.length > 0 },
     { id: 'sugaya', label: 'Sugaya', icon: 'inbox', view: O.inbox, show: can.staff, badge: () => pendingExpenses().length + newMessages().length + pendingWells().length + (['maamule', 'guddi'].includes(me.profile?.role) ? proofsToConfirm().length : 0) },
   ] },
   { label: 'Lacagta', items: [
@@ -27,6 +29,7 @@ const NAV = [
     { id: 'online', label: 'Lacag-bixin online', icon: 'phone', view: W.payments, show: can.staff, badge: () => W.stalePayments().length },
   ] },
   { label: 'Dadka', show: can.staff, items: [
+    { id: 'xubnaha', label: 'Xubnaha', icon: 'people', view: X.members, show: can.staff, badge: () => store.members.filter((m) => m.is_active && X.standing(m).late.length).length },
     { id: 'bixiyayaasha', label: 'Bixiyayaasha', icon: 'people', view: O.donors, show: can.staff },
     { id: 'ka-faaiidaystayaal', label: 'Ka faa’iidaystayaal', icon: 'user', view: O.beneficiaries, show: can.staff },
   ] },

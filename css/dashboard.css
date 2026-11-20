@@ -603,3 +603,19 @@ kbd {
 .upd-by { font-size: 12.5px; color: var(--app-mute); margin: 2px 0 0; }
 .upd-acts { display: flex; gap: 6px; flex-wrap: wrap; }
 .upd-acts:empty { display: none; }
+
+/* ------------------------------------------------------- dues month grid */
+.dgrid { display: inline-grid; grid-auto-flow: column; gap: 4px; }
+.dgrid-lg { display: grid; grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+.dg { display: grid; justify-items: center; gap: 2px; min-width: 30px; }
+.dg i {
+  width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+  font-style: normal; font-size: 13px; font-weight: 700;
+}
+.dgrid-lg .dg i { width: 100%; height: 38px; font-size: 16px; }
+.dg small { font-size: 10.5px; color: var(--app-mute); line-height: 1; }
+.dg-ok i   { background: #e6efe9; color: #24503f; }
+.dg-late i { background: #f8ebe9; color: #8f2f22; }
+.dg-now i  { background: #fff; color: var(--app-mute); border: 1.5px dashed #c9d3cd; }
+.dg-na i   { background: transparent; border: 1px solid #eceee9; }
+.match-panel .panel-h h2 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

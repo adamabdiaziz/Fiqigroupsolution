@@ -103,10 +103,13 @@ Deno.serve(async (req) => {
     const campaignId = String(body.campaign_id || '');
     if (!/^[0-9a-f-]{36}$/i.test(campaignId)) return reply({ error: 'Olole aan la aqoon.' }, 400, origin);
     const { data: camp } = await admin.from('campaigns')
-      .select('id, title, status, is_published, ends_on').eq('id', campaignId).maybeSingle();
+      .select('id, title, status, is_published, ends_on, zakat_eligible').eq('id', campaignId).maybeSingle();
     if (!camp || !camp.is_published) return reply({ error: 'Ololahan lama helin.' }, 404, origin);
     if (camp.status !== 'furan' || (camp.ends_on && camp.ends_on < eatDate())) {
       return reply({ error: 'Ololahan waa xiran yahay; tabaruc cusub ma qaato.' }, 409, origin);
+    }
+    if (fund === 'Zakada' && !camp.zakat_eligible) {
+      return reply({ error: 'Ololahan zakada ma qaato. Dooro Guud ama Sadaqo.' }, 400, origin);
     }
 
     // ---- rate limits -------------------------------------------------

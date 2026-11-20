@@ -1,0 +1,145 @@
+# How the portal works, and how its data reaches the public pages
+
+Fiqi Xirsi is a static site (HTML, CSS, ES modules, no build step) on GitHub
+Pages, backed by one Supabase project (`bqcvittywmifvpbhztnw`). There is no
+application server of our own. Every rule that matters, such as who may approve
+or what the public may see, is enforced **inside Postgres**. The browser is
+treated as untrusted.
+
+```
+ ┌───────────────── browser ─────────────────┐        ┌──────────── Supabase ────────────┐
+ │                                           │        │                                  │
+ │  Public pages (anon key)                  │──read──▶  public VIEWS (column-filtered)  │
+ │  index · ololeyaasha · olole · rasiid     │        │  campaign_totals                 │
+ │                                           │        │  contributions_public            │
+ │  "Bixi hadda" dialog  ───────────────────────────────▶ Edge Fn  waafi-bixi ──▶ WaafiPay
+ │                                           │        │        │ (service role)    │      │
+ │  Portal  maamulka.html (signed in)        │──RLS──▶  TABLES  ◀─────────────────┘      │
+ │  role: maamule · xisaabiye · guddi · xubin│        │  campaigns, contributions,       │
+ │                                           │        │  expenses, beneficiaries, …      │
+ └───────────────────────────────────────────┘        │  triggers: audit, funds, guards  │
+                                                      │                                  │
+                         WaafiPay ── signed webhook ──▶ Edge Fn  waafi-webhook           │
+                                                      └──────────────────────────────────┘
+```
+
+## 1. Who can do what
+
+Every signed-in person has one row in `profiles` with a `role`. The database
+functions `my_role()` and `has_role(...)` read it, and every RLS policy uses them.
+
+| Role | Label | Can |
+|---|---|---|
+| `maamule` | Maamule | Everything, including users, settings, deleting and switching online payments on or off |
+| `xisaabiye` | Xisaabiye | Record contributions and expenses, submit expenses for approval, reconcile online payments |
+| `guddi` | Guddi | Approve or reject expenses (never their own), and read everything staff can |
+| `xubin` | Xubin | See their own giving history only |
+
+Accounts are invite-only. The `maamul-isticmaale` Edge Function creates the
+account and returns a one-time link that the admin sends by WhatsApp (the
+project has no SMTP). New accounts always start as `xubin`, and only an admin
+changes a role, through the server.
+
+## 2. Rules the database enforces
+
+These are not hidden buttons. They are triggers and constraints, so they hold
+even against someone calling the API directly with a valid session.
+
+- **Separation of duties:** an expense's approver must differ from the person who recorded it.
+- **Funds:** each gift and expense belongs to a fund (`Guud`, `Zakada`, `Sadaqo`, `Gaar`).
+  - An approved expense cannot overdraw its fund.
+  - A Zakat expense must name one of the eight Qur'anic categories (9:60).
+- **Audit log:** every insert, update and delete on money, campaigns, beneficiaries, wells and roles writes a line to `audit_log`.
+  - Nobody can edit or delete that log.
+  - Gateway payments are attributed to "WaafiPay", not to a person.
+- **Gateway payments are fixed:** a contribution created by WaafiPay (`source = 'waafipay'`) can never have its amount, currency, reference, status or link changed by a signed-in user, and can never be deleted.
+  - Only the webhook can mark it reversed.
+  - A treasurer may still correct its fund or note.
+- **Receipts:** each received contribution gets a sequential receipt number and an unguessable `receipt_token`.
+
+## 3. How data reaches the public pages
+
+The public pages use the **anon key** only. That key cannot read the base tables
+in any useful way. What it can read is a small set of **views** that select
+the safe columns. Postgres views run with their owner's rights, so they can
+read the tables and still expose only what they select.
+
+| Public page | Reads | What is shown | Never shown |
+|---|---|---|---|
+| `index.html` (home) | `campaign_totals`, `expenses_public`, `wells` (approved) | Live totals, recent approved spending, well count | Anything unpublished |
+| `ololeyaasha.html` | `campaign_totals`, `fund_totals`, approved `expenses` | Every published campaign and its fund split | Draft campaigns, pending or rejected expenses |
+| `olole.html?olole=…` | `campaign_totals`, `contributions_public`, `expenses_public`, `fund_totals`, `org_settings` | Raised vs goal, donor names (or "Qof qarsoodi ah"), amounts, approved expenses with the **approver's name** | Donor phone numbers, payment references, notes, beneficiaries |
+| `rasiid.html?r=…` | `receipt(token)` RPC | One receipt, found only by its unguessable token | Anonymous donor's name, all but the last 4 characters of the reference |
+| `taageer.html`, footer | `org_settings` | Payment numbers the admin entered | — |
+
+`contributions_public` includes a gift only when **both** are true:
+
+- its campaign is published (`is_published`);
+- the gift's status is `la helay` (received).
+
+So, step by step:
+
+1. **A pledge is not public.** A contribution saved as `ballanqaad` (pledge) stays out of every total until it is marked received.
+2. **A reversal leaves the totals at once.** When WaafiPay reverses a payment, the webhook sets it to `la joojiyay`, and it drops out of every public total.
+3. **Expenses show only after approval.** The public sees an expense only once a committee member other than the recorder has approved it, and the approver's name is shown with it. That is the accountability promise.
+4. **Beneficiaries never appear.** No public view or page shows them. The portal's audit line for a beneficiary carries only the village and household size, never a name.
+
+### The path of one gift
+
+**Recorded by hand** (cash, hawala, or a mobile-money SMS):
+
+1. The treasurer opens Tabaruca → "Diiwaan geli tabaruc", or pastes the SMS; the portal parses the amount and reference.
+2. The row is inserted into `contributions` (RLS allows `maamule` and `xisaabiye`).
+3. Triggers assign the receipt number and write the audit line.
+4. The next time anyone opens the campaign page, `campaign_totals` and `contributions_public` already include it. There is no cache or publish step.
+
+**Paid online** (WaafiPay, once switched on):
+
+1. The donor taps "Bixi hadda" and enters an amount, fund, name (or anonymous) and phone.
+2. `waafi-bixi` checks that the campaign is open and published, that online payments are switched on, and the rate limits.
+3. It writes a `payment_intents` row **first**, then returns a reference to the page.
+4. In the background, the function calls WaafiPay `API_PURCHASE`, and WaafiPay pushes a PIN prompt to the donor's phone.
+5. On approval, the function inserts the contribution (`source = 'waafipay'`, `method` = the wallet, `reference` = WaafiPay's transaction id, linked to the intent).
+6. `contributions.payment_intent_id` is UNIQUE, so the same payment can never be credited twice.
+7. The page polls `status`, gets the receipt token, and shows "Mahadsanid" with a link to the receipt.
+8. WaafiPay's signed webhook later confirms the payment, or reverses it. Webhook events are de-duplicated by event id.
+
+## 4. The portal
+
+`maamulka.html` loads `js/portal/app.js`, which:
+
+1. checks the session and the role (`requireAuth`);
+2. loads everything that role may read through RLS (`data.js → loadAll`);
+3. renders views from `views-money.js`, `views-ops.js` and `views-online.js`.
+
+Each view returns `{ title, sub, actions, body }`. Saves go straight to Supabase,
+and RLS decides. Errors come back in Somali through `dbMessage`.
+
+| Sidebar | View | Who |
+|---|---|---|
+| Guudmar | Overview, charts, what needs attention | all |
+| Sugaya | Expenses waiting for approval, new messages, wells to review | staff |
+| Ololeyaasha | Create, publish, close or extend campaigns; cover photo | staff |
+| Tabaruca | Gifts: record, paste an SMS, receipt, CSV | all (members see their own) |
+| Kharashyada | Expenses: record → submit → approve or reject; receipt photo | staff |
+| Sanduuqyada | Balance per fund, Zakat categories | staff |
+| Lacag-bixin online | Every WaafiPay attempt; "Hubi" asks WaafiPay; stale ones flagged | staff |
+| Bixiyayaasha, Ka faa'iidaystayaal | Donor relationships, beneficiary register (private) | staff |
+| Diiwaanka Ceelasha, Fariimaha | Well submissions, contact messages | staff |
+| Warbixino, Dhaqdhaqaaqa | Reports and the audit log | staff |
+| Isticmaalayaasha | Invite, change role, deactivate, reset link | maamule |
+| Dejinta | Organisation, payment numbers, Online (WaafiPay), account, 2FA | all; editing is admin only |
+
+## 5. Files
+
+| Path | Role |
+|---|---|
+| `supabase/migrations/` | The whole schema, in order. Apply with `supabase db push`. |
+| `supabase/functions/maamul-isticmaale/` | Invites and password-reset links (admin only) |
+| `supabase/functions/waafi-bixi/` | Online payments: start, status, config, webhook registration, check |
+| `supabase/functions/waafi-webhook/` | WaafiPay's signed notifications |
+| `supabase/functions/_shared/` | WaafiPay helpers (`waafi.ts`, unit-tested), crediting, CORS |
+| `js/portal/` | The portal |
+| `js/bixi.js` | The public "Bixi hadda" dialog |
+| `docs/SECURITY.md` | Threat model and controls |
+| `docs/WAAFIPAY.md` | Step-by-step setup for online payments |

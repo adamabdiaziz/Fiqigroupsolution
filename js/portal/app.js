@@ -9,6 +9,7 @@ import { h, icon, closeDrawer, toast, initials } from './ui.js';
 import { supabase, me, can, loadAll, store, ROLE, pendingExpenses, newMessages, pendingWells } from './data.js';
 import * as M from './views-money.js';
 import * as O from './views-ops.js';
+import * as W from './views-online.js';
 
 /* ------------------------------------------------------------- the map */
 
@@ -22,6 +23,7 @@ const NAV = [
     { id: 'tabaruca', label: 'Tabaruca', icon: 'heart', view: M.contributions },
     { id: 'kharashyada', label: 'Kharashyada', icon: 'receipt', view: M.expenses, show: can.staff, badge: () => pendingExpenses().length },
     { id: 'sanduuqyada', label: 'Sanduuqyada', icon: 'wallet', view: M.funds, show: can.staff },
+    { id: 'online', label: 'Lacag-bixin online', icon: 'phone', view: W.payments, show: can.staff, badge: () => W.stalePayments().length },
   ] },
   { label: 'Dadka', show: can.staff, items: [
     { id: 'bixiyayaasha', label: 'Bixiyayaasha', icon: 'people', view: O.donors, show: can.staff },

@@ -26,3 +26,16 @@ additional_redirect_urls = ["http://localhost:5173"]
 # The public site writes with the anon key only; sign-in is not used yet.
 [auth.email]
 enable_signup = false
+
+# Account administration: the caller's own session JWT is checked inside.
+[functions.maamul-isticmaale]
+verify_jwt = true
+
+# Public donations: called with the anon key; staff actions check the session inside.
+[functions.waafi-bixi]
+verify_jwt = true
+
+# WaafiPay has no Supabase key. Every event is authenticated by its
+# HMAC-SHA256 signature instead (see the function).
+[functions.waafi-webhook]
+verify_jwt = false

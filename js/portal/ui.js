@@ -64,6 +64,7 @@ const PATHS = {
   send: '<path d="M17 3 3 9l6 2 2 6 6-14Z"/>',
   lock: '<rect x="4" y="9" width="12" height="8" rx="1.8"/><path d="M6.8 9V6.5a3.2 3.2 0 0 1 6.4 0V9"/>',
   clock: '<circle cx="10" cy="10" r="7.3"/><path d="M10 6v4.3l2.8 1.7"/>',
+  phone: '<rect x="5.5" y="2.5" width="9" height="15" rx="2"/><path d="M9 15h2"/>',
   mail: '<rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="m3.5 6 6.5 5 6.5-5"/>',
 };
 

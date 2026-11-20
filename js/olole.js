@@ -8,6 +8,7 @@
  */
 import { supabase } from './supabase-client.js';
 import { money, soDate } from './auth.js';
+import { openGive } from './bixi.js';
 
 const $ = (id) => document.getElementById(id);
 const view = $('view');
@@ -57,7 +58,7 @@ const initials = (name) =>
 
 /* ------------------------------------------------------------------ render */
 
-function render(c, gifts, spends, funds) {
+function render(c, gifts, spends, funds, pay) {
   const raised = Number(c.total_raised || 0);
   const goal = Number(c.goal_amount || 0);
   const spent = Number(c.total_spent || 0);
@@ -99,8 +100,17 @@ function render(c, gifts, spends, funds) {
           el('b', { textContent: 'Ololahan waa la xiray. ' }),
           document.createTextNode(c.closed_note || 'Mahadsanid cid kasta oo ka qayb qaadatay.'))
       : el('div', { className: 'cmp-actions' },
-          el('a', { className: 'cmp-btn cmp-give', href: 'taageer.html' },
-            document.createTextNode('Deeq bixi')),
+          pay.enabled
+            ? el('button', {
+                className: 'cmp-btn cmp-give', type: 'button',
+                onclick: () => openGive(c, { note: pay.note, onPaid: () => { pay.dirty = true; } }),
+              }, document.createTextNode('Bixi hadda'),
+              el('small', { className: 'cmp-give-sub', textContent: 'EVC Plus · Zaad · Sahal' }))
+            : el('a', { className: 'cmp-btn cmp-give', href: 'taageer.html' },
+                document.createTextNode('Deeq bixi')),
+          pay.enabled
+            ? el('a', { className: 'cmp-alt', href: 'taageer.html', textContent: 'Habab kale: xawaalad, bangi, gacan ku siin' })
+            : null,
           el('a', {
             className: 'cmp-btn cmp-share',
             href: `https://wa.me/?text=${encodeURIComponent(`${c.title} — ${money(raised, c.currency)} ayaa la ururiyay. Ka qayb qaado: ${shareUrl}`)}`,
@@ -228,7 +238,14 @@ function fail(message) {
       el('a', { className: 'sh-btn sh-cta', href: 'ololeyaasha.html', textContent: 'Eeg dhammaan ololeyaasha' }))));
 }
 
-(async () => {
+// After a successful online gift, refresh the totals once the dialog closes.
+// (dialog "close" does not bubble, hence capture.)
+let current = null;
+document.addEventListener('close', () => {
+  if (current?.dirty) { current.dirty = false; load(true); }
+}, true);
+
+async function load(quiet) {
   const slug = new URLSearchParams(location.search).get('olole');
   if (!slug) { fail('Xiriirku ma sheegin olole.'); return; }
 
@@ -238,17 +255,27 @@ function fail(message) {
     if (error) throw error;
     if (!c) { fail('Waxaa laga yaabaa in aan weli la daabicin ama la tirtiray.'); return; }
 
-    const [gifts, spends, funds] = await Promise.all([
+    const [gifts, spends, funds, settings] = await Promise.all([
       supabase.from('contributions_public').select('*')
         .eq('campaign_id', c.campaign_id).order('created_at', { ascending: false }).limit(300),
       supabase.from('expenses_public').select('*')
         .eq('campaign_id', c.campaign_id).order('spent_on', { ascending: false }).limit(300),
       supabase.from('fund_totals').select('*').eq('campaign_id', c.campaign_id),
+      supabase.from('org_settings').select('online_payments_enabled, online_payment_note').eq('id', 1).maybeSingle(),
     ]);
 
-    render(c, gifts.data || [], spends.data || [], funds.data || []);
+    const pay = {
+      enabled: Boolean(settings.data?.online_payments_enabled),
+      note: settings.data?.online_payment_note || '',
+      dirty: false,
+    };
+    current = pay;
+
+    render(c, gifts.data || [], spends.data || [], funds.data || [], pay);
   } catch (error) {
     console.error('[fiqi] campaign load failed:', error);
-    fail('Xogta lama soo dejin karin hadda. Fadlan cusboonaysii boggan.');
+    if (!quiet) fail('Xogta lama soo dejin karin hadda. Fadlan cusboonaysii boggan.');
   }
-})();
+}
+
+load();

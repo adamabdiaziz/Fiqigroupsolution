@@ -12,6 +12,7 @@ import {
   fundMoney, downloadCsv,
 } from './data.js';
 import { decide, activityRow } from './views-money.js';
+import { onlineSettings } from './views-online.js';
 
 const F = {
   donors: { q: '', sort: 'total' },
@@ -563,7 +564,7 @@ export function settings(ctx) {
   const f = F.settings;
   const s = store.settings || {};
   const admin = can.admin();
-  const sections = [['urur', 'Ururka'], ['lacag', 'Lacag-bixinta'], ['akoon', 'Akoonkayga'], ['amni', 'Amniga']];
+  const sections = [['urur', 'Ururka'], ['lacag', 'Lacag-bixinta'], ...(admin || can.record() ? [['online', 'Online (WaafiPay)']] : []), ['akoon', 'Akoonkayga'], ['amni', 'Amniga']];
   const nav = h('nav', { class: 'subnav' }, sections.map(([k, l]) =>
     h('button', { type: 'button', 'aria-current': String(f.section === k), on: { click: () => { f.section = k; ctx.rerender(); } } }, l)));
 
@@ -603,6 +604,8 @@ export function settings(ctx) {
           await write(supabase.from('org_settings').update({ ...patch, updated_at: new Date().toISOString(), updated_by: me.profile.id }).eq('id', 1));
           await ctx.refreshQuiet();
         }, { readonly: ro }));
+  } else if (f.section === 'online') {
+    pane = onlineSettings(ctx);
   } else if (f.section === 'akoon') {
     const name = inp({ value: me.profile.full_name, maxlength: 120, autocomplete: 'name' });
     const phone = inp({ type: 'tel', value: me.profile.phone || '', maxlength: 32, autocomplete: 'tel' });

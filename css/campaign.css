@@ -256,3 +256,113 @@
   .feed-row { grid-template-columns: 36px minmax(0,1fr) auto; gap: 11px; }
   .feed-av { width: 36px; height: 36px; font-size: 13px; }
 }
+
+/* ------------------------------------------------------- give online (WaafiPay) */
+
+.cmp-give { flex-direction: column; gap: 2px; }
+.cmp-give-sub { font-size: 12px; font-weight: 500; opacity: .82; letter-spacing: .02em; }
+.cmp-alt { font-size: 13.5px; color: var(--mint); text-align: center; text-underline-offset: 3px; }
+
+.gv {
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0; border: 0; border-radius: var(--r-xl);
+  background: var(--surface); color: var(--ink);
+  box-shadow: var(--sh-lg);
+  overflow: auto;
+}
+.gv::backdrop { background: rgba(20, 43, 35, .55); backdrop-filter: blur(3px); }
+.gv-body { padding: 30px 28px 26px; }
+.gv-x {
+  position: sticky; top: 10px; float: right; margin: 10px 10px 0 0;
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--line-2); background: var(--surface);
+  font-size: 22px; line-height: 1; color: var(--ink-2); cursor: pointer;
+}
+.gv-x:hover { background: var(--surface-3); }
+
+.gv-kick { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--mint-600); margin: 0 0 6px; }
+.gv h2 { font-size: 22px; line-height: 1.25; margin: 0 0 20px; padding-right: 30px; }
+.gv-form { display: grid; gap: 18px; }
+.gv fieldset { border: 0; padding: 0; margin: 0; }
+.gv legend { font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 9px; }
+
+.gv-chips { display: grid; grid-template-columns: repeat(4, 1fr) 1.4fr; gap: 8px; }
+.gv-chip, .gv-custom {
+  height: 48px; border-radius: var(--r-md);
+  border: 1px solid var(--line-2); background: var(--surface);
+  font: inherit; font-size: 16px; font-weight: 600; color: var(--ink);
+}
+.gv-chip { cursor: pointer; }
+.gv-chip[aria-pressed="true"] { background: var(--mint); border-color: var(--mint); color: #fff; }
+.gv-custom { padding: 0 12px; font-weight: 500; min-width: 0; }
+.gv-custom:focus, .gv-chip:focus-visible, .gv-field input:focus, .gv-tel:focus-within {
+  outline: 2px solid var(--mint-400); outline-offset: 1px;
+}
+
+.gv-funds { display: grid; gap: 8px; }
+.gv-fund {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 12px 14px; border: 1px solid var(--line-2); border-radius: var(--r-md); cursor: pointer;
+}
+.gv-fund:has(input:checked) { border-color: var(--mint); background: var(--mint-tint); }
+.gv-fund input { margin-top: 3px; accent-color: var(--mint); }
+.gv-fund span { display: grid; gap: 2px; }
+.gv-fund b { font-size: 14.5px; }
+.gv-fund small { font-size: 12.5px; color: var(--muted); }
+
+.gv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.gv-field { display: grid; gap: 6px; align-content: start; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.gv-field input {
+  height: 46px; padding: 0 12px; border-radius: var(--r-md);
+  border: 1px solid var(--line-2); font: inherit; font-size: 16px; font-weight: 400; color: var(--ink); min-width: 0;
+}
+.gv-tel { display: flex; border: 1px solid var(--line-2); border-radius: var(--r-md); overflow: hidden; }
+.gv-tel i { font-style: normal; display: grid; place-items: center; padding: 0 10px; background: var(--surface-3); color: var(--ink-2); font-weight: 500; font-size: 14px; }
+.gv-tel input { border: 0; border-radius: 0; flex: 1; outline: none; }
+.gv-hint { font-size: 12px; font-weight: 400; color: var(--muted); }
+.gv-check { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+.gv-check input { width: 18px; height: 18px; accent-color: var(--mint); }
+
+.gv-err { margin: 0; min-height: 0; color: var(--clay); font-size: 14px; font-weight: 500; }
+.gv-err:empty { display: none; }
+.gv-pay {
+  display: flex; justify-content: center; align-items: center; width: 100%;
+  height: 54px; border: 0; border-radius: var(--r-md);
+  background: var(--grad-mint); color: #fff; font: inherit; font-size: 16.5px; font-weight: 600;
+  text-decoration: none; cursor: pointer;
+  box-shadow: 0 2px 4px rgba(38,74,62,.28), 0 14px 28px -14px rgba(38,74,62,.8);
+}
+.gv-pay:disabled { opacity: .5; cursor: not-allowed; }
+.gv-fine { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+
+.gv-wait, .gv-done { display: grid; gap: 14px; justify-items: center; text-align: center; padding: 14px 0 6px; }
+.gv-wait h2, .gv-done h2 { margin: 0; padding: 0; }
+.gv-wait p, .gv-done p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); max-width: 38ch; }
+.gv-done .gv-pay { margin-top: 6px; }
+
+.gv-phone {
+  width: 64px; height: 104px; border-radius: 14px; border: 3px solid var(--mint);
+  position: relative; display: grid; place-items: center;
+}
+.gv-phone span {
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 3px solid var(--mint-200); border-top-color: var(--mint);
+  animation: gv-spin 1s linear infinite;
+}
+@keyframes gv-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .gv-phone span { animation-duration: 3s; } }
+
+.gv-tick {
+  width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--mint); color: #fff; font-size: 30px; font-weight: 700;
+}
+.gv-tick-no { background: var(--clay); }
+.gv-tick-wait { background: var(--gold); }
+
+@media (max-width: 520px) {
+  .gv-body { padding: 24px 18px 20px; }
+  .gv-chips { grid-template-columns: repeat(4, 1fr); }
+  .gv-custom { grid-column: 1 / -1; }
+  .gv-grid { grid-template-columns: 1fr; }
+}

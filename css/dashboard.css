@@ -575,3 +575,10 @@ kbd {
 @media (max-width: 1180px) { .kpis-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .detail-head { grid-template-columns: 1fr; } .kpis-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .kpis-5 { grid-template-columns: 1fr; } }
+
+/* ---------------------------------------------- online payments (WaafiPay) */
+.olist { display: grid; gap: 6px; margin: 4px 0 2px; }
+.olist-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; }
+.olist-row .tag { min-width: 26px; text-align: center; }
+.olist-row code { font-size: 12px; color: var(--app-mute); font-family: "IBM Plex Mono", ui-monospace, monospace; }
+.olist-row .b { margin-inline-start: auto; }

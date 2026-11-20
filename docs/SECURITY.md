@@ -1,0 +1,106 @@
+# Security
+
+What this system protects, from whom, and how. Read it before changing a
+migration, an Edge Function or a role.
+
+## What we protect
+
+1. **Donors' money.** No one should be able to fake, inflate, hide or redirect a payment.
+2. **Trust in the public figures.** What the public sees must be what was really received and approved.
+3. **Private people.** Donor phone numbers, payment references and beneficiary records must never become public.
+4. **Accounts.** A stolen password should not be enough to move money.
+
+## Keys and secrets
+
+| Secret | Where it lives | Who can see it |
+|---|---|---|
+| Supabase anon key | `js/config.js` (public by design) | Everyone. It only grants what RLS and the views allow. |
+| Supabase service-role key | Injected by Supabase into Edge Functions | The functions only. **Never** in the repo, the browser or chat. |
+| WaafiPay keys (`WAAFI_*`) | Supabase → Edge Functions → Secrets | The functions only. The portal can see *whether* each one is set, never its value. |
+| WaafiPay webhook signing secret | `integration_secrets` table | Service role only. RLS is on with no policy, and `anon` and `authenticated` have every privilege revoked. |
+| GitHub and Supabase access tokens | Your password manager | You. Never commit them. Never put them in `.git/config`. |
+
+**If a secret leaks:**
+
+- WaafiPay keys: ask WAAFI to rotate them, update the Supabase secrets, then press "Dib u diiwaan geli" in Dejinta → Online.
+- Service-role key: rotate it in Supabase → Settings → API.
+
+## Controls, by threat
+
+**Someone calls the API directly, bypassing the site.**
+The browser enforces nothing that matters:
+
+- Every table has RLS.
+- Every rule (separation of duties, fund balance, Zakat categories, no edits to gateway payments) is a database trigger or constraint.
+- The rules were tested by rolled-back transactions acting as each role: 20/20 RLS, 10/10 funds, 5/5 gateway guards.
+
+**A treasurer inflates or deletes a payment.**
+
+- Manual entries can be corrected, but every change is in the append-only `audit_log`.
+- WaafiPay entries cannot change amount, reference or status at all, and cannot be deleted by any signed-in user, including the admin.
+
+**One person moves money alone.**
+
+- An expense needs a second person (`guddi` or `maamule`) to approve it.
+- The recorder cannot approve their own expense.
+- The approver's name is published with the expense.
+
+**Public pages leak private data.**
+
+- The public reads views that do not contain phone, reference, note or beneficiary columns, so a bug in a page cannot leak them.
+- Anonymous donors appear as "Qof qarsoodi ah".
+- Receipts are reachable only by an unguessable token and mask the reference.
+
+**A stolen password.**
+
+- Passwords must be 12+ characters (NIST-style, no composition rules).
+- TOTP 2FA is available in Dejinta → Amniga, and strongly recommended for `maamule` and `xisaabiye`.
+- An admin can deactivate an account at once.
+
+**Someone abuses "Bixi hadda" to spam PIN prompts at a stranger's phone.**
+`waafi-bixi` limits:
+
+| Limit | Value |
+|---|---|
+| Attempts per phone number | 3 per 10 minutes |
+| Attempts per caller | 10 per 10 minutes |
+| Prompts already waiting per phone | 1 |
+| Attempts across the whole site | 30 per minute |
+| Amount per attempt | $1–$2,000 |
+
+Callers are counted by a salted hash of the IP address; the IP itself is not stored. Online payments work only for open, published campaigns, and only while the admin switch is on.
+
+**Someone fakes a WaafiPay confirmation.**
+
+- The webhook accepts only events signed with HMAC-SHA256 using the secret WaafiPay issued for our URL.
+- The signature is compared in constant time.
+- Events older than five minutes are refused.
+- Event ids are de-duplicated.
+- An "approved" event whose amount or currency differs from what we asked for is **not** credited. It is flagged for a person.
+- The unsigned `webhook.test` ping is answered 200 and changes nothing.
+
+**The same payment is credited twice** (retry, or the webhook arriving after the direct reply).
+`contributions.payment_intent_id` is UNIQUE. A second insert is ignored and the existing row is returned.
+
+**WaafiPay times out and we don't know whether money moved.**
+
+- The attempt stays `pending`. We never guess "failed".
+- The signed webhook settles it, or staff press "Hubi", which looks the payment up by our reference.
+- Attempts pending longer than 15 minutes are flagged in the portal.
+
+**A cross-site page calls our functions with a staff session.**
+The functions allow only our own origins (CORS allowlist). Staff actions re-check the caller's role from `profiles` on the server.
+
+## Known limits
+
+- **Rate limiting is per IP hash.** A determined attacker with many IPs can still reach the per-phone cap (3 prompts per 10 minutes). The admin switch is the emergency stop.
+- **The partial-refund path flags rather than adjusts.** A partial WaafiPay refund marks the attempt for a person; the treasurer records it as an expense with its receipt.
+- **The `HPP_GETTRANINFO` look-up is unconfirmed for API purchases.** WaafiPay documents it for its hosted page. If it does not find API purchases, "Hubi" reports that, and the webhook remains the source of truth.
+- **No email.** There is no SMTP, so invites and resets are links the admin sends personally.
+
+## Checklist before going live with online payments
+
+- [ ] Sandbox keys in Supabase secrets; webhook registered; one sandbox payment approved, one declined, one reversed. Each showed correctly in the portal and on the public page.
+- [ ] Live keys swapped in, webhook registered again, a $1 live payment made and then reversed.
+- [ ] 2FA on for every `maamule` and `xisaabiye`.
+- [ ] At least one `guddi` member appointed, so expenses can be approved by someone other than the recorder.

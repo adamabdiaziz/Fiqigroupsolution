@@ -11,6 +11,14 @@ features that need to store data.
 | **Supabase project** | `bqcvittywmifvpbhztnw` (eu-central-1) |
 | **Local preview** | `npm install && npm run dev` → http://localhost:5173 |
 
+## Documentation
+
+| Doc | Read it for |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the portal works, roles, and exactly what reaches the public pages |
+| [docs/SECURITY.md](docs/SECURITY.md) | Threats, controls, where each secret lives, go-live checklist |
+| [docs/WAAFIPAY.md](docs/WAAFIPAY.md) | Switching on online donations (EVC Plus, Zaad, Sahal) step by step |
+
 ---
 
 ## Pages

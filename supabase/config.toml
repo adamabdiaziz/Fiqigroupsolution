@@ -20,12 +20,21 @@ port = 54323
 
 [auth]
 enabled = true
-site_url = "https://fiqigroup2026-dev.github.io/Fiqigroupsolution/"
-additional_redirect_urls = ["http://localhost:5173"]
+site_url = "https://fiqigroup.vercel.app"
+additional_redirect_urls = ["https://fiqigroup.vercel.app/**", "http://localhost:5173/**", "http://127.0.0.1:5173/**"]
 
-# The public site writes with the anon key only; sign-in is not used yet.
+# Invite-only: open sign-ups are off for every method (email and Google).
+# Admins create accounts through the maamul-isticmaale function; Google signs
+# in only someone who already has an account with the same address.
+enable_signup = false
+
 [auth.email]
 enable_signup = false
+
+[auth.external.google]
+enabled = true
+client_id = "env(GOOGLE_CLIENT_ID)"
+secret = "env(GOOGLE_CLIENT_SECRET)"
 
 # Account administration: the caller's own session JWT is checked inside.
 [functions.maamul-isticmaale]

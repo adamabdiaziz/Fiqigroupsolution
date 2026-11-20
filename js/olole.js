@@ -81,7 +81,8 @@ function render(c, gifts, spends, funds, pay, updates, org, match) {
   const spent = Number(c.total_spent || 0);
   const pct = c.percent_funded != null ? Number(c.percent_funded) : (goal ? Math.min(100, raised / goal * 100) : 0);
   const closed = c.status === 'xiran';
-  const shareUrl = `${location.origin}${location.pathname}?olole=${encodeURIComponent(c.slug)}`;
+  // The short link carries its own WhatsApp/Facebook preview (api/share.js).
+  const shareUrl = `${location.origin}/o/${encodeURIComponent(c.slug)}`;
 
   document.title = `${c.title} — Fiqi Group`;
 
@@ -278,7 +279,8 @@ document.addEventListener('close', () => {
 }, true);
 
 async function load(quiet) {
-  const slug = new URLSearchParams(location.search).get('olole');
+  // Short link /o/<slug> (shared) or the original ?olole=<slug>.
+  const slug = new URLSearchParams(location.search).get('olole') || (location.pathname.match(/\/o\/([a-z0-9-]+)\/?$/) || [])[1];
   if (!slug) { fail('Xiriirku ma sheegin olole.'); return; }
 
   try {

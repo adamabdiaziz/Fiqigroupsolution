@@ -31,6 +31,38 @@ enable_signup = false
 [auth.email]
 enable_signup = false
 
+# Somali, Fiqi Group-branded emails. Supabase only allows custom templates
+# with a custom SMTP sender (free tier) - see docs/EMAIL.md.
+[auth.email.template.invite]
+subject = "Laguu casuumay portalka Fiqi Group"
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.recovery]
+subject = "Bedel furaha portalka Fiqi Group"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.magic_link]
+subject = "Xiriirka aad ku gali lahayd Fiqi Group"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.email_change]
+subject = "Xaqiiji iimaylkaaga cusub — Fiqi Group"
+content_path = "./supabase/templates/email_change.html"
+
+[auth.email.template.confirmation]
+subject = "Xaqiiji akoonkaaga Fiqi Group"
+content_path = "./supabase/templates/confirmation.html"
+
+# Custom SMTP (values live in Supabase, never in this file).
+[auth.email.smtp]
+enabled = true
+host = "smtp.gmail.com"
+port = 465
+user = "env(SMTP_USER)"
+pass = "env(SMTP_PASS)"
+admin_email = "env(SMTP_USER)"
+sender_name = "Fiqi Group"
+
 [auth.external.google]
 enabled = true
 client_id = "env(GOOGLE_CLIENT_ID)"

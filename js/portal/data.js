@@ -118,9 +118,9 @@ export function fundMoney(fund, campaignId) {
   return { raised: r, spent: s, balance: r - s };
 }
 
+/** The short campaign link: /o/<slug>, with its own link preview (api/share.js). */
 export function publicUrl(slug) {
-  const base = location.href.replace(/maamulka\.html.*$/, '');
-  return `${base}olole.html?olole=${encodeURIComponent(slug)}`;
+  return `${location.origin}/o/${encodeURIComponent(slug)}`;
 }
 
 export function slugify(s) {

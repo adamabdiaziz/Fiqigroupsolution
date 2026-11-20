@@ -91,6 +91,29 @@ Callers are counted by a salted hash of the IP address; the IP itself is not sto
 **A cross-site page calls our functions with a staff session.**
 The functions allow only our own origins (CORS allowlist). Staff actions re-check the caller's role from `profiles` on the server.
 
+## Hardening applied (November 2026 review)
+
+From the Supabase security advisor and a review of the live site:
+
+- **Browser security headers** on every page (`vercel.json`):
+  - a Content-Security-Policy. Scripts may only come from this site and the pinned jsDelivr CDN; the one inline script is allowed by its hash.
+  - `frame-ancestors none` and `X-Frame-Options: DENY`, so no other site can embed the portal (clickjacking).
+  - `nosniff`, a strict Referrer-Policy and a Permissions-Policy.
+  - `noindex` on the portal, sign-in and receipt pages.
+  - HTTPS-only (HSTS) is enforced by Vercel.
+- **Trigger functions** are no longer callable over the API; only the database runs them.
+- **Flood guard** on the three public forms (contact: 20, wells: 15, elder invitations: 30 anonymous submissions per 10 minutes). Signed-in staff are never throttled.
+- **Indexes** on every foreign key the advisor flagged.
+- **Sign-ups are off** for every method. Google signs in only invited accounts.
+
+**Accepted advisor findings** (deliberate, re-checked):
+
+- *security_definer_view* on the six public views. These views exist precisely to expose a filtered subset of private tables to anonymous readers. Each one selects named columns only and filters to published campaigns and received or approved money.
+- *anon-executable* `has_role`, `my_role` and `receipt`. RLS policies need the first two; receipts are public by unguessable token.
+- *rls_enabled_no_policy* on `integration_secrets`. Deliberate: only the service role may touch it.
+
+**Needs the Pro plan:** leaked-password protection (HaveIBeenPwned) and session time limits.
+
 ## Known limits
 
 - **Rate limiting is per IP hash.** A determined attacker with many IPs can still reach the per-phone cap (3 prompts per 10 minutes). The admin switch is the emergency stop.

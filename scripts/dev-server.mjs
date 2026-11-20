@@ -8,7 +8,7 @@
  */
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { stat, readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,6 +21,7 @@ const TYPES = {
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
   '.svg': 'image/svg+xml',
@@ -33,9 +34,24 @@ const TYPES = {
   '.woff': 'font/woff',
 };
 
+// Mirror production: the same security headers Vercel sends (vercel.json),
+// and the /o/<slug> short campaign links.
+const vercel = JSON.parse(await readFile(join(ROOT, 'vercel.json'), 'utf8').catch(() => '{}'));
+const GLOBAL_HEADERS = Object.fromEntries(
+  (vercel.headers || []).filter((h) => h.source === '/(.*)').flatMap((h) => h.headers.map((x) => [x.key, x.value])));
+
 const server = createServer(async (req, res) => {
   try {
+    for (const [k, v] of Object.entries(GLOBAL_HEADERS)) res.setHeader(k, v);
     const { pathname } = new URL(req.url, 'http://localhost');
+    const short = pathname.match(/^\/o\/([a-z0-9-]+)\/?$/);
+    if (short) {
+      // Locally there is no link-preview function; serve the page itself.
+      const html = (await readFile(join(ROOT, 'olole.html'), 'utf8')).replace('<head>', '<head>\n<base href="/">');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(html);
+      return;
+    }
     let rel = decodeURIComponent(pathname);
     if (rel.endsWith('/')) rel += 'index.html';
 

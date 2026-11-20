@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Fiqi Xirsi — Garasho Dhaqan iyo Guri Nabaddeed</title>
-<meta name="description" content="Fiqi Xirsi — urur dhaqan oo ka shaqeeya nabadda, xallinta khilaafaadka iyo horumarinta bulshada Buurtinle iyo Gobolka Nugaal, iyadoo lacag kastaa la xisaabtamo.">
+<meta name="description" content="Fiqi Xirsi — urur dhaqan oo ka shaqeeya nabadda, xallinta khilaafaadka iyo horumarinta bulshada Buurtinle iyo Gobolka Nugaal. Lacag kasta waa la xisaabtamaa, cid walbana way arki kartaa.">
 <meta name="theme-color" content="#2f5a4b">
 <link rel="canonical" href="https://fiqigroup2026-dev.github.io/Fiqigroupsolution/">
 <link rel="icon" href="assets/img/logo.jpg">
@@ -12,201 +12,248 @@
 <meta property="og:locale" content="so_SO">
 <meta property="og:site_name" content="Fiqi Xirsi">
 <meta property="og:title" content="Fiqi Xirsi — Garasho Dhaqan iyo Guri Nabaddeed">
-<meta property="og:description" content="Urur dhaqan oo bulshada uga shaqeeya nabadda, xallinta khilaafaadka iyo horumarinta bulshooyinka.">
+<meta property="og:description" content="Urur dhaqan oo bulshada uga shaqeeya nabadda — lacag kastana labo gacmood ayay maraysaa.">
 <meta property="og:image" content="assets/img/hero.webp">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="image" href="assets/img/hero.webp">
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/chrome.css">
 <link rel="stylesheet" href="css/pages.css">
-<link rel="stylesheet" href="css/campaign.css">
+<link rel="stylesheet" href="css/home.css">
 </head>
 <body>
 
 <div data-site-header></div>
 
-<main id="main">
+<main id="main" class="hm">
 
-<section class="hero">
-  <div class="wrap hero-grid">
-    <div class="fade-up">
-      <span class="eyebrow">Nabad · Dhaqan · Horumar</span>
-      <h1>Waxaan dhisnaa <span class="leaf">guryo nabadeed</span> oo ku dhisan <span class="gold">garasho dhaqan.</span></h1>
-      <p class="hero-sub">Fiqi Xirsi waa urur dhaqan oo bulshada uga shaqeeya nabadda, xallinta khilaafaadka, iyo horumarinta bulshooyinka — annagoo isticmaalna xikmadda dhaqanka iyo wadatashiga.</p>
-      <div class="hero-actions">
-        <a href="taageer.html" class="btn btn-primary btn-lg">Naga qayb qaado</a>
-        <a href="annaga.html" class="btn btn-ghost btn-lg">Wax naga baro</a>
+<!-- ============================================================= HERO -->
+<section class="hm-hero">
+  <div class="hm-wrap hm-hero-grid">
+    <div>
+      <div class="hm-place"><i></i>Buurtinle · Gobolka Nugaal · Soomaaliya</div>
+      <h1 class="hm-h1">Waxaan dhisnaa <span>guryo nabadeed</span> oo ku dhisan <em>garasho dhaqan.</em></h1>
+      <p class="hm-lede">
+        Fiqi Xirsi waa urur dhaqan oo bulshada uga shaqeeya nabadda, xallinta khilaafaadka
+        iyo horumarinta bulshooyinka — annagoo isticmaalayna xikmadda dhaqanka iyo
+        wadatashiga. Lacag kasta oo la noo dhiibo, cid walba way arki kartaa meesha ay tagtay.
+      </p>
+      <div class="hm-ctas">
+        <a class="hm-btn hm-btn-pri" href="taageer.html">Naga qayb qaado
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="hm-btn hm-btn-sec" href="#sida">Sida lacagtu u socoto</a>
       </div>
-      <div class="hero-meta">
-        <div class="hm"><div class="n num">28+</div><div class="l">Bulsho la heshiisiiyay</div></div>
-        <div class="div"></div>
-        <div class="hm"><div class="n num">12k+</div><div class="l">Qof oo laga faa'iiday</div></div>
-        <div class="div"></div>
-        <div class="hm"><div class="n num">15</div><div class="l">Sano oo adeeg ah</div></div>
+      <div class="hm-record">
+        <div><b class="num" data-count="28" data-suf="+">28+</b><span>Bulsho la heshiisiiyay</span></div>
+        <div><b class="num" data-count="12" data-suf="k+">12k+</b><span>Qof oo laga faa'iiday</span></div>
+        <div><b class="num" data-count="15" data-suf="">15</b><span>Sano oo adeeg ah</span></div>
+        <p class="hm-record-note">Diiwaanka ururka · tirooyinka lacagta ee hoose waa kuwo toos ah</p>
       </div>
     </div>
 
-    <div class="hero-visual fade-up">
-      <image-slot id="fx-hero" class="hero-img" shape="rounded" radius="34" placeholder="Jiido sawir nabadeed halkan — odayaal &amp; dhallinyaro wada-hadlaya" src="assets/img/hero.webp"></image-slot>
-      <div class="hero-badge">
-        <div class="hb-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M7 13l2.5 2.5L17 8" stroke="#2f5a4b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="12" cy="12" r="9.5" stroke="#2f5a4b" stroke-width="1.6"></circle></svg></div>
-        <div class="hb-t"><b>Wadatashi &amp; xal</b><span>Khilaafaad lagu xalliyo hab nabadeed</span></div>
-      </div>
-      <div class="hero-quote">Nabadi waxay ka bilaabataa garasho — geedka hoostiisa.</div>
+    <div class="hm-visual">
+      <div class="hm-photo"><img src="assets/img/hero.webp" alt="Odayaal iyo culimo ku fadhiya kulan wadatashi" width="920" height="690" fetchpriority="high"></div>
+      <div class="hm-quote">“Nabadi waxay ka bilaabataa garasho — geedka hoostiisa.”</div>
+      <aside class="hm-ledger" aria-live="polite" aria-label="Diiwaanka tooska ah ee lacagta">
+        <div class="hm-ledger-h"><b>Diiwaanka lacagta</b><span class="hm-live"><i></i>Toos</span></div>
+        <div id="ledgerBody"><div class="sk" style="height:30px;width:60%;margin-top:12px;border-radius:7px;background:#eef2ef"></div></div>
+      </aside>
     </div>
   </div>
 </section>
 
-<!-- ===================== WHAT WE DO ===================== -->
-<section class="band">
-  <div class="wrap">
-    <div class="sec-head-center">
-      <span class="eb">Shaqadayada</span>
-      <h2 class="sec-title">Afar dhinac oo isku xiran</h2>
-      <p class="sec-lede">
-        Nabadda kaliya lagama dhisi karo shir — waxay u baahan tahay dhaqan la
-        ilaaliyo, dhallinyaro la tabobaray iyo biyo la heli karo.
+<!-- =================================================== SIGNATURE: FLOW -->
+<section class="hm-flow" id="sida">
+  <div class="hm-wrap">
+    <div class="hm-flow-head">
+      <div>
+        <span class="hm-kick"><b>01</b> Hufnaan</span>
+        <h2>Lacag kasta waxay martaa <em>labo gacmood</em> — mana jirto mid keligeed dhaqaajin karta.</h2>
+      </div>
+      <p class="hm-flow-lede">
+        Tani maaha ballan qoraal ah. Waa xeerar ku dhex jira kaydka xogta: haddii qof
+        isku dayo inuu jebiyo, nidaamku wuu diidaa — xitaa haddii uu yahay maamulaha.
       </p>
     </div>
-    <div class="cards cards-4">
-      
-      <a class="card2" href="barnaamijyada.html#nabad" style="text-decoration:none; display:block">
-        <div class="card-ic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5.4c0 4.1 2.9 7.6 7 9.1 4.1-1.5 7-5 7-9.1V6l-7-3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
-        <h3>Xalinta khilaafaadka</h3>
-        <p>Wadatashi iyo heshiis lagu gaaro xeerka iyo xikmadda odayaasha.</p>
-        <span class="card-link">Sii akhri <svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      </a>
-      <a class="card2" href="barnaamijyada.html" style="text-decoration:none; display:block">
-        <div class="card-ic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none"><path d="M4.5 5h5c1.2 0 2.2 1 2.2 2.2V19c0-1-.8-1.8-1.8-1.8H4.5V5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M19.5 5h-5c-1.2 0-2.2 1-2.2 2.2V19c0-1 .8-1.8 1.8-1.8h5.4V5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
-        <h3>Dhaqanka iyo diinta</h3>
-        <p>Ilaalinta hiddaha, luqadda iyo waxbarashada diinta ee bulshada.</p>
-        <span class="card-link">Sii akhri <svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      </a>
-      <a class="card2" href="barnaamijyada.html#dhallinyaro" style="text-decoration:none; display:block">
-        <div class="card-ic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8.5" r="3.1" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 19c0-3 2.4-5 5.5-5s5.5 2 5.5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M16 6.8a3 3 0 0 1 0 5.8M20.5 18.6c0-2.3-.9-3.7-2.7-4.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
-        <h3>Dhallinyarada</h3>
-        <p>Tabobar xirfadeed iyo hogaamin si ay u noqdaan jiil nabadeed.</p>
-        <span class="card-link">Sii akhri <svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      </a>
-      <a class="card2" href="diiwaanka-ceelasha.html" style="text-decoration:none; display:block">
-        <div class="card-ic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none"><path d="M12 3.5s5.4 6 5.4 9.6a5.4 5.4 0 1 1-10.8 0C6.6 9.5 12 3.5 12 3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
-        <h3>Biyaha</h3>
-        <p>Ceelal, berkado iyo ilo biyood oo la diiwaan geliyay lana dayactiray.</p>
-        <span class="card-link">Sii akhri <svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      </a>
+
+    <ol class="hm-steps">
+      <li class="hm-step">
+        <div class="hm-step-n">01</div>
+        <h3>Tabaruc</h3>
+        <p>Lacag kasta waxaa lagu diiwaan geliyaa magaca bixiyaha, habka iyo tixraaca SMS-ka.</p>
+        <small>Bixiyuhu wuxuu helaa rasiid lambar leh.</small>
+      </li>
+      <li class="hm-step">
+        <div class="hm-step-n">02</div>
+        <h3>Sanduuq</h3>
+        <p>Zakada, sadaqada iyo lacagta guud waa la kala saaraa — midna lagama amaahdo kan kale.</p>
+        <small>Zakadu waxay u baxdaa siddeedda qaybood oo keliya.</small>
+      </li>
+      <li class="hm-step">
+        <div class="hm-step-n">03</div>
+        <h3>Ansixin</h3>
+        <p>Xubin guddi oo aan ahayn qofka diiwaan geliyay ayaa ansixisa kharash kasta.</p>
+        <small>Qofna ma ansixin karo kharashkiisa.</small>
+      </li>
+      <li class="hm-step">
+        <div class="hm-step-n">04</div>
+        <h3>Dadweyne</h3>
+        <p>Kharashka la ansixiyay iyo magaca cidda ansixisay waxay ka muuqdaan bogga xisaabtanka.</p>
+        <small>Taariikhda isbeddelka cidna ma tirtiri karto.</small>
+      </li>
+    </ol>
+
+    <div class="hm-flow-foot">
+      <a class="hm-btn hm-btn-pri" href="ololeyaasha.html">Eeg diiwaanka lacagta</a>
+      <a class="hm-btn hm-btn-sec" href="xisaabtanka.html">Sida aan u xisaabtanno</a>
     </div>
   </div>
 </section>
 
-<!-- ===================== ACCOUNTABILITY, LIVE ===================== -->
-<section class="band band-alt">
-  <div class="wrap">
-    <div class="split">
+<!-- ======================================================= PROGRAMMES -->
+<section class="hm-sec">
+  <div class="hm-wrap">
+    <div class="hm-head">
       <div>
-        <span class="eb">Xisaabtan furan</span>
-        <h2 class="sec-title">Lacagtu meeshee ayay tagtaa?</h2>
-        <p class="prose" style="margin-top:18px">
-          Tiradaha hoose kama imanayaan warbixin la qoray — waxay si toos ah uga
-          yimaadaan diiwaanka lacagta. Cid walba way arki kartaa, soo gelin
-          la'aan.
-        </p>
-        <p class="prose">
-          Kharash kasta waxaa ansixiya <strong>xubin guddi oo aan ahayn qofka
-          diiwaan geliyay</strong>, zakadana waa sanduuq gooni ah oo aan lagu
-          dari karin lacagta guud.
-        </p>
-        <div class="cta-row" style="justify-content:flex-start; margin-top:24px">
-          <a class="sh-btn sh-cta" href="ololeyaasha.html">Fur xisaabtanka <svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-          <a class="sh-btn sh-ghost" href="xisaabtanka.html">Sida aan u shaqayno</a>
-        </div>
+        <span class="hm-kick"><b>02</b> Shaqadayada</span>
+        <h2>Afar dhinac oo<br>hal nabad dhisa</h2>
       </div>
+      <p>Nabadda kaliya lagama dhisi karo shir. Waxay u baahan tahay dhaqan la ilaaliyo, jiil la tababaray iyo biyo la heli karo.</p>
+    </div>
+
+    <ol class="hm-index">
+      <li><a class="hm-row" href="barnaamijyada.html#nabad">
+        <span class="hm-row-n">01</span>
+        <span><h3>Xallinta khilaafaadka</h3><p>Wadatashi iyo heshiis lagu gaaro xeerka iyo xikmadda odayaasha — dhegaysi, xaqiiqo, heshiis iyo raac-dambeed.</p></span>
+        <span class="hm-row-img"><img src="assets/img/story.webp" alt="" loading="lazy"></span>
+        <span class="hm-row-go" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a></li>
+      <li><a class="hm-row" href="barnaamijyada.html">
+        <span class="hm-row-n">02</span>
+        <span><h3>Dhaqanka iyo diinta</h3><p>Ilaalinta hiddaha, luqadda iyo waxbarashada diinta — iyadoo ay hoggaaminayaan caaqilada iyo culimada.</p></span>
+        <span class="hm-row-img"><img src="assets/img/about.webp" alt="" loading="lazy"></span>
+        <span class="hm-row-go" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a></li>
+      <li><a class="hm-row" href="barnaamijyada.html#dhallinyaro">
+        <span class="hm-row-n">03</span>
+        <span><h3>Dhallinyarada &amp; haweenka</h3><p>Tababar xirfadeed, hoggaamin iyo xuquuqda haweenka — si jiilka soo socdaa u noqdo jiil nabadeed.</p></span>
+        <span class="hm-row-img"><img src="assets/img/web/tababar-xuquuqda-haweenka.jpg" alt="" loading="lazy"><em>Sawir tusaale · AMISOM, CC0</em></span>
+        <span class="hm-row-go" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a></li>
+      <li><a class="hm-row" href="diiwaanka-ceelasha.html">
+        <span class="hm-row-n">04</span>
+        <span><h3>Biyaha</h3><p>Ceelal, berkado iyo ilo biyood oo la diiwaan geliyay — si loo ogaado halka biyo laga helo iyo waxa dayactir u baahan.</p></span>
+        <span class="hm-row-img"><img src="assets/img/web/ceel-garbahaarey.jpg" alt="" loading="lazy"><em>Sawir tusaale · AMISOM, CC0</em></span>
+        <span class="hm-row-go" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ======================================================== CAMPAIGNS -->
+<section class="hm-sec hm-camps">
+  <div class="hm-wrap">
+    <div class="hm-head">
       <div>
-        <div class="strip" style="margin-top:0" id="liveStrip">
-          <div><div class="n" data-live="raised">—</div><div class="l">La ururiyay</div></div>
-          <div><div class="n" data-live="spent">—</div><div class="l">La bixiyay</div></div>
-          <div><div class="n" data-live="campaigns">—</div><div class="l">Olole la daabacay</div></div>
-          <div><div class="n" data-live="contributors">—</div><div class="l">Tabaruc la diiwaan geliyay</div></div>
-        </div>
-        <p style="font-size:13.5px; color:var(--muted); margin-top:14px; text-align:center" id="liveNote">
-          Si toos ah ayaa loo soo dejiyay diiwaanka.
-        </p>
+        <span class="hm-kick"><b>03</b> Ololeyaasha</span>
+        <h2>Mashaariicda hadda<br>la taageerayo</h2>
       </div>
+      <a class="hm-head-link" href="ololeyaasha.html">Dhammaan ololeyaasha
+        <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     </div>
-  </div>
-</section>
-
-<!-- ===================== LIVE CAMPAIGNS ===================== -->
-<section class="band" id="ololeyaal">
-  <div class="wrap">
-    <div class="p-spread" style="align-items:flex-end; margin-bottom:8px">
+    <div id="liveCampaigns" class="hm-camp-grid" aria-live="polite"></div>
+    <div id="campPreview" class="hm-preview" hidden>
       <div>
-        <span class="eb">Ololeyaasha socda</span>
-        <h2 class="sec-title">Mashaariicda hadda la taageerayo</h2>
+        <h3>Ololaha ugu horreeya wuxuu dhawaan furmayaa</h3>
+        <p>Olole kasta oo la furo wuxuu helayaa bog u gaar ah oo la wadaagi karo — WhatsApp iyo meel kasta.
+           Halkaas cid walba waxay ka arkaysaa:</p>
       </div>
-      <a class="card-link" href="ololeyaasha.html">Dhammaan ololeyaasha <svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <ul>
+        <li><svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/><path d="m6.6 10.2 2.3 2.3 4.5-4.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Inta la ururiyay iyo inta ka dhiman yoolka</li>
+        <li><svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/><path d="m6.6 10.2 2.3 2.3 4.5-4.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Bixiyayaasha — ama "qarsoodi" haddii ay doorteen</li>
+        <li><svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/><path d="m6.6 10.2 2.3 2.3 4.5-4.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Kharash kasta oo la ansixiyay iyo cidda ansixisay</li>
+      </ul>
     </div>
-    <div id="liveCampaigns" class="cards cards-3"></div>
-    <div id="liveCampaignsNote" class="p-empty" style="display:none"></div>
   </div>
 </section>
 
-<!-- ===================== IMPACT ===================== -->
-<section class="band">
-  <div class="wrap sec-head-center">
-    <span class="eb">Saamaynta</span>
-    <h2 class="sec-title">Waxa aan wada gaarnay</h2>
-    <p class="sec-lede">
-      Tiradahan waxay ka yimaadaan diiwaanka shaqada ee ururka. Mid kastaa
-      wuxuu leeyahay taariikh iyo goob.
-    </p>
-    <div class="strip">
-      <div><div class="n num" data-count="28" data-suf="+">0</div><div class="l">Khilaaf la xalliyay</div></div>
-      <div><div class="n num" data-count="12" data-suf="k+">0</div><div class="l">Qof oo laga faa'iiday</div></div>
-      <div><div class="n num" data-count="40" data-suf="+">0</div><div class="l">Tabobar la qabtay</div></div>
-      <div><div class="n num" data-count="15" data-suf="">0</div><div class="l">Sano oo waayo-aragnimo</div></div>
-    </div>
-    <p style="font-size:14px; color:var(--muted); margin-top:18px">
-      <a href="annaga.html#saamaynta" style="color:var(--mint); font-weight:600; text-decoration:none">Eeg faahfaahinta saamaynta <svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-    </p>
-  </div>
-</section>
-
-<!-- ===================== WATER ===================== -->
-<section class="band band-deep">
-  <div class="wrap split">
+<!-- ============================================================ VOICE -->
+<section class="hm-sec hm-voice">
+  <div class="hm-wrap hm-voice-grid">
+    <div class="hm-voice-img"><img src="assets/img/about.webp" alt="Caaqilada iyo culimada Fiqi Xirsi oo wada taagan" loading="lazy"></div>
     <div>
-      <span class="eb">Biyaha</span>
-      <h2 class="sec-title" style="color:#fff">Diiwaanka Ceelasha</h2>
-      <p style="font-size:17px; line-height:1.72; color:rgba(255,255,255,.8); margin-top:18px">
+      <span class="hm-kick"><b>04</b> Halku-dheggayaga</span>
+      <blockquote style="margin-top:18px">
+        <p>Nabadi waxay ka bilaabataa garasho — geedka hoostiisa.</p>
+        <footer>— Fiqi Xirsi</footer>
+      </blockquote>
+      <p class="hm-voice-txt">
+        Geedka hoostiisa ayaa odayaashu ku fadhiisan jireen marka ay khilaaf xallinayaan.
+        Waxaan sii wadnaa habkaas — dhegaysi, wadatashi iyo heshiis — annagoo ku daraya
+        xisaabtan cid walba arki karto.
+      </p>
+      <div class="hm-ctas"><a class="hm-btn hm-btn-sec" href="annaga.html">Annaga iyo caaqilada</a></div>
+    </div>
+  </div>
+</section>
+
+<hr class="hm-rule">
+
+<!-- ============================================================ WATER -->
+<section class="hm-sec hm-water">
+  <div class="hm-wrap hm-water-grid">
+    <div>
+      <span class="hm-kick"><b>05</b> Biyaha</span>
+      <h2 style="font-family:Spectral,Georgia,serif;font-size:clamp(30px,3.6vw,48px);line-height:1.06;letter-spacing:-.02em;margin-top:16px;font-weight:600">Diiwaanka Ceelasha</h2>
+      <p style="font-size:16.5px;line-height:1.7;color:var(--hm-ink2);margin-top:16px;max-width:52ch">
         Diiwaan furan oo ceelasha, berkadaha iyo ilaha biyaha ah — si bulshada,
-        odayaasha iyo hay'aduhu u wada ogaadaan halka biyo laga helo iyo waxa
-        dayactir u baahan.
+        odayaasha iyo hay'aduhu u wada ogaadaan halka biyo laga helo iyo waxa dayactir u baahan.
+        Qof kasta wuu soo jeedin karaa ceel; kooxdayada ayaa xaqiijisa.
       </p>
-      <div class="cta-row" style="justify-content:flex-start; margin-top:24px">
-        <a class="btn-white" href="diiwaanka-ceelasha.html">Fur diiwaanka <svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <div class="hm-water-n">
+        <div><b id="wellCount">—</b><span>Ceel oo la xaqiijiyay</span></div>
+        <div><b id="wellOk">—</b><span>Shaqaynaya</span></div>
+        <div><b id="wellFix">—</b><span>Dayactir u baahan</span></div>
       </div>
+      <div class="hm-ctas"><a class="hm-btn hm-btn-pri" href="diiwaanka-ceelasha.html">Fur diiwaanka</a></div>
     </div>
-    <div>
-      <image-slot id="fx-home-water" shape="rounded" radius="26" placeholder="Jiido sawir ceel ama berked" src="assets/img/story.webp" style="display:block"></image-slot>
+    <figure>
+      <img src="assets/img/web/ceel-garbahaarey.jpg" alt="Nin biyo ka dhaamanaya ceel" loading="lazy" width="1200" height="800">
+      <figcaption><b>Sawir tusaale ah.</b> Ceel ku yaal Garbahaarey, Gedo · AMISOM, CC0 — maaha ceel ka mid ah diiwaankan.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ======================================================== TAKE PART -->
+<section class="hm-sec" style="padding-top:0">
+  <div class="hm-wrap">
+    <div class="hm-head">
+      <div>
+        <span class="hm-kick"><b>06</b> Ka qayb qaado</span>
+        <h2>Saddex siyood oo aad<br>nabadda ugu biiri karto</h2>
+      </div>
+      <p>Deeq, waqti ama cod — wax kasta oo aad bixiso waa la diiwaan geliyaa oo si cad ayaa loo muujiyaa.</p>
+    </div>
+    <div class="hm-ways">
+      <a class="hm-way hm-way-dark" href="taageer.html">
+        <span class="hm-way-n">01</span><h3>Deeq bixi</h3>
+        <p>EVC Plus, Zaad, hawaala ama lacag caddaan — waxaad helaysaa rasiid, lacagtaadana meesha ay tagto ayaad arkaysaa.</p>
+        <b>Sida lacag loo diro →</b>
+      </a>
+      <a class="hm-way" href="taageer.html#mutadawac">
+        <span class="hm-way-n">02</span><h3>Mutadawac noqo</h3>
+        <p>Waqtigaaga, xirfaddaada ama aqoontaada — tababar, dhallinyaro, diiwaanka ceelasha.</p>
+        <b>Ka qayb qaado →</b>
+      </a>
+      <a class="hm-way" href="nala-soo-xiriir.html">
+        <span class="hm-way-n">03</span><h3>Nala soo xiriir</h3>
+        <p>Su'aal, iskaashi ama cabasho — cabashada waxaa qaata qof aan arrinta la xiriirin.</p>
+        <b>Qor fariin →</b>
+      </a>
     </div>
   </div>
 </section>
 
-<!-- ===================== CTA ===================== -->
-<section class="band">
-  <div class="wrap">
-    <div class="cta">
-      <h2>Ka qayb qaado nabadda</h2>
-      <p>
-        Deeq, waqti ama xirfad. Wax kasta oo aad bixiso waa la diiwaan geliyaa,
-        waxaana la muujiyaa meesha uu ku baxay.
-      </p>
-      <div class="cta-row">
-        <a class="btn-white" href="taageer.html">Deeq bixi <svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <a class="btn-outline" href="nala-soo-xiriir.html">Nala soo xiriir</a>
-      </div>
-    </div>
-  </div>
-</section>
 </main>
 
 <div data-site-footer></div>
@@ -214,7 +261,6 @@
 <div id="toast" style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--mint-800);color:#fff;padding:13px 20px;border-radius:12px;font-size:14px;font-weight:500;box-shadow:var(--sh-lg);opacity:0;pointer-events:none;transition:.25s;z-index:300;display:flex;align-items:center;gap:10px"></div>
 
 <script src="js/chrome.js" defer></script>
-<script src="assets/js/image-slot.js" defer></script>
 <script src="js/site.js" defer></script>
 <script type="module" src="js/home.js"></script>
 </body></html>

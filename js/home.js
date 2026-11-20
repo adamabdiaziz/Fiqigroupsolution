@@ -1,98 +1,110 @@
 /**
- * Fiqi Xirsi — the live figures on the landing page.
+ * Fiqi Xirsi — live data on the landing page.
  *
- * These come straight from the ledger rather than being typed into the HTML,
- * so the number a visitor sees is the number the database holds. If the fetch
- * fails the tiles say so plainly instead of showing a stale or invented total.
+ * Read from public, aggregate-only views; nothing here is typed into the
+ * HTML. When the ledger is still empty the page says so in words instead of
+ * printing "$0.00" — a row of zeros reads as "this organisation raised
+ * nothing", which is the wrong message for an organisation about to start.
  */
 import { supabase } from './supabase-client.js';
 import { money } from './auth.js';
 
-const set = (key, value) => {
-  const el = document.querySelector(`[data-live="${key}"]`);
-  if (el) el.textContent = value;
-};
-
-const make = (tag, props = {}, ...kids) => {
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
   for (const k of kids.flat()) if (k != null) n.append(k);
   return n;
 };
+const arrow = () => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('width', '14'); s.setAttribute('height', '14'); s.setAttribute('viewBox', '0 0 20 20'); s.setAttribute('fill', 'none');
+  s.innerHTML = '<path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+  return s;
+};
 
-/** A campaign card that links to its own shareable page. */
+function ago(iso) {
+  if (!iso) return null;
+  const d = Math.floor((Date.now() - new Date(iso).getTime()) / 864e5);
+  if (d <= 0) return 'Maanta';
+  if (d === 1) return 'Shalay';
+  if (d < 30) return `${d} maalmood ka hor`;
+  return new Date(iso).toLocaleDateString('en-GB');
+}
+
+/* ---------------------------------------------------------- ledger card */
+function ledger(rows, approvedCount, lastApproved) {
+  const box = $('ledgerBody');
+  if (!box) return;
+  const raised = rows.reduce((t, r) => t + Number(r.total_raised || 0), 0);
+  const spent = rows.reduce((t, r) => t + Number(r.total_spent || 0), 0);
+  const gifts = rows.reduce((t, r) => t + Number(r.contributor_count || 0), 0);
+
+  if (!rows.length || !raised) {
+    box.replaceChildren(
+      el('p', { className: 'hm-ledger-empty', textContent: rows.length
+        ? 'Ololaha waa furan yahay — tabaruca ugu horreeya marka la diiwaan geliyo, halkan ayuu si toos ah uga muuqanayaa.'
+        : 'Diiwaanku wuxuu furmayaa marka ololaha ugu horreeya la daabaco. Lacag kasta oo timaadda iyo meesha ay tagto halkan ayay ka muuqan doontaa.' }),
+      el('a', { href: 'xisaabtanka.html' }, 'Sida uu u shaqeeyo ', arrow()));
+    return;
+  }
+  const last = [lastApproved, ...rows.map((r) => r.last_gift_at)].filter(Boolean).sort().pop();
+  box.replaceChildren(
+    el('div', { className: 'hm-ledger-v', textContent: money(raised) }),
+    el('div', { className: 'hm-ledger-s', textContent: `la helay · ${gifts} tabaruc · ${rows.length} olole` }),
+    el('div', { className: 'hm-ledger-rows' },
+      el('div', {}, el('span', { textContent: 'Kharash la ansixiyay' }), el('b', { textContent: `${money(spent)} · ${approvedCount}` })),
+      el('div', {}, el('span', { textContent: 'Haraaga' }), el('b', { textContent: money(raised - spent) })),
+      last ? el('div', {}, el('span', { textContent: 'Isbeddelkii u dambeeyay' }), el('b', { textContent: ago(last) })) : null),
+    el('a', { href: 'ololeyaasha.html' }, 'Eeg diiwaanka oo dhan ', arrow()));
+}
+
+/* ------------------------------------------------------------ campaigns */
 function campaignCard(c) {
   const raised = Number(c.total_raised || 0);
   const goal = Number(c.goal_amount || 0);
-  const pct = c.percent_funded != null ? Number(c.percent_funded) : (goal ? Math.min(100, raised / goal * 100) : 0);
-
-  return make('a', {
-    className: 'card2',
-    href: `olole.html?olole=${encodeURIComponent(c.slug)}`,
-    style: 'text-decoration:none; display:block',
-  },
-    make('div', { className: 'p-spread', style: 'margin-bottom:10px' },
-      make('span', { className: 'cmp-cat', textContent: c.category }),
-      make('span', {
-        className: 'p-pill ' + (c.status === 'xiran' ? 'pill-mute' : 'pill-ok'),
-        textContent: c.status === 'xiran' ? 'La xiray' : 'Furan',
-      })),
-    make('h3', { style: 'margin-top:12px', textContent: c.title }),
-    c.summary ? make('p', { textContent: c.summary }) : null,
-    make('div', { style: 'margin-top:18px' },
-      goal ? make('div', { className: 'cmp-bar', style: 'height:8px' }, make('i', { style: `width:${Math.max(1.5, pct)}%` })) : null,
-      make('div', { style: 'display:flex;justify-content:space-between;gap:12px;font-size:14px;margin-top:10px' },
-        make('b', { style: 'color:var(--mint-700);font-variant-numeric:tabular-nums', textContent: money(raised, c.currency) }),
-        make('span', { className: 'p-muted', textContent: goal ? `${Math.round(pct)}% ee ${money(goal, c.currency)}` : `${c.contributor_count || 0} tabaruc` }))),
-    make('span', { className: 'card-link', style: 'margin-top:14px', textContent: 'Eeg faahfaahinta →' }));
+  const pct = goal ? Math.min(100, (raised / goal) * 100) : 0;
+  return el('a', { className: 'hm-camp', href: `olole.html?olole=${encodeURIComponent(c.slug)}` },
+    el('div', { className: 'hm-camp-img' },
+      c.cover_url ? el('img', { src: c.cover_url, alt: '', loading: 'lazy' }) : null,
+      el('span', { textContent: c.status === 'xiran' ? 'La xiray' : c.category })),
+    el('div', { className: 'hm-camp-b' },
+      el('h3', { textContent: c.title }),
+      c.summary ? el('p', { textContent: c.summary }) : null,
+      el('div', { className: 'hm-camp-m' },
+        goal ? el('div', { className: 'hm-bar' }, el('i', { style: `width:${Math.max(1.5, pct)}%` })) : null,
+        el('div', { className: 'hm-camp-f' },
+          el('b', { textContent: money(raised, c.currency) }),
+          el('span', { textContent: goal ? `${Math.round(pct)}% ee ${money(goal, c.currency)}` : `${c.contributor_count || 0} tabaruc` })))));
 }
 
 (async () => {
   try {
-    const { data, error } = await supabase
-      .from('campaign_totals')
-      .select('*')
-      .order('status', { ascending: true })
-      .order('total_raised', { ascending: false });
-    if (error) throw error;
+    const [totals, spends, wells] = await Promise.all([
+      supabase.from('campaign_totals').select('*'),
+      supabase.from('expenses_public').select('approved_at', { count: 'exact' }).order('approved_at', { ascending: false }).limit(1),
+      supabase.from('wells').select('status'),
+    ]);
+    if (totals.error) throw totals.error;
+    const rows = totals.data || [];
 
-    const rows = data || [];
+    ledger(rows, spends.count || 0, spends.data?.[0]?.approved_at);
 
-    // Open campaigns first, then the most recently funded.
-    const grid = document.getElementById('liveCampaigns');
-    const note = document.getElementById('liveCampaignsNote');
-    if (grid) {
-      const featured = [...rows].sort((a, b) =>
-        (a.status === 'furan' ? 0 : 1) - (b.status === 'furan' ? 0 : 1)).slice(0, 3);
-      if (featured.length) {
-        grid.replaceChildren(...featured.map(campaignCard));
-        if (note) note.style.display = 'none';
-      } else {
-        grid.replaceChildren();
-        if (note) {
-          note.style.display = '';
-          note.textContent = 'Weli olole la daabacay ma jiro. Marka mid la furo, halkan ayuu ka muuqan doonaa.';
-        }
-      }
-    }
-    const raised = rows.reduce((t, r) => t + Number(r.total_raised || 0), 0);
-    const spent = rows.reduce((t, r) => t + Number(r.total_spent || 0), 0);
-    const givers = rows.reduce((t, r) => t + Number(r.contributor_count || 0), 0);
+    // Open campaigns first, then the best-funded.
+    const grid = $('liveCampaigns');
+    const featured = [...rows].sort((a, b) =>
+      (a.status === 'furan' ? 0 : 1) - (b.status === 'furan' ? 0 : 1) || Number(b.total_raised) - Number(a.total_raised)).slice(0, 3);
+    if (featured.length) grid.replaceChildren(...featured.map(campaignCard));
+    else { grid.hidden = true; $('campPreview').hidden = false; }
 
-    set('raised', money(raised));
-    set('spent', money(spent));
-    set('campaigns', String(rows.length));
-    set('contributors', String(givers));
-
-    const statsNote = document.getElementById('liveNote');
-    if (statsNote) {
-      statsNote.textContent = rows.length
-        ? 'Si toos ah ayaa loo soo dejiyay diiwaanka.'
-        : 'Weli olole lama daabicin — tiradu way bedelayaan marka la bilaabo.';
-    }
+    // Wells: approved rows only, which is all the public can read.
+    const w = wells.data || [];
+    $('wellCount').textContent = String(w.length);
+    $('wellOk').textContent = String(w.filter((x) => x.status === 'Shaqaynaya').length);
+    $('wellFix').textContent = String(w.filter((x) => ['Dayactir u baahan', 'Burbursan'].includes(x.status)).length);
   } catch (error) {
-    console.error('[fiqi] live totals failed:', error);
-    for (const k of ['raised', 'spent', 'campaigns', 'contributors']) set(k, '—');
-    const note = document.getElementById('liveNote');
-    if (note) note.textContent = 'Tirooyinka lama soo dejin karin hadda.';
+    console.error('[fiqi] landing data failed:', error);
+    const box = $('ledgerBody');
+    if (box) box.replaceChildren(el('p', { className: 'hm-ledger-empty', textContent: 'Diiwaanka lama soo dejin karin hadda. Isku day mar kale.' }));
+    $('campPreview').hidden = false;
   }
 })();

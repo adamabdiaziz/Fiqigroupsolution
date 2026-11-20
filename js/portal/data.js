@@ -123,6 +123,124 @@ export function slugify(s) {
     .replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
 }
 
+/* ------------------------------------------------------------- photos */
+
+/**
+ * Shrink a phone photo before upload: a camera image is often 3-5 MB, and a
+ * receipt needs to be legible, not print-quality. Longest edge 1600px, JPEG
+ * at 0.8 lands around 200-400 KB — kinder on a metered connection. PDFs and
+ * files the browser can't decode are sent as they are.
+ */
+export async function compressImage(file, maxEdge = 1600, quality = 0.8) {
+  if (!file.type.startsWith('image/') || file.type === 'image/gif') return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, maxEdge / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && file.size < 450_000) return file;
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * scale);
+    c.height = Math.round(bmp.height * scale);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', quality));
+    return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+  } catch { return file; }
+}
+
+/** Upload to a bucket; returns the stored path. Never overwrites. */
+export async function uploadFile(bucket, file, prefix) {
+  const small = await compressImage(file);
+  const ext = (small.type === 'application/pdf' ? 'pdf' : small.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+  const path = `${prefix}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from(bucket).upload(path, small, { contentType: small.type, upsert: false });
+  if (error) throw error;
+  return path;
+}
+
+/** Receipts are stored as "storage:rasiidyo/<path>"; older rows may hold a plain URL. */
+export const RECEIPT_PREFIX = 'storage:rasiidyo/';
+
+/** A link someone on staff can open: signed for ten minutes if it is ours. */
+export async function receiptLink(stored) {
+  if (!stored) return null;
+  if (!stored.startsWith(RECEIPT_PREFIX)) return stored;
+  const { data, error } = await supabase.storage.from('rasiidyo').createSignedUrl(stored.slice(RECEIPT_PREFIX.length), 600);
+  if (error) throw error;
+  return data.signedUrl;
+}
+
+export const coverUrl = (path) => supabase.storage.from('olole-sawirro').getPublicUrl(path).data.publicUrl;
+
+/* -------------------------------------------------------------- series */
+
+const MONTH = ['Jan', 'Feb', 'Mar', 'Abr', 'Maj', 'Jun', 'Luu', 'Ago', 'Seb', 'Okt', 'Nof', 'Dis'];
+
+/** Money received per calendar month, for the last n months, gaps as zero. */
+export function monthlyRaised(rows, n = 12) {
+  const now = new Date();
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    const key = d.toISOString().slice(0, 7);
+    const inMonth = rows.filter((r) => String(r.received_on).slice(0, 7) === key);
+    out.push({ key, label: `${MONTH[d.getUTCMonth()]}${d.getUTCMonth() === 0 || i === n - 1 ? ' ' + String(d.getUTCFullYear()).slice(2) : ''}`, value: sum(inMonth), sub: `${inMonth.length} tabaruc` });
+  }
+  return out;
+}
+
+/** Running total for one campaign, one point per day that money arrived. */
+export function cumulative(rows) {
+  const byDay = new Map();
+  for (const r of rows) byDay.set(r.received_on, (byDay.get(r.received_on) || 0) + Number(r.amount));
+  let run = 0;
+  return [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, v]) => {
+    run += v;
+    const [y, m, d] = day.split('-').map(Number);
+    return { t: Date.UTC(y, m - 1, d), label: `${d} ${MONTH[m - 1]} ${y}`, value: run, sub: `+${v.toLocaleString('en-US')} maalintaas` };
+  });
+}
+
+/* --------------------------------------------------------------- donors */
+
+/** Known donors, newest first, for the name autocomplete. */
+export function knownDonors() {
+  const seen = new Map();
+  for (const c of store.contributions) {
+    const k = c.donor_name.trim().toLowerCase();
+    if (!seen.has(k)) seen.set(k, { name: c.donor_name.trim(), phone: c.donor_phone || '' });
+    else if (!seen.get(k).phone && c.donor_phone) seen.get(k).phone = c.donor_phone;
+  }
+  return [...seen.values()];
+}
+
+/**
+ * Pull amount, reference and sender out of a pasted mobile-money SMS.
+ * Formats differ between EVC Plus, Zaad, Sahal and eDahab and change over
+ * time, so this never saves anything by itself: it fills the form, and the
+ * treasurer checks it. Returns only what it is reasonably sure of.
+ */
+export function parseMoneySms(text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!t) return {};
+  const out = {};
+  const amt = t.match(/(?:\$|USD\s?)\s?([\d,]+(?:\.\d{1,2})?)/i) || t.match(/([\d,]+(?:\.\d{1,2})?)\s?(?:\$|USD|dollar)/i);
+  if (amt) out.amount = Number(amt[1].replace(/,/g, ''));
+  const sos = !out.amount && t.match(/([\d,]{3,})\s?(?:SOS|Sh\.?So|shilin)/i);
+  if (sos) { out.amount = Number(sos[1].replace(/,/g, '')); out.currency = 'SOS'; }
+  const ref = t.match(/(?:tix(?:raac)?|ref(?:erence)?|txn|trans(?:action)?\s?id|tid|id)\s*[:#.-]?\s*([A-Z0-9]{6,})/i);
+  if (ref) out.reference = ref[1];
+  else {
+    const tok = t.match(/\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{8,}\b/);
+    if (tok) out.reference = tok[0];
+  }
+  const phone = t.match(/(?:\+?252|0)?\s?(6[1-9]\d{7}|9\d{8}|7\d{8})/);
+  if (phone) out.phone = phone[0].replace(/\s/g, '');
+  if (/evc/i.test(t)) out.method = 'EVC Plus';
+  else if (/zaad/i.test(t)) out.method = 'Zaad';
+  else if (/sahal/i.test(t)) out.method = 'Sahal';
+  else if (/e-?dahab/i.test(t)) out.method = 'eDahab';
+  return out;
+}
+
 /** Download rows as CSV, with a BOM so Excel reads Somali text correctly. */
 export function downloadCsv(filename, header, rows) {
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;

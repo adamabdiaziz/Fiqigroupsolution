@@ -90,31 +90,143 @@ const ctx = {
 };
 
 function render() {
-  const id = location.hash.replace('#', '') || 'guudmar';
-  const item = allItems().find((x) => x.id === id && x.view) || allItems()[0];
+  const raw = location.hash.replace('#', '') || 'guudmar';
+  const [id, arg] = raw.split('/');
+
+  // Detail routes: #olole/<id> lives under Ololeyaasha in the sidebar.
+  let item;
+  let viewFn;
+  if (id === 'olole' && arg && can.staff()) {
+    item = allItems().find((x) => x.id === 'ololeyaasha');
+    viewFn = () => M.campaignDetail(ctx, arg);
+  } else {
+    item = allItems().find((x) => x.id === id && x.view) || allItems()[0];
+    viewFn = () => item.view(ctx);
+  }
   current = item.id;
   renderNav(current);
-  document.getElementById('crumb').textContent = item.label;
-  document.title = `${item.label} — Fiqi Xirsi`;
 
   let v;
   try {
-    v = item.view(ctx);
+    v = viewFn();
   } catch (error) {
     console.error('[fiqi] view failed:', error);
     v = { title: item.label, sub: '', actions: [], body: h('p', { class: 'err', text: 'Boggan wuu fashilmay. Cusboonaysii bogga; haddii ay sii socoto, la xiriir maamulaha.' }) };
   }
 
+  const trail = v.crumb || [[item.label]];
+  document.getElementById('crumbs').replaceChildren(
+    h('span', { text: 'Portalka' }),
+    ...trail.flatMap(([label, href], i) => [
+      h('span', { 'aria-hidden': 'true', text: '/' }),
+      href && i < trail.length - 1 ? h('a', { href, text: label }) : h('b', { text: label }),
+    ]));
+  document.title = `${trail[trail.length - 1][0]} — Fiqi Xirsi`;
+
   const page = document.getElementById('page');
   page.replaceChildren(
     h('div', { class: 'page-head' },
       h('div', {}, h('h1', { text: v.title }), v.sub ? h('p', { text: v.sub }) : null),
-      h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, v.actions || [])),
+      h('div', { class: 'page-acts' }, v.actions || [])),
     v.body);
-  document.getElementById('topAct').replaceChildren();
-  if (lastView !== current) { window.scrollTo(0, 0); lastView = current; }
+  if (lastView !== raw) { window.scrollTo(0, 0); lastView = raw; }
   closeSide();
 }
+
+/* ----------------------------------------------------- quick add menu */
+
+function quickAdd() {
+  const box = document.getElementById('topAct');
+  const items = [];
+  if (can.record()) {
+    items.push(['Tabaruc', 'heart', () => (store.campaigns.length ? M.contributionForm(null, ctx) : M.campaignForm(null, ctx))]);
+    items.push(['Kharash', 'receipt', () => (store.campaigns.length ? M.expenseForm(null, ctx) : M.campaignForm(null, ctx))]);
+    items.push(['Olole', 'flag', () => M.campaignForm(null, ctx)]);
+  }
+  const search = h('button', { type: 'button', class: 'top-search', on: { click: openPalette }, 'aria-label': 'Raadi (Ctrl K)' },
+    icon('search', 15), h('span', { text: 'Raadi…' }), h('kbd', { text: 'Ctrl K' }));
+  if (!items.length) { box.replaceChildren(search); return; }
+
+  const menu = h('div', { class: 'qa-menu', role: 'menu', hidden: true },
+    items.map(([label, ic, fn]) => h('button', { type: 'button', role: 'menuitem', on: { click: () => { menu.hidden = true; fn(); } } }, icon(ic, 16), label)));
+  const trigger = h('button', {
+    type: 'button', class: 'b b-pri', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
+    on: { click: (e) => {
+      e.stopPropagation();
+      menu.hidden = !menu.hidden;
+      trigger.setAttribute('aria-expanded', String(!menu.hidden));
+      if (!menu.hidden) menu.querySelector('button')?.focus();
+    } },
+  }, icon('plus', 16), 'Cusub');
+  document.addEventListener('click', () => { menu.hidden = true; trigger.setAttribute('aria-expanded', 'false'); });
+  box.replaceChildren(search, h('div', { class: 'qa' }, trigger, menu));
+}
+
+/* -------------------------------------------------- command palette --- */
+
+function paletteIndex() {
+  const out = [];
+  for (const it of allItems()) if (it.view) out.push({ kind: 'Bog', label: it.label, hint: '', go: () => ctx.go(it.id) });
+  for (const c of store.campaigns) out.push({ kind: 'Olole', label: c.title, hint: [c.category, c.location].filter(Boolean).join(' · '), go: () => ctx.go('olole/' + c.id) });
+  const seen = new Set();
+  for (const c of store.contributions) {
+    const k = c.donor_name.trim().toLowerCase();
+    if (!seen.has(k)) { seen.add(k); out.push({ kind: 'Bixiye', label: c.donor_name, hint: c.donor_phone || '', go: () => ctx.go('bixiyayaasha') }); }
+    if (c.reference) out.push({ kind: 'Tixraac', label: c.reference, hint: `${c.donor_name} · ${Number(c.amount).toLocaleString('en-US')} ${c.currency}`, go: () => ctx.go('tabaruca') });
+  }
+  for (const e of store.expenses) out.push({ kind: 'Kharash', label: e.title, hint: e.payee || '', go: () => ctx.go('kharashyada') });
+  for (const b of store.beneficiaries) out.push({ kind: 'Qoys', label: b.full_name, hint: [b.village, b.district].filter(Boolean).join(', '), go: () => ctx.go('ka-faaiidaystayaal') });
+  if (can.record()) {
+    out.push({ kind: 'Ficil', label: 'Diiwaan geli tabaruc', hint: '', go: () => M.contributionForm(null, ctx) });
+    out.push({ kind: 'Ficil', label: 'Diiwaan geli kharash', hint: '', go: () => M.expenseForm(null, ctx) });
+    out.push({ kind: 'Ficil', label: 'Olole cusub', hint: '', go: () => M.campaignForm(null, ctx) });
+  }
+  return out;
+}
+
+function openPalette() {
+  if (document.getElementById('palette')) return;
+  const all = paletteIndex();
+  const input = h('input', { type: 'search', placeholder: 'Raadi olole, bixiye, tixraac, kharash ama bog…', autocomplete: 'off', 'aria-label': 'Raadi' });
+  const list = h('div', { class: 'pal-list', role: 'listbox' });
+  let hits = [];
+  let at = 0;
+  let wrap;
+  const close = () => wrap.remove();
+  const run = (i) => { const x = hits[i]; if (!x) return; close(); x.go(); };
+  const draw = () => {
+    const q = input.value.trim().toLowerCase();
+    hits = (q ? all.filter((x) => `${x.label} ${x.hint}`.toLowerCase().includes(q)) : all.filter((x) => x.kind === 'Bog' || x.kind === 'Ficil')).slice(0, 40);
+    at = Math.min(at, Math.max(0, hits.length - 1));
+    list.replaceChildren(...(hits.length ? hits.map((x, i) => h('button', {
+      type: 'button', role: 'option', class: 'pal-row', 'aria-selected': String(i === at),
+      on: { click: () => run(i), mousemove: () => { if (at !== i) { at = i; draw(); } } },
+    }, h('span', { class: 'pal-kind', text: x.kind }), h('b', { text: x.label }), x.hint ? h('small', { text: x.hint }) : null))
+      : [h('p', { class: 'pal-none', text: 'Wax lama helin.' })]));
+    list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+  };
+  input.addEventListener('input', () => { at = 0; draw(); });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); at = Math.min(hits.length - 1, at + 1); draw(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); at = Math.max(0, at - 1); draw(); }
+    else if (e.key === 'Enter') { e.preventDefault(); run(at); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(); }
+  });
+  wrap = h('div', { id: 'palette', class: 'pal-wrap', on: { click: (e) => { if (e.target === wrap) close(); } } },
+    h('div', { class: 'pal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Raadi portalka' },
+      h('div', { class: 'pal-in' }, icon('search', 18), input, h('kbd', { text: 'Esc' })),
+      list,
+      h('div', { class: 'pal-foot' }, h('span', {}, h('kbd', { text: '↑↓' }), ' u dhex mar'), h('span', {}, h('kbd', { text: 'Enter' }), ' fur'))));
+  document.body.append(wrap);
+  draw();
+  input.focus();
+}
+
+document.addEventListener('keydown', (e) => {
+  const typing = /input|textarea|select/i.test(document.activeElement?.tagName || '');
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openPalette(); }
+  else if (e.key === '/' && !typing && !document.getElementById('drawer').classList.contains('on')) { e.preventDefault(); openPalette(); }
+});
 
 /* --------------------------------------------------------------- mobile */
 
@@ -174,6 +286,7 @@ function deny(title, text) {
   document.getElementById('meRole').textContent = ROLE[profile.role]?.label || profile.role;
   document.getElementById('meAv').textContent = initials(profile.full_name);
 
+  quickAdd();
   try {
     await loadAll();
   } catch (e) {

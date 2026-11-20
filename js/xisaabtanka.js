@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi — "Sida aan u xisaabtanno": live proof of completed work and a
+ * Fiqi Group — "Sida aan u xisaabtanno": live proof of completed work and a
  * month-by-month public statement.
  *
  * Benchmarked on Open Collective, where a group's whole budget is public:
@@ -66,7 +66,7 @@ function csv(rows) {
   const lines = [['Bisha', 'Soo galay (USD)', 'Baxay (USD)', 'Farqi', 'Haraaga'].join(',')];
   for (const r of rows) lines.push([r.ym, (r.in / 100).toFixed(2), (r.out / 100).toFixed(2), (r.net / 100).toFixed(2), (r.bal / 100).toFixed(2)].join(','));
   const url = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' }));
-  const a = el('a', { href: url, download: `fiqi-xirsi-xisaab-bil-kasta.csv` });
+  const a = el('a', { href: url, download: `fiqi-group-xisaab-bil-kasta.csv` });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }

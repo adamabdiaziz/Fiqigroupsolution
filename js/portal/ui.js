@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi portal — shared UI toolkit.
+ * Fiqi Group portal — shared UI toolkit.
  *
  * Small on purpose: an element builder, a slide-in drawer for every form, a
  * confirm step for anything destructive, and formatting. Every form in the

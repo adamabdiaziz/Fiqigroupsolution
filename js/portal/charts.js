@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi portal — charts.
+ * Fiqi Group portal — charts.
  *
  * Built to a fixed spec rather than by taste:
  *   - columns <= 24px wide, 4px rounded data-end, square at the baseline

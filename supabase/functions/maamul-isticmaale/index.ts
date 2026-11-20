@@ -1,5 +1,5 @@
 /**
- * maamul-isticmaale — account administration for the Fiqi Xirsi portal.
+ * maamul-isticmaale — account administration for the Fiqi Group portal.
  *
  * Why this exists: the project sends no email (no SMTP is configured), so
  * Supabase cannot deliver invite or password-reset messages to anyone outside

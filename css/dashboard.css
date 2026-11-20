@@ -1,5 +1,5 @@
 /* ===========================================================================
-   Fiqi Xirsi — portal (maamulka.html)
+   Fiqi Group — portal (maamulka.html)
 
    A working tool, so it is quiet: a light neutral sidebar, ink-coloured type,
    and the eucalyptus accent used only where something is selected or needs
@@ -735,3 +735,9 @@ kbd {
 .dl-down { background: #f8ebe9; color: #8f2f22; }
 .dl-flat { background: #eceee9; color: var(--app-mute); }
 @media (max-width: 1100px) { .an-grid { grid-template-columns: 1fr; } }
+
+/* Fiqi Group lockup in the portal */
+.side-brand b { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.side-brand b em { font-style: normal; font-weight: 500; color: #527f6e; }
+.side-brand img { border: 0; background: transparent; width: 40px; height: 40px; }
+.side-brand img { height: 34px; width: auto; }

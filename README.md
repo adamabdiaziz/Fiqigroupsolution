@@ -1,6 +1,6 @@
-# Fiqi Xirsi — Garasho Dhaqan iyo Guri Nabaddeed
+# Fiqi Group — Garasho Dhaqan iyo Guri Nabaddeed
 
-Static website for Fiqi Xirsi, a Somali cultural organisation working on peace,
+Static website for Fiqi Group, a Somali cultural organisation working on peace,
 conflict resolution and community development. Plain HTML, CSS and ES modules —
 no build step — with a [Supabase](https://supabase.com) backend for the three
 features that need to store data.
@@ -278,7 +278,7 @@ element provides.
 
 ### `archive/`
 
-`archive/FQ Group – Fiqi Xirsi.html` is the original 1.6 MB single-file export
+`archive/FQ Group – Fiqi Group.html` is the original 1.6 MB single-file export
 this repository was unpacked from, kept for provenance. Everything in it now
 exists as a real file: 14 images, 20 Spectral font subsets and the
 `image-slot.js` component were base64-encoded inside it. Its header carries the

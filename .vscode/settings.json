@@ -8,7 +8,7 @@
   "[sql]": { "editor.tabSize": 2 },
   "sqltools.connections": [
     {
-      "name": "Fiqi Xirsi — Supabase (pooler)",
+      "name": "Fiqi Group — Supabase (pooler)",
       "driver": "PostgreSQL",
       "server": "aws-0-eu-central-1.pooler.supabase.com",
       "port": 6543,
@@ -19,7 +19,7 @@
   ],
   "cSpell.words": [
     "Buurtinle", "Ceelasha", "Diiwaanka", "Fiqi", "Nugaal", "Soomaaliya",
-    "Xirsi", "berkadaha", "bulshada", "ceelka", "dhaqan", "diiwaan",
+    "berkadaha", "bulshada", "ceelka", "dhaqan", "diiwaan",
     "gobolka", "nabadda", "supabase", "tuulada", "xaaladda"
   ]
 }

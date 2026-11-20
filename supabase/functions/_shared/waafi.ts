@@ -89,7 +89,7 @@ export function purchaseBody(c: Creds, o: { phone: string; amount: number; refer
 export function registerWebhookBody(c: Creds, url: string) {
   return envelope('WEBHOOK_REGISTER', {
     merchantUid: c.merchantUid, storeId: c.storeId, hppKey: c.hppKey,
-    url, description: 'Fiqi Xirsi - tabarucaadka ololeyaasha',
+    url, description: 'Fiqi Group - tabarucaadka ololeyaasha',
   });
 }
 

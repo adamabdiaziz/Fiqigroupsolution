@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi portal — boot, navigation and routing.
+ * Fiqi Group portal — boot, navigation and routing.
  *
  * The sidebar is grouped by job (money, people, community services,
  * administration) and filtered by role: a member sees a short personal
@@ -129,7 +129,7 @@ function render() {
       h('span', { 'aria-hidden': 'true', text: '/' }),
       href && i < trail.length - 1 ? h('a', { href, text: label }) : h('b', { text: label }),
     ]));
-  document.title = `${trail[trail.length - 1][0]} — Fiqi Xirsi`;
+  document.title = `${trail[trail.length - 1][0]} — Fiqi Group`;
 
   const page = document.getElementById('page');
   page.replaceChildren(
@@ -262,7 +262,7 @@ document.getElementById('signOut').addEventListener('click', async () => {
 
 function deny(title, text) {
   document.body.replaceChildren(h('div', { style: 'max-width:520px;margin:16vh auto;padding:0 24px;text-align:center;font-family:inherit' },
-    h('img', { src: 'assets/img/logo.jpg', alt: '', width: 56, height: 56, style: 'border-radius:12px;margin-bottom:18px' }),
+    h('img', { src: 'assets/img/mark.png', alt: '', width: 56, height: 56, style: 'border-radius:12px;margin-bottom:18px' }),
     h('h1', { style: 'font-size:26px', text: title }),
     h('p', { style: 'color:#6d7871;margin-top:10px;line-height:1.6', text }),
     h('p', { style: 'margin-top:22px;display:flex;gap:10px;justify-content:center' },

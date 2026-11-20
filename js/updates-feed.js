@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi — public feed of campaign updates and proof of completed work.
+ * Fiqi Group — public feed of campaign updates and proof of completed work.
  *
  * Reads campaign_updates_public, which only contains published posts on
  * published campaigns. A completion proof shows two names: who wrote it and

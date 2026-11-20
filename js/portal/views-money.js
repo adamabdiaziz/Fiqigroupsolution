@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi portal — the money views.
+ * Fiqi Group portal — the money views.
  * Each view returns { title, sub, actions, body }; app.js frames it.
  */
 import { activeMatch, matchForm, matchPanel } from './views-members.js';
@@ -806,7 +806,7 @@ function smsBox({ amount, cur, ref, phone, method }) {
 function receiptDrawer(c) {
   const url = `${location.href.replace(/maamulka\.html.*$/, '')}rasiid.html?r=${c.receipt_token}`;
   const digits = String(c.donor_phone || '').replace(/\D/g, '');
-  const text = `Asc ${c.donor_name}, mahadsanid. Rasiidka tabarucaaga ${money(c.amount, c.currency)}: ${url} — ${store.settings?.org_name || 'Fiqi Xirsi'}`;
+  const text = `Asc ${c.donor_name}, mahadsanid. Rasiidka tabarucaaga ${money(c.amount, c.currency)}: ${url} — ${store.settings?.org_name || 'Fiqi Group'}`;
   openDrawer({
     title: 'Rasiidka', sub: `${c.donor_name} · ${money(c.amount, c.currency)}`, hideSubmit: true, cancel: 'Xir',
     body: h('div', { style: 'display:grid;gap:14px' },

@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi portal — campaign updates and proof of completed work.
+ * Fiqi Group portal — campaign updates and proof of completed work.
  *
  * Benchmarked on GoFundMe and LaunchGood, where organisers post progress
  * updates that donors read (and that bring them back), and on the site's own

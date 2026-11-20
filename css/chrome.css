@@ -1,5 +1,5 @@
 /* ===========================================================================
-   Fiqi Xirsi — site chrome: header, navigation, footer.
+   Fiqi Group — site chrome: header, navigation, footer.
    Injected by js/chrome.js so every page carries the same one.
 
    The old header put nine links in a single row; below about 1100px they
@@ -400,3 +400,23 @@ body.nav-open { overflow: hidden; }
   background: var(--gold); box-shadow: none;
 }
 .sf-col a.sh-cta:hover { background: var(--gold-400); transform: none; }
+
+/* ------------------------------------------------- Fiqi Group lockup */
+.sh-brand { gap: 13px; }
+.sh-brand img { height: 46px; width: 46px; object-fit: contain; transition: transform .3s ease; }
+.sh-brand:hover img { transform: translateY(-1px) scale(1.03); }
+.sh-brand > span { border-inline-start: 1px solid var(--line-2); padding-inline-start: 13px; }
+.sh-brand b { font-size: 20px; font-weight: 600; letter-spacing: -.015em; }
+.sh-brand b em { font-style: normal; font-weight: 500; color: var(--mint-500); }
+.sh-brand span span { font-size: 9.5px; letter-spacing: .12em; margin-top: 4px; }
+@media (max-width: 520px) {
+  .sh-brand > span { border: 0; padding: 0; }
+  .sh-brand img { height: 36px; width: 36px; }
+  .sh-brand b { font-size: 17px; }
+}
+/* footer: the emblem sits on its own light tile against the dark band */
+.sf .sh-brand b em, .sf-brand b em { color: #9dbcae; }
+.sh-brand img { height: 40px; width: auto; }
+@media (max-width: 520px) { .sh-brand img { height: 32px; width: auto; } }
+.sf-brand img { height: 48px; width: auto; padding: 6px 10px; border-radius: 12px; background: #fff; }
+.sf-brand b em { font-style: normal; font-weight: 500; color: #9dbcae; }

@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi portal — Falanqayn (analytics).
+ * Fiqi Group portal — Falanqayn (analytics).
  *
  * The questions a treasurer and committee actually ask, each answered by
  * one chart (with a table view behind it):

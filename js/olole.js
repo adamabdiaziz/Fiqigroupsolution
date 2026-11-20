@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi — public campaign page, reached as olole.html?olole=<slug>.
+ * Fiqi Group — public campaign page, reached as olole.html?olole=<slug>.
  *
  * Everything here comes from views the anon key may read: campaign_totals,
  * contributions_public, expenses_public and fund_totals. Phone numbers,
@@ -83,7 +83,7 @@ function render(c, gifts, spends, funds, pay, updates, org, match) {
   const closed = c.status === 'xiran';
   const shareUrl = `${location.origin}${location.pathname}?olole=${encodeURIComponent(c.slug)}`;
 
-  document.title = `${c.title} — Fiqi Xirsi`;
+  document.title = `${c.title} — Fiqi Group`;
 
   /* cover ---------------------------------------------------------------- */
   const cover = el('div', { className: 'cmp-cover' });

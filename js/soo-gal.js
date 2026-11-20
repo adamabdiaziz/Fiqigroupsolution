@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi — sign in (soo-gal.html).
+ * Fiqi Group — sign in (soo-gal.html).
  *
  * Two ways in — Google, or email and password — then, only for accounts that
  * have turned it on, a six-digit code from an authenticator app. There is no
@@ -197,7 +197,7 @@ $('forgotBack').addEventListener('click', () => show('pw'));
   if (wa) {
     const a = document.createElement('a');
     a.className = 'af-btn';
-    a.href = `https://wa.me/${wa}?text=${encodeURIComponent(`Asc, furaha portalka ${s.org_name || 'Fiqi Xirsi'} waan ilaaway. Fadlan ii soo dir xiriir cusub.`)}`;
+    a.href = `https://wa.me/${wa}?text=${encodeURIComponent(`Asc, furaha portalka ${s.org_name || 'Fiqi Group'} waan ilaaway. Fadlan ii soo dir xiriir cusub.`)}`;
     a.target = '_blank'; a.rel = 'noopener';
     a.textContent = 'Weydii maamulaha — WhatsApp';
     items.push(a);

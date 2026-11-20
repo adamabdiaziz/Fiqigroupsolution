@@ -1,4 +1,4 @@
-/* Fiqi Xirsi — shared page behaviour: sticky nav, scroll reveals, count-up
+/* Fiqi Group — shared page behaviour: sticky nav, scroll reveals, count-up
    stats, toast helper, and the "get involved" shortcuts. Loaded by both
    index.html and diiwaanka-ceelasha.html; every block is a no-op when the
    elements it targets are absent from the page. */

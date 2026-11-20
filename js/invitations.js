@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi — Casuumadda Caaqillada (elder invitations).
+ * Fiqi Group — Casuumadda Caaqillada (elder invitations).
  *
  * Composes a Somali invitation from the form, previews it live, opens it in
  * WhatsApp, and logs the invitation to public.invitations. That table is
@@ -82,7 +82,7 @@ function compose() {
     'Joogitaankaaga iyo xikmaddaada waxay qiimo weyn u leeyihiin kulankan.',
     '',
     'Mahadsanid,',
-    sender ? `${sender} — Fiqi Xirsi` : 'Fiqi Xirsi',
+    sender ? `${sender} — Fiqi Group` : 'Fiqi Group',
     'Garasho Dhaqan iyo Guri Nabaddeed'
   );
 

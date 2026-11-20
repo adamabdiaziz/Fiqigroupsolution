@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi portal — data access and permissions.
+ * Fiqi Group portal — data access and permissions.
  *
  * `can` decides what the interface OFFERS. It is never what protects the
  * data: every table re-checks the role in Postgres through Row Level

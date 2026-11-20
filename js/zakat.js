@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi — zakat calculator (Taageer page).
+ * Fiqi Group — zakat calculator (Taageer page).
  *
  * Benchmarked on the calculators Muslim giving platforms put next to their
  * zakat campaigns: add up zakatable wealth, subtract debts due now, compare

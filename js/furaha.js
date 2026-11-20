@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi — choose a password from a one-time link (furaha.html).
+ * Fiqi Group — choose a password from a one-time link (furaha.html).
  *
  * Reached from the invite or reset link an administrator sends. The auth
  * library turns the link into a short session; this page uses that session

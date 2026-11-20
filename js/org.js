@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi — public organisation details, read from org_settings.
+ * Fiqi Group — public organisation details, read from org_settings.
  *
  * The footer and the donation page show whatever an administrator has saved
  * in Dejinta. Nothing here is typed into the HTML, so changing a phone number

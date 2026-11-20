@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi portal — online payments (WaafiPay).
+ * Fiqi Group portal — online payments (WaafiPay).
  *
  * Two pieces:
  *   payments(ctx)      the list of every online attempt, for reconciliation

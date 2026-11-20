@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi — a donor's receipt (rasiid.html?r=<token>).
+ * Fiqi Group — a donor's receipt (rasiid.html?r=<token>).
  *
  * Reads through the public receipt() function, which needs the unguessable
  * token in the link: the receipt number alone opens nothing. The function
@@ -35,14 +35,14 @@ function state(text) {
   const r = Array.isArray(data) ? data[0] : data;
   if (!r) { state('Rasiidkan ma jiro, ama tabaruca weli lama xaqiijin.'); return; }
 
-  document.title = `Rasiid ${r.receipt_no} — ${r.org_name || 'Fiqi Xirsi'}`;
+  document.title = `Rasiid ${r.receipt_no} — ${r.org_name || 'Fiqi Group'}`;
   const row = (k, v) => (v ? el('div', {}, el('span', { textContent: k }), el('span', { textContent: v })) : null);
 
   $('view').replaceChildren(
     el('div', { className: 'rc-top' },
       el('div', { className: 'rc-brand' },
-        el('img', { src: 'assets/img/logo.jpg', alt: '' }),
-        el('div', {}, el('b', { textContent: r.org_name || 'Fiqi Xirsi' }), el('small', { textContent: r.org_address || '' }))),
+        el('img', { src: 'assets/img/mark-wide.png', alt: '' }),
+        el('div', {}, el('b', { textContent: r.org_name || 'Fiqi Group' }), el('small', { textContent: r.org_address || '' }))),
       el('div', { className: 'rc-no' }, el('small', { textContent: 'Rasiid' }), el('b', { textContent: r.receipt_no }))),
     el('div', { className: 'rc-amt' },
       el('small', { textContent: 'Waxaa la helay' }),
@@ -57,7 +57,7 @@ function state(text) {
       row('Waxaa diiwaan geliyay', r.recorded_by)),
     el('div', { className: 'rc-foot' },
       'Mahadsanid. Lacagtan waxaa lagu diiwaan geliyay diiwaanka xisaabtanka ee ',
-      el('b', { textContent: r.org_name || 'Fiqi Xirsi' }),
+      el('b', { textContent: r.org_name || 'Fiqi Group' }),
       '. Kharash kasta oo laga bixiyo waxaa ansixiya xubin guddi oo aan ahayn qofka diiwaan geliyay.',
       r.org_phone ? el('div', { textContent: `Su'aal: ${r.org_phone}`, style: 'margin-top:6px' }) : null));
 

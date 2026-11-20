@@ -9,7 +9,7 @@ It needs a merchant account, six secrets and one button press.
 WaafiPay accounts are opened **in person** at a WAAFI office: Hormuud (EVC Plus),
 Telesom (Zaad) or Golis (Sahal) / WAAFI SAB.
 
-- **Ask first whether they accept an unregistered community organisation.** Bring the committee's ID documents, a letter describing Fiqi Xirsi, and the phone number that will receive settlements.
+- **Ask first whether they accept an unregistered community organisation.** Bring the committee's ID documents, a letter describing Fiqi Group, and the phone number that will receive settlements.
 - **Ask for both a sandbox (test) and a live account.**
 - **Ask for every one of these values:**
 

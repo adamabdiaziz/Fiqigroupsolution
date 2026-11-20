@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi — contact form, wired to Supabase.
+ * Fiqi Group — contact form, wired to Supabase.
  *
  * Replaces the original mock handler, which showed a success toast without
  * sending anything. Submissions land in public.contact_messages; the RLS

@@ -1,5 +1,5 @@
 /* ===========================================================================
-   Fiqi Xirsi — authentication screens (soo-gal.html, furaha.html)
+   Fiqi Group — authentication screens (soo-gal.html, furaha.html)
    The photographic brand panel lives in portal.css; this is the form side.
    =========================================================================== */
 
@@ -140,3 +140,6 @@
 
 .af-trust { display: flex; gap: 8px; align-items: flex-start; margin: 18px 0 0; font-size: 12.5px; line-height: 1.5; color: #6d7871; }
 .af-trust svg { flex: none; margin-top: 1px; color: #3f6b5c; }
+.auth-logo b em { font-style: normal; font-weight: 500; color: #527f6e; }
+.auth-logo img { border: 0; background: transparent; width: 44px; height: 44px; }
+.auth-logo img { height: 36px; width: auto; }

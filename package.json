@@ -2,7 +2,7 @@
   "name": "fiqigroupsolution",
   "version": "1.0.0",
   "private": true,
-  "description": "Fiqi Xirsi — Garasho Dhaqan iyo Guri Nabaddeed. Static site with a Supabase-backed contact form and well registry (Diiwaanka Ceelasha).",
+  "description": "Fiqi Group — Garasho Dhaqan iyo Guri Nabaddeed. Static site with a Supabase-backed contact form and well registry (Diiwaanka Ceelasha).",
   "homepage": "https://github.com/fiqigroup2026-dev/Fiqigroupsolution",
   "license": "UNLICENSED",
   "type": "module",

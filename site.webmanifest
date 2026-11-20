@@ -1,0 +1,19 @@
+{
+  "name": "Fiqi Group",
+  "short_name": "Fiqi Group",
+  "description": "Garasho Dhaqan iyo Guri Nabaddeed — nabad, dhaqan iyo horumar bulsho, lacag kasta oo la xisaabtamo.",
+  "lang": "so",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6faf8",
+  "theme_color": "#1c3a30",
+  "icons": [
+    { "src": "/assets/img/mark.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/img/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Ololeyaasha", "url": "/ololeyaasha.html" },
+    { "name": "Portalka", "url": "/maamulka.html" }
+  ]
+}

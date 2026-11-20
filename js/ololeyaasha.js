@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi — public accountability page.
+ * Fiqi Group — public accountability page.
  *
  * Reads only what the anon key is allowed to read: published campaigns, their
  * totals, per-fund balances, and approved expenses. It cannot see who gave or

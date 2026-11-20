@@ -1,6 +1,6 @@
 # Image credits
 
-Photographs in this folder that did not come from Fiqi Xirsi itself are listed
+Photographs in this folder that did not come from Fiqi Group itself are listed
 here with their source and licence. Keep this file updated when adding any
 image you did not take.
 
@@ -19,7 +19,7 @@ image you did not take.
 Illustrative photographs from Wikimedia Commons. Each one is shown on the site
 with a visible caption saying it is illustrative, where it was taken and who
 took it — this is an accountability site, and an uncaptioned photo of someone
-else's project could be read as evidence of Fiqi Xirsi's own work. Keep them
+else's project could be read as evidence of Fiqi Group's own work. Keep them
 out of evidence sections (completed work, campaign covers).
 
 All are **CC0 1.0** (public-domain dedication).
@@ -46,7 +46,7 @@ elders' own photos, with their consent.
 ## Everything else
 
 `logo.jpg`, `hero.webp`, `about.webp`, `story.webp`, `news-*.webp` and
-`elder-*.jpg` came from the original Fiqi Xirsi page bundle and are assumed to
+`elder-*.jpg` came from the original Fiqi Group page bundle and are assumed to
 belong to the organisation. If any of them was taken from elsewhere, replace it
 or add its source here.
 
@@ -55,4 +55,4 @@ or add its source here.
 `assets/fonts/spectral-*.woff2` are subsets of **Spectral**, © 2017 The
 Spectral Project Authors, under the SIL Open Font License 1.1. The full licence
 text is preserved in the header comment of
-`archive/FQ Group – Fiqi Xirsi.html`.
+`archive/FQ Group – Fiqi Group.html`.

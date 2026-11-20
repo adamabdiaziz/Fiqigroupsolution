@@ -67,7 +67,7 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Fiqi Xirsi — dev server on http://localhost:${PORT}`);
+  console.log(`Fiqi Group — dev server on http://localhost:${PORT}`);
   console.log(`  index:    http://localhost:${PORT}/`);
   console.log(`  ceelasha: http://localhost:${PORT}/diiwaanka-ceelasha.html`);
 });

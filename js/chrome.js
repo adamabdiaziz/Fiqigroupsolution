@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi — the site header and footer, defined once and injected into
+ * Fiqi Group — the site header and footer, defined once and injected into
  * every page. Put <div data-site-header></div> and <div data-site-footer></div>
  * in a page and this fills them.
  *
@@ -128,9 +128,9 @@ function header() {
   return `
   <header class="sh" id="siteHeader">
     <div class="sh-in">
-      <a class="sh-brand" href="index.html" aria-label="Fiqi Xirsi">
-        <img src="assets/img/logo.jpg" alt="" width="42" height="42">
-        <span><b>Fiqi Xirsi</b><span>Garasho Dhaqan iyo Guri Nabaddeed</span></span>
+      <a class="sh-brand" href="index.html" aria-label="Fiqi Group">
+        <img src="assets/img/mark-wide.png" alt="" width="65" height="40">
+        <span><b>Fiqi <em>Group</em></b><span>Garasho Dhaqan iyo Guri Nabaddeed</span></span>
       </a>
       <nav class="sh-nav" aria-label="Habaynta guud">${groups}</nav>
       <div class="sh-act">
@@ -162,8 +162,8 @@ function footer() {
       <div class="sf-top">
         <div class="sf-brand-cell">
           <a class="sf-brand" href="index.html">
-            <img src="assets/img/logo.jpg" alt="" width="46" height="46">
-            <span><b>Fiqi Xirsi</b><span>Garasho Dhaqan iyo Guri Nabaddeed</span></span>
+            <img src="assets/img/mark-wide.png" alt="" width="68" height="42">
+            <span><b>Fiqi <em>Group</em></b><span>Garasho Dhaqan iyo Guri Nabaddeed</span></span>
           </a>
           <p class="sf-blurb">
             Urur dhaqan oo bulshada uga shaqeeya nabadda, xallinta khilaafaadka iyo
@@ -207,7 +207,7 @@ function footer() {
       </div>
 
       <div class="sf-bottom">
-        <span>&copy; ${year} Fiqi Xirsi. Dhammaan xuquuqaha way xifdisan yihiin.</span>
+        <span>&copy; ${year} Fiqi Group. Dhammaan xuquuqaha way xifdisan yihiin.</span>
         <nav aria-label="Qaanuunno">
           <a href="siyaasadda.html">Asturnaanta</a>
           <a href="siyaasadda.html#ilaalinta">Ilaalinta caruurta</a>

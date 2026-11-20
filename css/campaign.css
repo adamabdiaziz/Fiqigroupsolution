@@ -1,5 +1,5 @@
 /* ===========================================================================
-   Fiqi Xirsi — campaign page.
+   Fiqi Group — campaign page.
 
    Laid out the way a community fundraising page has to be: the number people
    came for is the largest thing on the page, the proof sits directly under it,
@@ -406,7 +406,7 @@
   font-size: 16px;
 }
 .pst-top { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 18px; color: var(--mint-700); }
-.pst-logo { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; }
+.pst-logo { height: 46px; width: auto; }
 .pst-kick { margin: 18px 0 0; font-size: 14px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--mint-600); }
 .pst h1 { font-size: clamp(30px, 6.4vw, 58px); line-height: 1.08; margin: 0; letter-spacing: -.01em; }
 .pst-sum { font-size: 18px; line-height: 1.55; color: #3c4a43; margin: 0; }

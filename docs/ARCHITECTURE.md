@@ -1,6 +1,6 @@
 # How the portal works, and how its data reaches the public pages
 
-Fiqi Xirsi is a static site (HTML, CSS, ES modules, no build step) on GitHub
+Fiqi Group is a static site (HTML, CSS, ES modules, no build step) on GitHub
 Pages, backed by one Supabase project (`bqcvittywmifvpbhztnw`). There is no
 application server of our own. Every rule that matters, such as who may approve
 or what the public may see, is enforced **inside Postgres**. The browser is

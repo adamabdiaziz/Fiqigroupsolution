@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi portal — member dues (xubinnimo) and matching gifts (isku-dhig).
+ * Fiqi Group portal — member dues (xubinnimo) and matching gifts (isku-dhig).
  *
  * Dues: a welfare association lives on members paying a small amount every
  * month. Each payment is an ordinary contribution tagged with the member and
@@ -51,7 +51,7 @@ const waLink = (phone, text) => {
   const d = String(phone || '').replace(/\D/g, '');
   return `https://wa.me/${d.length >= 7 ? d : ''}?text=${encodeURIComponent(text)}`;
 };
-const orgName = () => store.settings?.org_name || 'Fiqi Xirsi';
+const orgName = () => store.settings?.org_name || 'Fiqi Group';
 
 function grid(m, st) {
   const now = thisMonth();

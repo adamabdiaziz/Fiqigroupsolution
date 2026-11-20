@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi — public Supabase configuration.
+ * Fiqi Group — public Supabase configuration.
  *
  * Both values below are PUBLIC by design. The anon key is a browser key: it
  * only ever grants what the Row Level Security policies in supabase/migrations

@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi — Diiwaanka Ceelasha (well registry).
+ * Fiqi Group — Diiwaanka Ceelasha (well registry).
  *
  * Reads approved wells from public.wells and lets a visitor submit a new one
  * for review. The RLS policies in supabase/migrations/20261119090100_wells.sql

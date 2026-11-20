@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi — "Bixi hadda": a donor pays from their own mobile wallet
+ * Fiqi Group — "Bixi hadda": a donor pays from their own mobile wallet
  * (EVC Plus, Zaad, Sahal) through WaafiPay, without leaving the page.
  *
  * The browser never sees a WaafiPay key. It sends the gift details to the
@@ -137,7 +137,7 @@ export function openGive(c, opts = {}) {
       submit,
       el('p', { className: 'gv-fine' },
         document.createTextNode('Telefoonkaaga ayaa lagu weydiin doonaa PIN-ka. Lacagta waxaa qaada WaafiPay — '),
-        el('b', { textContent: 'Fiqi Xirsi ma arko PIN-kaaga.' }),
+        el('b', { textContent: 'Fiqi Group ma arko PIN-kaaga.' }),
         opts.note ? document.createTextNode(' ' + opts.note) : null));
 
     f.addEventListener('submit', (e) => {

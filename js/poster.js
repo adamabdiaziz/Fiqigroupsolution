@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi — a printable A4 poster for a campaign, with a QR code.
+ * Fiqi Group — a printable A4 poster for a campaign, with a QR code.
  *
  * Much community giving starts on a mosque noticeboard, at a meeting or in a
  * shop window, not online. The poster carries the campaign, the payment
@@ -53,8 +53,8 @@ export async function openPoster({ c, raised, goal, url, org = {} }) {
 
   const poster = el('div', { className: 'pst', id: 'pst' },
     el('div', { className: 'pst-top' },
-      el('img', { src: 'assets/img/logo.jpg', alt: '', className: 'pst-logo' }),
-      el('span', { textContent: org.org_name || 'Fiqi Xirsi' })),
+      el('img', { src: 'assets/img/mark-wide.png', alt: '', className: 'pst-logo' }),
+      el('span', { textContent: org.org_name || 'Fiqi Group' })),
     el('p', { className: 'pst-kick', textContent: c.category || 'Olole' }),
     el('h1', { textContent: c.title }),
     c.summary ? el('p', { className: 'pst-sum', textContent: c.summary }) : null,

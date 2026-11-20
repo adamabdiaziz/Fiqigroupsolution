@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi — live data on the landing page.
+ * Fiqi Group — live data on the landing page.
  *
  * Read from public, aggregate-only views; nothing here is typed into the
  * HTML. When the ledger is still empty the page says so in words instead of

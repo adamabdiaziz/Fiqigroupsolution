@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi portal — operations views: the approvals inbox, donors,
+ * Fiqi Group portal — operations views: the approvals inbox, donors,
  * beneficiaries, wells, messages, activity, users, settings and help.
  */
 import {
@@ -29,7 +29,7 @@ const waLink = (phone, text) => {
   return `https://wa.me/${digits.length >= 7 ? digits : ''}?text=${encodeURIComponent(text)}`;
 };
 const days = (iso) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 864e5));
-const orgName = () => store.settings?.org_name || 'Fiqi Xirsi';
+const orgName = () => store.settings?.org_name || 'Fiqi Group';
 
 /* =================================================================== */
 /* INBOX — everything waiting on a person                              */
@@ -704,7 +704,7 @@ function mfaCard(ctx) {
     box.replaceChildren(
       h('p', { style: 'font-size:14px;color:var(--app-ink-2)', text: ['maamule', 'xisaabiye'].includes(me.profile.role) ? 'Doorkaaga wuxuu maareeyaa lacag iyo akoonno — waxaa si adag lagula talinayaa inaad shido.' : 'Ikhtiyaari — laakiin waxay ilaalisaa akoonkaaga haddii furahaagu baxo.' }),
       h('div', {}, btn('Shid 2FA', 'pri', async () => {
-        const enr = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Fiqi Xirsi ${Date.now()}` });
+        const enr = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Fiqi Group ${Date.now()}` });
         if (enr.error) { toast(dbMessage(enr.error)); return; }
         const code = inp({ inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, placeholder: '123456', style: 'font-size:22px;letter-spacing:.3em;text-align:center' });
         const qr = h('img', { src: enr.data.totp.qr_code, alt: 'QR code — ku sawir app-ka xaqiijinta', width: 200, height: 200, style: 'background:#fff;border:1px solid var(--app-line);border-radius:12px;padding:8px' });

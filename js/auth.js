@@ -1,5 +1,5 @@
 /**
- * Fiqi Xirsi — session and role handling, shared by every portal page.
+ * Fiqi Group — session and role handling, shared by every portal page.
  *
  * The role returned here drives what the UI offers, but it is never what
  * secures anything: every table has Row Level Security policies that check

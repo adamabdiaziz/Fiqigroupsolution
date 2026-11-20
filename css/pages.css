@@ -307,7 +307,7 @@ a.way:focus-visible { outline: 2px solid #e8c987; outline-offset: 2px; }
 .ol-empty p { color: var(--ink-2); line-height: 1.65; margin: 0 auto; max-width: 52ch; }
 .ol-empty ul { list-style: none; padding: 0; margin: 20px auto 0; display: grid; gap: 8px; max-width: 360px; text-align: start; }
 .ol-empty li { display: flex; gap: 10px; align-items: center; font-size: 14.5px; color: var(--ink-2); }
-.ol-empty li::before { content: "✓"; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--mint-soft); color: var(--mint-700); font-size: 12px; font-weight: 700; flex: none; }
+.ol-empty li::before { content: ""; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--mint-soft); color: var(--mint-700); font-size: 12px; font-weight: 700; flex: none; }
 .ol-empty-acts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
 
 /* ------------------------------------------------------ zakat calculator */
@@ -358,3 +358,15 @@ a.way:focus-visible { outline: 2px solid #e8c987; outline-offset: 2px; }
 @media (min-width: 561px) {
   .zk-l { min-height: 2.9em; display: flex; align-items: flex-end; }   /* inputs line up across a row */
 }
+
+/* the tick is a line icon (mask) in the text colour, not a character */
+.ol-empty li::before { color: inherit; background: currentColor !important; border-radius: 0 !important; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 10.3 3.6 3.6 7.4-7.6'/%3E%3C/svg%3E") center / 16px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 10.3 3.6 3.6 7.4-7.6'/%3E%3C/svg%3E") center / 16px no-repeat; }
+
+/* privacy policy details */
+.pv-h { font-size: 19px; margin: 30px 0 10px; }
+.pv-table { display: grid; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
+.pv-table > div { display: grid; grid-template-columns: 1.4fr 1fr 1.2fr; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); align-items: baseline; font-size: 14.5px; }
+.pv-table > div:last-child { border-bottom: 0; }
+.pv-table b { font-weight: 600; }
+.pv-table small { color: var(--muted); font-size: 12.5px; }
+@media (max-width: 640px) { .pv-table > div { grid-template-columns: 1fr; gap: 2px; } }

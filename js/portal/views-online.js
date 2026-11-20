@@ -9,7 +9,7 @@
  * The browser never sees a WaafiPay key. "config" reports only whether each
  * secret exists; the values stay in Supabase.
  */
-import { h, btn, tag, fld, ta, empty, seg, money, soDate, ago, toast, confirmStep } from './ui.js';
+import { icon, h, btn, tag, fld, ta, empty, seg, money, soDate, ago, toast, confirmStep } from './ui.js';
 import { supabase, store, me, can, write, campaignTitle, sum } from './data.js';
 
 const F = { status: 'all' };
@@ -164,7 +164,7 @@ export function onlineSettings(ctx) {
     const admin = can.admin();
 
     const checklist = h('div', { class: 'olist' }, Object.entries(SECRET_LABEL).map(([k, label]) =>
-      h('div', { class: 'olist-row' }, tag(cfg.secrets[k] ? '✓' : '—', cfg.secrets[k] ? 'ok' : 'mute'), h('span', { text: label }),
+      h('div', { class: 'olist-row' }, h('span', { class: `tag t-${cfg.secrets[k] ? 'ok' : 'mute'}` }, cfg.secrets[k] ? icon('check', 13) : '—'), h('span', { text: label }),
         h('code', { text: k }))));
 
     const host = cfg.host
@@ -172,7 +172,7 @@ export function onlineSettings(ctx) {
       : null;
 
     const hook = h('div', { class: 'olist-row', style: 'margin-top:6px' },
-      tag(cfg.webhook.registered ? '✓' : '—', cfg.webhook.registered ? 'ok' : 'mute'),
+      h('span', { class: `tag t-${cfg.webhook.registered ? 'ok' : 'mute'}` }, cfg.webhook.registered ? icon('check', 13) : '—'),
       h('span', { text: cfg.webhook.registered ? `Webhook waa diiwaan gashan yahay (${soDate(cfg.webhook.registered_at)})` : 'Webhook weli lama diiwaan gelin' }),
       admin && cfg.secrets.WAAFI_STORE_ID && cfg.secrets.WAAFI_HPP_KEY
         ? btn(cfg.webhook.registered ? 'Dib u diiwaan geli' : 'Diiwaan geli', 'sec', async (e) => {

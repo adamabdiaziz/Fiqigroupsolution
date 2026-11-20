@@ -37,7 +37,7 @@
   function toast(msg){
     var el = document.getElementById('toast');
     if (!el) return;
-    el.innerHTML = '<svg width="17" height="17" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" fill="#c2902f"/><path d="M6.5 10.2l2.3 2.3L14 7.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' + msg;
+    el.innerHTML = '<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.4"/><path d="m6.8 10.2 2.2 2.2 4.3-4.5"/></svg>' + msg;
     el.style.opacity = '1'; el.style.transform = 'translateX(-50%) translateY(0)';
     clearTimeout(toastT);
     toastT = setTimeout(function(){ el.style.opacity='0'; el.style.transform='translateX(-50%) translateY(20px)'; }, 2800);

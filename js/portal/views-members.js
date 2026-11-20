@@ -63,7 +63,7 @@ function grid(m, st) {
     const cls = before ? 'dg-na' : ok ? 'dg-ok' : mo === now ? 'dg-now' : 'dg-late';
     const what = before ? 'Ka hor intaanu ku biirin' : ok ? 'La bixiyay' : mo === now ? 'Bishan — weli' : 'Lama bixin';
     cells.push(h('span', { class: `dg ${cls}`, title: `${monthLabel(mo)}: ${what}` },
-      h('i', { 'aria-hidden': 'true', text: ok ? '✓' : before ? '' : mo === now ? '·' : '!' }),
+      h('i', { 'aria-hidden': 'true' }, ok ? icon('check', 14) : before ? null : mo === now ? icon('dot', 14) : icon('alert', 13)),
       h('small', { text: MONTHS[Number(mo.slice(5, 7)) - 1] })));
   }
   return h('div', { class: 'dgrid', role: 'img', 'aria-label': `6-da bilood ee ugu dambeeyay: ${cells.map((c) => c.title).join(', ')}` }, cells);
@@ -148,7 +148,7 @@ export function members(ctx) {
             m.phone && st.unpaid.length ? h('a', { class: 'b b-ghost b-sm', target: '_blank', rel: 'noopener', title: 'Xasuusi WhatsApp',
               href: waLink(m.phone, `Asc ${m.full_name}, xasuusin xubinnimo: ${st.unpaid.length} bil (${st.unpaid.slice(0, 4).map(monthLabel).join(', ')}${st.unpaid.length > 4 ? '…' : ''}) — ${money(st.unpaid.length * m.monthly_amount, m.currency)}. Haddii aad bixisay, noo soo dir tixraaca SMS-ka. Mahadsanid — ${orgName()}.`) }, icon('send', 15)) : null,
             can.record() ? btn('', 'ghost', () => memberForm(m, ctx), { sm: true, icon: 'edit', title: 'Wax ka bedel' }) : null))))))
-        : empty({ ic: 'check', title: F.show === 'behind' ? 'Cidna kama dambayso' : 'Waxba lama helin', text: F.show === 'behind' ? 'Xubin kasta wuu bixiyay bilihii hore. 👏' : 'Bedel shaandhaynta ama raadinta.' }),
+        : empty({ ic: 'check', title: F.show === 'behind' ? 'Cidna kama dambayso' : 'Waxba lama helin', text: F.show === 'behind' ? 'Xubin kasta wuu bixiyay bilihii hore.' : 'Bedel shaandhaynta ama raadinta.' }),
       remindAll > 1 ? h('p', { class: 'note note-plain', style: 'margin-top:14px', text: `${remindAll} xubnood oo ka dambeeya ayaa taleefan leh — riix calaamadda WhatsApp ee saf kasta si aad xasuusin shakhsi ah ugu dirto. Fariin shakhsi ah ayaa ka shaqeysa fariin guud.` }) : null),
   };
 }
@@ -171,7 +171,7 @@ function myDues(m) {
         : h('p', { class: 'note note-plain', style: 'margin-bottom:16px', text: 'Mahadsanid — bilihii hore oo dhan waa la bixiyay.' }),
       h('div', { class: 'dgrid dgrid-lg' }, months.map((mo) => {
         const ok = st.paid.has(mo);
-        return h('span', { class: `dg ${ok ? 'dg-ok' : mo === thisMonth() ? 'dg-now' : 'dg-late'}` }, h('i', { text: ok ? '✓' : mo === thisMonth() ? '·' : '!' }), h('small', { text: monthLabel(mo) }));
+        return h('span', { class: `dg ${ok ? 'dg-ok' : mo === thisMonth() ? 'dg-now' : 'dg-late'}` }, h('i', { 'aria-hidden': 'true' }, ok ? icon('check', 16) : mo === thisMonth() ? icon('dot', 16) : icon('alert', 15)), h('small', { text: monthLabel(mo) }));
       }))),
   };
 }

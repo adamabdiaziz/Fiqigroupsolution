@@ -6,6 +6,7 @@
  * policy lets anonymous visitors INSERT and nobody SELECT, so messages are
  * readable only from the Supabase dashboard or with the service_role key.
  */
+import { icon } from './icons.js';
 import { supabase, GENERIC_ERROR } from './supabase-client.js';
 
 const form = document.getElementById('contactForm');
@@ -22,7 +23,7 @@ if (form) {
 
   const say = (text, ok) => {
     if (!note) return;
-    note.textContent = (ok ? '✓ ' : '⚠ ') + text;
+    note.replaceChildren(icon(ok ? 'checkCircle' : 'alert', 16), document.createTextNode(' ' + text));
     note.style.color = ok ? 'var(--mint)' : '#b3261e';
     note.style.display = 'block';
   };

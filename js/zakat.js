@@ -11,6 +11,7 @@
  * if it is not set, the calculator asks for today's gold price per gram.
  * Nothing typed here is sent anywhere.
  */
+import { icon } from './icons.js';
 import { supabase } from './supabase-client.js';
 import { money, soDate } from './auth.js';
 
@@ -87,7 +88,7 @@ async function boot() {
         className: 'zk-camp',
         href: `olole.html?olole=${encodeURIComponent(c.slug)}${online && amount >= 1 ? `&bixi=1&sanduuq=Zakada&lacag=${Math.min(2000, Math.ceil(amount))}` : ''}`,
       }, el('span', {}, el('b', { textContent: c.title }), c.summary ? el('small', { textContent: c.summary }) : null),
-        el('em', { textContent: online && amount >= 1 ? `Bixi ${money(Math.min(2000, Math.ceil(amount)))} →` : 'Fur →' })))];
+        el('em', {}, document.createTextNode(online && amount >= 1 ? `Bixi ${money(Math.min(2000, Math.ceil(amount)))} ` : 'Fur '), icon('arrow', 15))))];
   }
 
   function calc() {

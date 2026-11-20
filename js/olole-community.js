@@ -12,6 +12,7 @@
  * Both are submitted through database functions that validate and throttle;
  * the public cannot write to the tables directly.
  */
+import { icon } from './icons.js';
 import { supabase } from './supabase-client.js';
 import { money, soDate } from './auth.js';
 
@@ -128,14 +129,14 @@ export function startFundraiser(c) {
     if (error) { go.disabled = false; go.textContent = 'Codso bogga'; err.textContent = (error.message || '').includes('badan') || (error.message || '').includes('xiran') ? error.message : 'Lama diri karin. Hubi xogta oo isku day mar kale.'; return; }
     const link = `${location.origin}/o/${encodeURIComponent(c.slug)}?f=${encodeURIComponent(slug)}`;
     body.replaceChildren(el('div', { className: 'gv-done' },
-      el('div', { className: 'gv-tick', textContent: '✓' }),
+      el('div', { className: 'gv-tick', 'aria-hidden': 'true' }, icon('check', 30)),
       el('h2', { textContent: 'Codsigaaga waa la helay' }),
       el('p', { textContent: 'Kooxda ayaa eegaysa boggaaga. Marka la ansixiyo, xiriirkan ayaad wadaagi kartaa:' }),
       el('p', { className: 'gv-fine', style: 'word-break:break-all;font-family:"IBM Plex Mono",monospace', textContent: link }),
       el('button', { type: 'button', className: 'gv-pay', textContent: 'Xir', onclick: () => dlg.close() })));
   });
   body.append(form);
-  dlg.append(el('button', { type: 'button', className: 'gv-x', 'aria-label': 'Xir', textContent: '×', onclick: () => dlg.close() }), body);
+  dlg.append(el('button', { type: 'button', className: 'gv-x', 'aria-label': 'Xir', onclick: () => dlg.close() }, icon('close', 18)), body);
   dlg.addEventListener('close', () => dlg.remove());
   document.body.append(dlg);
   dlg.showModal();

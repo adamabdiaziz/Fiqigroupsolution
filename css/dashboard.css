@@ -835,3 +835,34 @@ kbd {
 .month.is-closed { background: #f7f9f8; }
 .month.is-closed .month-l { color: #264a3e; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ===========================================================================
+   Phones: tables become cards, KPI tiles go two-up
+   =========================================================================== */
+@media (max-width: 640px) {
+  .kpis { grid-template-columns: 1fr 1fr !important; }
+  .kpi { padding: 14px 14px 12px; }
+  .kpi-v { font-size: 22px !important; }
+  .kpi-s { font-size: 12px; }
+
+  .tbl-wrap { overflow: visible; border: 0 !important; background: transparent; border-radius: 0 !important; }
+  .tbl { min-width: 0 !important; display: block; }
+  .tbl thead { display: none; }
+  .tbl tbody, .tbl tfoot { display: grid; gap: 10px; }
+  .tbl tfoot { margin-top: 10px; }
+  .tbl tr { display: grid; gap: 2px; background: var(--app-card); border: 1px solid var(--app-line); border-radius: 12px; padding: 12px 14px; }
+  .tbl tbody tr:hover { background: var(--app-card); }
+  .tbl tfoot tr { background: #fafaf8; }
+  .tbl td { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 5px 0 !important; border: 0 !important; text-align: end !important; min-width: 0; }
+  .tbl td::before { content: attr(data-label); flex: none; max-width: 45%; text-align: start; font: 600 12px/1.3 "IBM Plex Sans", system-ui, sans-serif; letter-spacing: 0; color: var(--app-mute); }
+  .tbl td[data-label=""]::before { display: none; }
+  .tbl td:first-child { display: block; text-align: start !important; padding-bottom: 6px !important; font-size: 15px; }
+  .tbl td:first-child::before { display: none; }
+  .tbl td:empty { display: none; }
+  .tbl td.acts { justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid var(--app-line) !important; margin-top: 6px; padding-top: 10px !important; }
+  .tbl td.acts:empty, .tbl td.acts:not(:has(*)) { display: none; }
+  .tbl .sub { margin-top: 2px; }
+  .tbl .dgrid { gap: 3px; }
+  .bar { flex-wrap: wrap; }
+  .bar .search { flex: 1 1 100%; }
+}

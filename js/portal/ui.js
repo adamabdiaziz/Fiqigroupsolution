@@ -65,6 +65,8 @@ const PATHS = {
   lock: '<rect x="4" y="9" width="12" height="8" rx="1.8"/><path d="M6.8 9V6.5a3.2 3.2 0 0 1 6.4 0V9"/>',
   clock: '<circle cx="10" cy="10" r="7.3"/><path d="M10 6v4.3l2.8 1.7"/>',
   bank: '<path d="M3 8.2 10 4l7 4.2"/><path d="M4.5 8.5v6.5M8 8.5v6.5M12 8.5v6.5M15.5 8.5v6.5M3 16.5h14"/>',
+  alert: '<path d="M10 3.2 17.6 16.4H2.4L10 3.2z"/><path d="M10 8.2v3.6M10 14.1v.1"/>',
+  dot: '<circle cx="10" cy="10" r="1.6"/>',
   chart: '<path d="M3.5 16.5h13"/><path d="M6 13.5V9.5M10 13.5V5.5M14 13.5V8"/>',
   phone: '<rect x="5.5" y="2.5" width="9" height="15" rx="2"/><path d="M9 15h2"/>',
   mail: '<rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="m3.5 6 6.5 5 6.5-5"/>',
@@ -213,6 +215,19 @@ export function dbMessage(error) {
   return m || 'Khalad baa dhacay. Isku day mar kale.';
 }
 
+/**
+ * On phones every table becomes a stack of cards; each cell shows its column
+ * name. Called after every render, so no view has to think about it.
+ */
+export function labelTables(root = document) {
+  for (const t of root.querySelectorAll('table.tbl')) {
+    const heads = [...t.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+    for (const tr of t.querySelectorAll('tbody tr, tfoot tr')) {
+      [...tr.children].forEach((td, i) => { if (!td.hasAttribute('data-label')) td.setAttribute('data-label', heads[i] || ''); });
+    }
+  }
+}
+
 /* --------------------------------------------------------------- drawer */
 
 const drawer = () => document.getElementById('drawer');
@@ -324,6 +339,7 @@ export function openDrawer({ title, sub, body, submit = 'Kaydi', danger = false,
   d.className = `drawer drawer-${size}`;
   d.setAttribute('aria-labelledby', 'drawer-title');
   d.replaceChildren(form);
+  labelTables(d);
   s.hidden = false;
   requestAnimationFrame(() => {
     s.classList.add('on');

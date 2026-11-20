@@ -6,6 +6,7 @@
  * payment references and beneficiary records are not in any of them, so this
  * page cannot leak them even by accident.
  */
+import { icon } from './icons.js';
 import { supabase } from './supabase-client.js';
 import { money, soDate } from './auth.js';
 import { openGive } from './bixi.js';
@@ -104,7 +105,7 @@ function render(c, gifts, spends, funds, pay, updates, org, match, community = {
         : [document.createTextNode('la ururiyay')]),
     goal ? el('div', { className: 'cmp-bar' }, el('i', { style: `width:${Math.max(1.5, pct)}%` }),
       [25, 50, 75].map((m) => el('b', { className: 'cmp-tick' + (pct >= m ? ' is-hit' : ''), style: `left:${m}%`, title: `${m}%` }))) : null,
-    goal && pct >= 25 && !closed ? el('p', { className: 'cmp-mile', textContent: pct >= 100 ? '🎉 Yoolka waa la gaaray — mahadsanid!' : pct >= 75 ? 'Saddex-meelood laba ka badan ayaa la gaaray — wax yar ayaa hadhay' : pct >= 50 ? 'Kala badh ayaa la gaaray' : 'Rubuc ayaa la gaaray — bilow wanaagsan' }) : null,
+    goal && pct >= 25 && !closed ? el('p', { className: 'cmp-mile', textContent: pct >= 100 ? 'Yoolka waa la gaaray — mahadsanid!' : pct >= 75 ? 'Saddex-meelood laba ka badan ayaa la gaaray — wax yar ayaa hadhay' : pct >= 50 ? 'Kala badh ayaa la gaaray' : 'Rubuc ayaa la gaaray — bilow wanaagsan' }) : null,
     match ? matchBanner(match, c) : null,
     goal ? el('div', { style: 'display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted);margin-top:9px' },
       el('span', { textContent: `${Math.round(pct)}% la gaaray` }),
@@ -151,7 +152,7 @@ function render(c, gifts, spends, funds, pay, updates, org, match, community = {
               try {
                 await navigator.clipboard.writeText(shareUrl);
                 toast('Xiriirka waa la koobiyeeyay');
-                e.currentTarget.textContent = '✓ La koobiyeeyay';
+                e.currentTarget.replaceChildren(icon('check', 16), document.createTextNode(' La koobiyeeyay'));
                 setTimeout(() => { e.currentTarget.textContent = 'Koobi xiriirka'; }, 2200);
               } catch {
                 toast('Koobiga ma suurtoobin — ka koobi barka cinwaanka');

@@ -181,7 +181,7 @@ function checkForm(a, ctx) {
       h('div', {}, h('small', { text: 'Diiwaanka' }), h('b', { text: money(exp, a.currency) })),
       h('div', {}, h('small', { text: 'Dhab ahaan' }), h('b', { text: v == null ? '—' : money(v, a.currency) })),
       h('div', { class: d == null ? '' : Math.abs(d) < 0.01 ? 'recon-ok' : 'recon-bad' }, h('small', { text: 'Farqi' }),
-        h('b', { text: d == null ? '—' : Math.abs(d) < 0.01 ? 'Waa isku mid ✓' : `${d > 0 ? '+' : ''}${money(d, a.currency)}` })));
+        d != null && Math.abs(d) < 0.01 ? h('b', {}, icon('check', 16), ' Waa isku mid') : h('b', { text: d == null ? '—' : `${d > 0 ? '+' : ''}${money(d, a.currency)}` })));
   };
   actual.addEventListener('input', paint);
   paint();
@@ -227,6 +227,6 @@ function history(a) {
         h('tbody', {}, checks.map((c) => { const d = Number(c.actual_balance) - Number(c.expected_balance); return h('tr', {},
           h('td', { text: soDate(c.checked_on) }), h('td', { class: 'r num', text: money(c.expected_balance, a.currency) }),
           h('td', { class: 'r num', text: money(c.actual_balance, a.currency) }),
-          h('td', { class: 'r num', style: Math.abs(d) < 0.01 ? '' : 'color:#8f2f22', text: Math.abs(d) < 0.01 ? '✓' : money(d, a.currency) })); }))))) : null),
+          h('td', { class: 'r num', style: Math.abs(d) < 0.01 ? '' : 'color:#8f2f22', }, Math.abs(d) < 0.01 ? icon('check', 15) : money(d, a.currency))); }))))) : null),
   });
 }

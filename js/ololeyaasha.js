@@ -7,6 +7,7 @@
  * privacy here is enforced by the database, not by this script choosing not
  * to ask.
  */
+import { icon } from './icons.js';
 import { supabase } from './supabase-client.js';
 import { money, soDate } from './auth.js';
 
@@ -44,7 +45,7 @@ function card(c) {
       pill(STATUS_LABEL[c.status] || c.status, c.status === 'furan' ? 'pill-ok' : 'pill-mute')),
     el('h3', { textContent: c.title }),
     c.summary ? el('p', { className: 'p-muted p-small', style: 'margin-top:8px; line-height:1.6', textContent: c.summary }) : null,
-    c.location ? el('p', { className: 'p-muted p-small', style: 'margin-top:6px', textContent: '📍 ' + c.location }) : null,
+    c.location ? el('p', { className: 'p-muted p-small p-place', style: 'margin-top:6px' }, icon('pin', 14), document.createTextNode(' ' + c.location)) : null,
 
     goal
       ? el('div', { style: 'margin-top:18px' },

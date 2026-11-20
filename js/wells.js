@@ -7,6 +7,7 @@
  * can only INSERT rows with is_approved = false, so moderation is enforced by
  * the database rather than by this script.
  */
+import { icon } from './icons.js';
 import { supabase, GENERIC_ERROR } from './supabase-client.js';
 
 /* These lists mirror the CHECK constraints on public.wells. Keep them in sync
@@ -201,7 +202,7 @@ function wireForm() {
 
   const say = (text, ok) => {
     if (!note) return;
-    note.textContent = (ok ? '✓ ' : '⚠ ') + text;
+    note.replaceChildren(icon(ok ? 'checkCircle' : 'alert', 16), document.createTextNode(' ' + text));
     note.style.color = ok ? 'var(--mint)' : '#b3261e';
     note.style.display = 'block';
   };

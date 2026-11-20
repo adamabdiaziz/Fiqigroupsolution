@@ -230,7 +230,7 @@ function donorProfile(d) {
           h('div', {},
             h('p', {}, h('b', { text: money(r.amount, r.currency) }), ` · ${campaignTitle(r.campaign_id)}`),
             h('small', { text: [r.method, FUND_LABEL[r.fund], r.status === 'la helay' ? null : 'Ballanqaad', r.reference].filter(Boolean).join(' · ') }),
-            r.status === 'la helay' && r.receipt_token ? h('a', { class: 'sub', style: 'color:var(--mint);font-size:12.5px', target: '_blank', rel: 'noopener', href: `rasiid.html?r=${r.receipt_token}`, text: 'Rasiidka ↗' }) : null),
+            r.status === 'la helay' && r.receipt_token ? h('a', { class: 'sub', style: 'color:var(--mint);font-size:12.5px;display:inline-flex;gap:4px;align-items:center', target: '_blank', rel: 'noopener', href: `rasiid.html?r=${r.receipt_token}` }, 'Rasiidka', icon('ext', 13)) : null),
           h('time', { text: soDate(r.received_on) })))))),
   });
 }
@@ -571,7 +571,7 @@ function formCard(title, subline, fields, onSave, { readonly = false } = {}) {
   const err = h('div', { class: 'err', hidden: true });
   const save = btn('Kaydi', 'pri', async () => {
     err.hidden = true; save.disabled = true; save.textContent = 'Waa la kaydinayaa…';
-    try { await onSave(); saved.textContent = '✓ Waa la kaydiyay'; setTimeout(() => { saved.textContent = ''; }, 3000); }
+    try { await onSave(); saved.replaceChildren(icon('check', 15), ' Waa la kaydiyay'); setTimeout(() => { saved.replaceChildren(); }, 3000); }
     catch (e) { err.textContent = dbMessage(e); err.hidden = false; }
     finally { save.disabled = false; save.textContent = 'Kaydi'; }
   });
@@ -608,6 +608,25 @@ export function settings(ctx) {
         await write(supabase.from('org_settings').update({ ...patch, updated_at: new Date().toISOString(), updated_by: me.profile.id }).eq('id', 1));
         await ctx.refreshQuiet();
       }, { readonly: ro });
+    // An organisation should hold its own copy of its records, outside any provider.
+    if (admin) {
+      const backup = () => {
+        const keys = ['campaigns', 'contributions', 'expenses', 'beneficiaries', 'members', 'cases', 'accounts', 'transfers', 'checks',
+          'closed', 'fundraisers', 'support', 'matches', 'updates', 'messages', 'wells', 'invitations', 'profiles', 'audit', 'settings'];
+        const data = { exported_at: new Date().toISOString(), exported_by: me.profile.full_name, organisation: orgName(),
+          note: 'Fiqi Group — kaydka xogta. Waxaa ku jira xog qarsoodi ah (taleefanno, codsiyo caawimaad). Ku hay meel ammaan ah.',
+          ...Object.fromEntries(keys.map((k) => [k, store[k]])) };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const a = h('a', { href: URL.createObjectURL(blob), download: `fiqi-group-kayd-${new Date().toISOString().slice(0, 10)}.json` });
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        toast('Kaydka waa la soo dejiyay — ku hay meel ammaan ah');
+      };
+      pane = h('div', {}, pane, h('div', { class: 'setcard' },
+        h('div', { class: 'fc-h' }, h('h2', { text: 'Kaydka xogta (backup)' }),
+          h('p', { text: 'Soo deji nuqul buuxa oo xogta portalka ah — ololeyaasha, lacagta, xubnaha, codsiyada iyo taariikhda isbeddellada. Samee bil kasta, ku hay laba meelood oo ammaan ah (tusaale kombiyuutar iyo flash). Faylku wuxuu ka kooban yahay xog qarsoodi ah.' })),
+        h('div', { class: 'fc-f' }, btn('Soo deji kaydka', 'pri', backup, { icon: 'download' }))));
+    }
   } else if (f.section === 'lacag') {
     const x = { evc_number: sv('evc_number'), zaad_number: sv('zaad_number'), sahal_number: sv('sahal_number'), edahab_number: sv('edahab_number'),
       hawala_details: ta({ value: s.hawala_details || '', readonly: ro, rows: 3, maxlength: 600 }), bank_details: ta({ value: s.bank_details || '', readonly: ro, rows: 3, maxlength: 600 }),

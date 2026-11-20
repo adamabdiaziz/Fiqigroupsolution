@@ -5,7 +5,7 @@
  * administration) and filtered by role: a member sees a short personal
  * portal, not a wall of locked tabs. Badges show what is waiting.
  */
-import { h, icon, closeDrawer, toast, initials } from './ui.js';
+import { h, icon, closeDrawer, toast, initials, labelTables } from './ui.js';
 import { supabase, me, can, loadAll, store, ROLE, pendingExpenses, newMessages, pendingWells } from './data.js';
 import * as M from './views-money.js';
 import * as O from './views-ops.js';
@@ -142,6 +142,7 @@ function render() {
       h('div', {}, h('h1', { text: v.title }), v.sub ? h('p', { text: v.sub }) : null),
       h('div', { class: 'page-acts' }, v.actions || [])),
     v.body);
+  labelTables(page);
   if (lastView !== raw) { window.scrollTo(0, 0); lastView = raw; }
   closeSide();
 }

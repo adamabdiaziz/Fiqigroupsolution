@@ -9,6 +9,7 @@
  *
  * Shown only when an administrator has switched online payments on.
  */
+import { icon } from './icons.js';
 import { supabase } from './supabase-client.js';
 import { money } from './auth.js';
 
@@ -67,7 +68,7 @@ async function call(body) {
 export function openGive(c, opts = {}) {
   const dlg = el('dialog', { className: 'gv', 'aria-labelledby': 'gv-title' });
   const body = el('div', { className: 'gv-body' });
-  const close = el('button', { type: 'button', className: 'gv-x', 'aria-label': 'Xir', textContent: '×', onclick: () => dlg.close() });
+  const close = el('button', { type: 'button', className: 'gv-x', 'aria-label': 'Xir', onclick: () => dlg.close() }, icon('close', 18));
   dlg.append(close, body);
   document.body.append(dlg);
   dlg.addEventListener('close', () => { stop = true; dlg.remove(); });
@@ -169,7 +170,7 @@ export function openGive(c, opts = {}) {
     const link = `rasiid.html?r=${encodeURIComponent(r.receipt_token)}`;
     opts.onPaid?.();
     return el('div', { className: 'gv-done' },
-      el('div', { className: 'gv-tick', 'aria-hidden': 'true', textContent: '✓' }),
+      el('div', { className: 'gv-tick', 'aria-hidden': 'true' }, icon('check', 30)),
       el('h2', { id: 'gv-title', textContent: 'Mahadsanid' }),
       el('p', {}, document.createTextNode(`${money(r.amount ?? state.amount, 'USD')} ayaa la helay oo lagu daray `), el('b', { textContent: c.title }), document.createTextNode('.')),
       el('a', { className: 'gv-pay', href: link, target: '_blank', rel: 'noopener', textContent: 'Fur rasiidkaaga' }),

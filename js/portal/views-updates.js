@@ -112,7 +112,7 @@ export function updateForm(u, ctx, preset = {}) {
   const keptBox = h('div', { class: 'upd-photos upd-photos-edit' });
   const drawKept = () => keptBox.replaceChildren(...kept.map((p, i) => h('span', { class: 'upd-kept' },
     h('img', { src: coverUrl(p), alt: '' }),
-    h('button', { type: 'button', 'aria-label': 'Ka saar sawirka', text: '×', on: { click: () => { kept.splice(i, 1); drawKept(); } } }))));
+    h('button', { type: 'button', 'aria-label': 'Ka saar sawirka', on: { click: () => { kept.splice(i, 1); drawKept(); } } }, icon('close', 14)))));
   drawKept();
   const files = h('input', { type: 'file', accept: 'image/*', multiple: true, class: 'inp', style: 'padding:9px' });
   const warn = h('p', { class: 'note', hidden: true });

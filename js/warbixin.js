@@ -11,7 +11,7 @@
  * separately, never converted.
  */
 import { supabase } from './supabase-client.js';
-import { h, money, soDate } from './portal/ui.js';
+import { h, icon, money, soDate } from './portal/ui.js';
 import { paired, hbars } from './portal/charts.js';
 
 const MON = ['Jannaayo', 'Febraayo', 'Maarso', 'Abriil', 'Maajo', 'Juun', 'Luuliyo', 'Agoosto', 'Sebtembar', 'Oktoobar', 'Nofembar', 'Diseembar'];
@@ -174,7 +174,7 @@ export async function build(year, injected) {
       h('div', { class: 'rp-chart' }, paired({ title: `Soo galay iyo baxay ${year}`, names: ['Soo galay', 'Baxay'], money: usd, height: 200,
         data: months.map((m) => ({ label: m.name.slice(0, 3), a: m.inn, b: m.out })), empty: 'Weli xog ma jirto.' })),
       table(['Bisha', 'Soo galay', 'Baxay', 'Farqi', 'Haraaga', ''],
-        months.map((m) => [m.name, usd(m.inn), m.out ? usd(m.out) : '—', usd(m.inn - m.out), usd(m.run), m.closed ? h('span', { class: 'rp-lock', text: '🔒 la xiray' }) : '']),
+        months.map((m) => [m.name, usd(m.inn), m.out ? usd(m.out) : '—', usd(m.inn - m.out), usd(m.run), m.closed ? h('span', { class: 'rp-lock' }, icon('lock', 11), ' la xiray') : '']),
         { foot: ['Sannadka', usd(T.income), usd(T.spent), usd(T.income - T.spent), usd(T.closing), ''], align: ['', 'r', 'r', 'r', 'r', ''] })),
     pageFoot(org, year, 2));
 
@@ -222,7 +222,7 @@ export async function build(year, injected) {
               const c = checks.find((x) => x.account_id === a.id && x.checked_on <= asOf);
               const d = c ? Number(c.actual_balance) - Number(c.expected_balance) : null;
               return [a.name, a.holder || '—', money(expected(a), a.currency), c ? soDate(c.checked_on) : 'Lama hubin',
-                d == null ? '—' : Math.abs(d) < 0.01 ? h('span', { class: 'rp-ok', text: '✓ isku mid' }) : h('span', { class: 'rp-bad', text: money(d, a.currency) })];
+                d == null ? '—' : Math.abs(d) < 0.01 ? h('span', { class: 'rp-ok' }, icon('check', 12), ' isku mid') : h('span', { class: 'rp-bad', text: money(d, a.currency) })];
             }), { align: ['', '', 'r', '', 'r'] })
         : h('p', { class: 'rp-empty', text: 'Weli akoon lacageed lama diiwaan gelin (Xisaabaadka).' })),
     pageFoot(org, year, 4));

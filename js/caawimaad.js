@@ -6,6 +6,7 @@
  * The requester gets a reference (CC-XXXXXX); with it and the last four
  * digits of their phone they can see the status — nothing else.
  */
+import { icon } from './icons.js';
 import { supabase } from './supabase-client.js';
 import { soDate } from './auth.js';
 
@@ -107,11 +108,11 @@ function form() {
 function done(ref, last4, urgency) {
   const copy = el('button', { type: 'button', className: 'hp-btn hp-btn-sec', textContent: 'Koobi tixraaca' });
   copy.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(ref); copy.textContent = '✓ La koobiyeeyay'; } catch { copy.textContent = ref; }
+    try { await navigator.clipboard.writeText(ref); copy.replaceChildren(icon('check', 16), document.createTextNode(' La koobiyeeyay')); } catch { copy.textContent = ref; }
   });
   const keep = `Tixraaca codsigayga Fiqi Group: ${ref}. Xaaladda: ${location.origin}/caawimaad.html`;
   $('helpForm').replaceChildren(el('div', { className: 'hp-done' },
-    el('div', { className: 'hp-done-ic', textContent: '✓' }),
+    el('div', { className: 'hp-done-ic', 'aria-hidden': 'true' }, icon('check', 30)),
     el('h2', { textContent: 'Codsigaaga waa la helay' }),
     el('p', { textContent: urgency === 'degdeg' ? 'Waxaa loo calaamadeeyay degdeg. Xubin guddi ayaa kula soo xiriiraysa sida ugu dhakhsaha badan.' : 'Xubin guddi ayaa eegaysa oo kula soo xiriiraysa. Inta badan waxay qaadataa dhowr maalmood.' }),
     el('div', { className: 'hp-ref' }, el('small', { textContent: 'Tixraacaaga' }), el('b', { textContent: ref })),

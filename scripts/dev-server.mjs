@@ -42,7 +42,11 @@ const GLOBAL_HEADERS = Object.fromEntries(
 
 const server = createServer(async (req, res) => {
   try {
-    for (const [k, v] of Object.entries(GLOBAL_HEADERS)) res.setHeader(k, v);
+    for (const [k, v] of Object.entries(GLOBAL_HEADERS)) {
+      // DEV_ALLOW_FRAMES=1: let local audit tools load pages in frames. Never set in production.
+      if (process.env.DEV_ALLOW_FRAMES && k === 'X-Frame-Options') continue;
+      res.setHeader(k, process.env.DEV_ALLOW_FRAMES && k === 'Content-Security-Policy' ? v.replace("frame-ancestors 'none'", "frame-ancestors 'self'") : v);
+    }
     const { pathname } = new URL(req.url, 'http://localhost');
     const short = pathname.match(/^\/o\/([a-z0-9-]+)\/?$/);
     if (short) {

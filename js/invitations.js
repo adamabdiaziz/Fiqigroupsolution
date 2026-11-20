@@ -6,6 +6,7 @@
  * INSERT-only for the anon key (see the migration), so names and phone numbers
  * written here can never be read back through the public API.
  */
+import { icon } from './icons.js';
 import { supabase, GENERIC_ERROR } from './supabase-client.js';
 
 const CHANNELS = [
@@ -27,7 +28,7 @@ const copyBtn = $('copyBtn');
 
 const say = (text, ok) => {
   if (!noteEl) return;
-  noteEl.textContent = (ok ? '✓ ' : '⚠ ') + text;
+  noteEl.replaceChildren(icon(ok ? 'checkCircle' : 'alert', 16), document.createTextNode(' ' + text));
   noteEl.style.color = ok ? 'var(--mint)' : '#b3261e';
   noteEl.style.display = 'block';
 };
@@ -73,8 +74,8 @@ function compose() {
   ];
 
   const when = [date, time].filter(Boolean).join(' — ');
-  if (when) lines.push('', `🗓️ Taariikhda: ${when}`);
-  if (place) lines.push(`📍 Goobta: ${place}`);
+  if (when) lines.push('', `Taariikhda: ${when}`);
+  if (place) lines.push(`Goobta: ${place}`);
   if (extra) lines.push('', extra);
 
   lines.push(

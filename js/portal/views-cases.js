@@ -94,7 +94,7 @@ export function cases(ctx) {
         h('td', { text: c.category }),
         h('td', {}, tag(...(CASE_STATUS[c.status] || [c.status, 'mute']))),
         h('td', { text: c.decided_at ? `${soDate(c.decided_at)} · ${personName(c.decided_by)}` : '—' }),
-        h('td', { class: 'num', text: c.support_amount ? money(c.support_amount) : (c.support_given ? '✓' : '—') }),
+        h('td', { class: 'num' }, c.support_amount ? money(c.support_amount) : (c.support_given ? icon('check', 15) : '—')),
         h('td', { class: 'acts' }, btn('Fur', 'sec', () => caseDrawer(c, ctx), { sm: true })))))))
       : empty({ ic: 'search', title: 'Waxba lama helin', text: 'Bedel shaandhaynta.' });
   }

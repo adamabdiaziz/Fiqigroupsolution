@@ -946,3 +946,30 @@ image-slot.nimg      { aspect-ratio: 16/10; height: auto; border-radius: 0; bord
 .foot-bottom a:hover { color: #fff; }
 @media (max-width: 880px){ .foot-top { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 520px){ .foot-top { grid-template-columns: 1fr; } }
+
+/* ===========================================================================
+   Mobile ergonomics (applies to every page, public site and portal)
+   =========================================================================== */
+/* iOS zooms the whole page when a field under 16px gets focus. */
+@media (max-width: 760px) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px !important; }
+}
+/* Thumbs need ~44px targets (Apple HIG 44pt, Material 48dp). Only on touch
+   screens, so desktop layouts keep their density. */
+@media (pointer: coarse), (max-width: 760px) {
+  .sf-col a { min-height: 44px !important; display: flex !important; align-items: center !important; padding-block: 0 !important; }
+  .sf-social a, .sf-bottom a { min-width: 44px !important; min-height: 44px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; }
+  .crumb a { display: inline-flex !important; align-items: center !important; min-height: 44px !important; }
+  .af-link, .linkbtn, .card-link, .pmore, .nlink, .hm-head-link { min-height: 44px !important; display: inline-flex !important; align-items: center !important; }
+  .af-foot a { min-height: 44px !important; display: inline-flex !important; align-items: center !important; }
+  .sh-brand { min-height: 44px !important; }
+  .af-eye { width: 44px !important; height: 44px !important; }
+  .auth-logo, .p-btn, #urgentTel { min-height: 44px !important; display: inline-flex !important; align-items: center !important; }
+  .af-aside a { display: inline-flex !important; align-items: center !important; min-height: 44px !important; }
+}
+/* Icons are line drawings in the text colour; give inline ones a steady baseline. */
+svg.ic { flex: none; vertical-align: -0.18em; }
+.p-place { display: flex; align-items: center; gap: 4px; }
+.uf-badge { display: inline-flex; align-items: center; gap: 5px; }
+.gv-tick svg, .hp-done-ic svg { display: block; }
+.af-caps { display: flex; align-items: center; gap: 6px; }

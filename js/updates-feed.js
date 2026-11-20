@@ -5,6 +5,7 @@
  * published campaigns. A completion proof shows two names: who wrote it and
  * the second person who confirmed it — the same two-person rule as expenses.
  */
+import { icon } from './icons.js';
 import { supabase } from './supabase-client.js';
 import { soDate } from './auth.js';
 
@@ -36,7 +37,7 @@ export function updateItem(u, { showCampaign = false } = {}) {
     el('div', { className: 'uf-dot', 'aria-hidden': 'true' }),
     el('div', { className: 'uf-main' },
       el('div', { className: 'uf-meta' },
-        proof ? el('span', { className: 'uf-badge', textContent: '✓ Shaqada waa la dhammeeyay' }) : null,
+        proof ? el('span', { className: 'uf-badge' }, icon('checkCircle', 14), document.createTextNode(' Shaqada waa la dhammeeyay')) : null,
         el('time', { dateTime: u.happened_on, textContent: soDate(u.happened_on) }),
         u.location ? el('span', { textContent: u.location }) : null),
       el('h3', { textContent: u.title }),

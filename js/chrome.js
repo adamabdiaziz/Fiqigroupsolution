@@ -76,7 +76,7 @@ const NAV = [
     items: [
       { href: 'taageer.html', icon: 'heart', title: 'Deeq bixin', blurb: 'Sida lacag loo diro iyo meesha ay tagto' },
       { href: 'taageer.html#zakada', icon: 'shield', title: 'Zakada', blurb: 'Sanduuq gooni ah oo la kala saaray' },
-      { href: 'taageer.html#mutadawac', icon: 'hand', title: 'Mutadawac noqo', blurb: 'Waqtigaaga iyo xirfadaada' },
+      { href: 'mutadawac.html', icon: 'hand', title: 'Mutadawac noqo', blurb: 'Waqtigaaga iyo xirfadaada' },
     ],
   },
   { label: 'Nala soo xiriir', href: 'nala-soo-xiriir.html' },
@@ -208,6 +208,18 @@ function footer() {
         </div>
       </div>
 
+      <form class="sf-news" action="raac.html" method="get">
+        <div class="sf-news-t">
+          <b>Hel warka ololayaasha</b>
+          <span>Email kooban marka ceel la qodo, gargaar la qaybiyo ama warbixin la daabaco. Ma jiro spam — mar kasta waad joojin kartaa.</span>
+        </div>
+        <div class="sf-news-f">
+          <label class="sr-only" for="sfNewsEmail">Iimaylkaaga</label>
+          <input id="sfNewsEmail" type="email" name="email" inputmode="email" autocomplete="email" placeholder="Iimaylkaaga" required maxlength="254">
+          <button type="submit">La soco</button>
+        </div>
+      </form>
+
       <div class="sf-bottom">
         <span>&copy; ${year} Fiqi Group. Dhammaan xuquuqaha way xifdisan yihiin.</span>
         <nav aria-label="Qaanuunno">
@@ -229,6 +241,11 @@ function mount() {
   if (h) h.outerHTML = header();
   if (f) f.outerHTML = footer();
   document.body.classList.add('has-chrome');
+
+  // Offline support for weak connections (see sw.js). Production only.
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  }
 
   const bar = document.getElementById('siteHeader');
   if (bar) {

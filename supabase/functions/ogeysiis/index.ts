@@ -162,13 +162,93 @@ async function compose(row: { event: string; ref_table: string | null; ref_id: s
     return { to, subject: isPage ? `Ansixin: bogga “${x.title}”` : `Ansixin: eray taageero — ${x.name}`, html, text };
   }
 
+  if (row.event === 'mutadawac_cusub') {
+    const { data: v } = await admin.from('volunteers').select('*').eq('id', row.ref_id).maybeSingle();
+    if (!v) return null;
+    const to = await staff(['maamule']);
+    const { html, text } = layout({
+      preheader: `${v.full_name} · ${(v.skills || []).join(', ')}`,
+      title: 'Mutadawac cusub ayaa is diiwaan geliyay',
+      intro: `${v.full_name} ayaa doonaya inuu la shaqeeyo Fiqi Group. U wac toddobaadkan gudihiis — mutadawiciinta si dhakhso ah loola xiriiro ayaa sii jira.`,
+      rows: [['Xirfadaha', (v.skills || []).join(', ')], ['Waqtiga', (v.availability || []).join(', ') || '—'], ['Goobta', v.area || '—'], ['La diray', soDate(v.created_at)]],
+      quote: v.note || undefined,
+      button: { label: 'Ka fur Mutadawiciinta', href: `${PORTAL}#mutadawiciinta` },
+      why: `${why} Waxaad heshay sababtoo ah waxaad tahay maamule.`,
+    });
+    return { to, subject: `Mutadawac cusub: ${v.full_name}`, html, text };
+  }
+
+  if (row.event === 'raac_xaqiiji') {
+    const { data: f } = await admin.from('followers').select('email, token, confirmed_at, campaign_id').eq('id', row.ref_id).maybeSingle();
+    if (!f || f.confirmed_at) return null;
+    const { data: camp } = f.campaign_id ? await admin.from('campaigns').select('title').eq('id', f.campaign_id).maybeSingle() : { data: null };
+    const what = camp?.title ? `ololaha “${camp.title}”` : 'ololayaasha Fiqi Group';
+    const { html, text } = layout({
+      preheader: 'Hal riix ayaa haray',
+      title: 'Xaqiiji inaad rabto warka',
+      intro: `Waxaa la codsaday in iimaylkan uu helo warka horumarka ee ${what} — marka ceel la qodo, cunto la qaybiyo ama lacag la isticmaalo. Riix badhanka si aad u xaqiijiso.`,
+      button: { label: 'Haa, ii soo dir warka', href: `${SITE}/raac.html?t=${f.token}&a=xaqiiji` },
+      after: 'Haddii aadan adigu codsan, iska dhaaf email-kan — waxba laguuma soo diri doono.',
+      why: why,
+    });
+    return { to: [f.email], subject: `Xaqiiji: warka ${camp?.title || 'Fiqi Group'}`, html, text };
+  }
+
   return null;
+}
+
+/**
+ * A campaign's progress update, to everyone following it (or following
+ * everything). One email each, so each carries its own stop link.
+ */
+async function sendUpdate(row: { id: number; ref_id: string | null }) {
+  const { data: u } = await admin.from('campaign_updates_public').select('*').eq('id', row.ref_id).maybeSingle();
+  if (!u) return { sent: 0, subject: null as string | null };
+  const { data: fs } = await admin.from('followers').select('id, email, token, campaign_id')
+    .not('confirmed_at', 'is', null).is('stopped_at', null)
+    .or(`campaign_id.eq.${u.campaign_id},campaign_id.is.null`).limit(450);
+  // Someone following both this campaign and "everything" gets it once.
+  const seen = new Set<string>();
+  const list = (fs || []).filter((f: { email: string }) => !seen.has(f.email) && seen.add(f.email));
+  const subject = `${u.campaign_title}: ${u.title}`;
+  let sent = 0;
+  for (const f of list) {
+    const { html, text } = layout({
+      preheader: String(u.body || '').slice(0, 110),
+      title: u.title,
+      intro: `War cusub oo ka socda ololaha “${u.campaign_title}”${u.location ? ` · ${u.location}` : ''}.`,
+      quote: String(u.body || '').slice(0, 1800),
+      rows: [['Taariikhda', soDate(u.happened_on || u.created_at)], ['Waxaa qoray', u.author_name || '—'], ['Waxaa xaqiijiyay', u.confirmed_by_name || '—']],
+      button: { label: 'Eeg ololaha', href: `${SITE}/o/${u.campaign_slug}` },
+      after: `Ma rabtid email-kan? Jooji halkan: ${SITE}/raac.html?t=${f.token}&a=jooji`,
+      why: 'Waxaad heshay sababtoo ah waxaad xaqiijisay inaad raacayso ololahan.',
+    });
+    try {
+      await sendMail({ to: f.email, subject, html, text });
+      await admin.from('followers').update({ last_sent_at: new Date().toISOString() }).eq('id', f.id);
+      sent++;
+    } catch { /* one bad address must not stop the rest */ }
+  }
+  return { sent, subject, total: list.length };
 }
 
 /** Send one outbox row and record what happened. */
 async function deliver(id: number) {
   const { data: row } = await admin.from('email_outbox').select('*').eq('id', id).maybeSingle();
   if (!row || row.status === 'la diray' || row.status === 'la dhaafay') return;
+  if (row.event === 'olole_war') {
+    // Never re-send a news email to people who already got it: one attempt only.
+    try {
+      const r = await sendUpdate(row);
+      await admin.from('email_outbox').update({
+        status: r.sent ? 'la diray' : 'la dhaafay', subject: r.subject, sent_to: `${r.sent} qof oo raacaya`,
+        sent_at: new Date().toISOString(), attempts: 5, error: r.sent ? null : 'Cid raacaysa ma jirto weli.',
+      }).eq('id', id);
+    } catch (e) {
+      await admin.from('email_outbox').update({ status: 'khalad', attempts: 5, error: String((e as Error).message || e).slice(0, 500) }).eq('id', id);
+    }
+    return;
+  }
   try {
     const m = await compose(row);
     if (!m || !m.to.length) {

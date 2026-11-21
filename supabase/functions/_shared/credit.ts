@@ -14,6 +14,7 @@ export interface Intent {
   id: string; reference_id: string; campaign_id: string; amount: number; currency: string; fund: string;
   donor_name: string; is_anonymous: boolean; payer_phone: string; wallet: string; status: string;
   fundraiser_id?: string | null;
+  dedication_kind?: string | null; dedication_name?: string | null;
 }
 
 /** Today's date in East Africa Time (UTC+3), which is what donors see on their SMS. */
@@ -38,6 +39,8 @@ export async function credit(admin: Client, intent: Intent, transactionId: strin
     source: 'waafipay',
     payment_intent_id: intent.id,
     fundraiser_id: intent.fundraiser_id ?? null,
+    dedication_kind: intent.dedication_name ? (intent.dedication_kind ?? null) : null,
+    dedication_name: intent.dedication_kind ? (intent.dedication_name ?? null) : null,
   };
 
   const ins = await admin.from('contributions')

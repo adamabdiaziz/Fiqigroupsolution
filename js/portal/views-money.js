@@ -363,7 +363,8 @@ export function campaignDetail(ctx, id) {
     kpi('La ururiyay', money(m.raised, c.currency), goal ? `${Math.round(pctGoal)}% ee ${money(goal, c.currency)}` : `${got.length} tabaruc`),
     kpi('La bixiyay', money(m.spent, c.currency), `${spends.filter((x) => x.status === 'la ansixiyay').length} kharash oo la ansixiyay`),
     kpi('Haraaga', money(m.balance, c.currency), 'La heli karo ololahan'),
-    kpi('Bixiyayaal', String(donorCount(got)), m.pledged ? `${money(m.pledged, c.currency)} ballanqaad` : 'Ballanqaad la sugayo ma jiro', m.pledged > 0),
+    kpi('Bixiyayaal', String(donorCount(got)), [m.pledged ? `${money(m.pledged, c.currency)} ballanqaad` : null,
+      `${(store.followers || []).filter((f) => f.campaign_id === c.id && f.confirmed_at && !f.stopped_at).length} raacaya email`].filter(Boolean).join(' · '), m.pledged > 0),
     kpi(daysLeft != null && daysLeft < 0 ? 'Muddada' : 'Maalmo hadhay', c.status === 'xiran' ? '—' : daysLeft == null ? '∞' : String(Math.max(0, daysLeft)),
       c.status === 'xiran' ? 'Ololaha waa la xiray' : daysLeft == null ? 'Taariikh dhammaad ma laha' : daysLeft < 0 ? 'Muddadu way dhaaftay — kordhi ama xir' : soDate(c.ends_on), daysLeft != null && daysLeft >= 0 && daysLeft <= 7 && c.status !== 'xiran'));
 
@@ -457,6 +458,14 @@ export function campaignForm(c, ctx) {
   const desc = ta({ value: v('description'), maxlength: 8000, rows: 6, placeholder: 'Waxa loo baahan yahay, sababta, iyo sida lacagta loo isticmaali doono' });
   const zak = chk('Zakada waa la qaataa', 'Ololahan wuxuu u adeegaa siddeedda qaybood (9:60). Xisaabiyaha zakada ee dadweynaha ayaa liis gareynaya. Guddiga ha go’aamiyo.', v('zakat_eligible', false));
   const pub = chk('Tus dadweynaha', 'Ololaha iyo bixiyayaasha (aan qarsoodiga ahayn) waxay ka muuqanayaan bogga dadweynaha.', v('is_published', false));
+  // "$25 = cunto qoys hal toddobaad": up to four amounts with what each does.
+  const imp0 = Array.isArray(v('impact', null)) ? v('impact', null) : [];
+  const impRows = [0, 1, 2, 3].map((i) => ({
+    amount: inp({ type: 'number', min: '1', max: '2000', step: '1', inputmode: 'numeric', value: imp0[i]?.amount ?? '', placeholder: ['10', '25', '50', '100'][i] }),
+    label: inp({ maxlength: 80, value: imp0[i]?.label ?? '', placeholder: ['Biyo qoys hal toddobaad', 'Cunto qoys hal toddobaad', 'Daawo qof buka', 'Qayb ka mid ah dayactirka ceelka'][i] }),
+  }));
+  const impactGroup = group('Waxa tabarucu qabto', 'Ikhtiyaari. Qiimayaashan ayaa noqonaya badhamada lacag-bixinta, mid walbana wuxuu sheegayaa waxa uu qabto. Ku salee kharash dhab ah.',
+    h('div', { class: 'imp-grid' }, impRows.map((r) => h('div', { class: 'imp-row' }, h('span', { class: 'imp-cur', text: '$' }), r.amount, r.label))));
 
   let slugTouched = edit;
   slug.addEventListener('input', () => { slugTouched = true; });
@@ -510,6 +519,7 @@ export function campaignForm(c, ctx) {
       group('Sheekada', 'Maxaa loo baahan yahay, maxaase lacagtu qabanaysaa',
         fld('Soo koobid', summary, 'Hal ama labo jumlo — kaadhka ololaha ayay ka muuqataa'),
         fld('Sheekada buuxda', desc, 'Faqrado kala dheer — sadar madhan u dhexee.')),
+      impactGroup,
       group('Daabacaadda', null, zak, pub)),
     async onSubmit() {
       const payload = {
@@ -521,7 +531,16 @@ export function campaignForm(c, ctx) {
         cover_url: cover.value.trim() || null,
         summary: summary.value.trim() || null, description: desc.value.trim() || null,
         is_published: pub.input.checked, zakat_eligible: zak.input.checked,
+        impact: null,
       };
+      const impact = [];
+      for (const r of impRows) {
+        const a = r.amount.value.trim(), l = r.label.value.trim();
+        if (!a && !l) continue;
+        if (!(Number(a) >= 1 && Number(a) <= 2000) || !l) throw new Error('"Waxa tabarucu qabto": saf kasta wuxuu u baahan yahay qiime ($1–$2,000) iyo sharaxaad.');
+        impact.push({ amount: Math.round(Number(a)), label: l });
+      }
+      payload.impact = impact.length ? impact.sort((x, y) => x.amount - y.amount) : null;
       if (payload.title.length < 3) throw new Error('Cinwaanku waa inuu ugu yaraan 3 xaraf ahaadaa.');
       if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(payload.slug)) throw new Error('Sumaddu waa inay ka koobnaato xarfo yar yar, lambaro iyo jiido oo keliya.');
       if (payload.goal_amount != null && !(payload.goal_amount > 0)) throw new Error('Yoolku waa inuu ka weyn yahay eber, ama ka tag madhan.');
@@ -695,6 +714,12 @@ export function contributionForm(c, ctx, preset = {}) {
   if (gateway) for (const x of [amount, cur, ref, status]) x.disabled = true;
   const anon = chk('Qarsoodi dadweynaha', 'Bogga dadweynaha wuxuu qorayaa "Qof qarsoodi ah". Magaca dhabta ah wuxuu ku jiraa diiwaanka.', v('is_anonymous', false));
   const note = ta({ value: v('note'), maxlength: 2000, rows: 3 });
+  const dedKind = sel([['', 'Maya'], ['xus', 'Xus — qof dhintay (sadaqo jaariya)'], ['sharaf', 'Sharaf — qof nool']], v('dedication_kind', ''));
+  const dedName = inp({ value: v('dedication_name'), maxlength: 120, placeholder: 'Magaca qofka' });
+  const dedNameFld = fld('Magaca', dedName, 'Wuxuu ka muuqanayaa rasiidka iyo liiska bixiyayaasha.');
+  const syncDed = () => { dedNameFld.hidden = !dedKind.value; };
+  dedKind.addEventListener('change', syncDed);
+  syncDed();
 
   openDrawer({
     title: edit ? 'Wax ka bedel tabaruca' : 'Diiwaan geli tabaruc', icon: 'heart',
@@ -712,6 +737,7 @@ export function contributionForm(c, ctx, preset = {}) {
       gateway ? h('p', { class: 'note', text: 'Lacag-bixin online (WaafiPay) ah: qiimaha, tixraaca iyo xaaladda waxaa xaqiijiyay WaafiPay — lama bedeli karo. Sanduuqa iyo qoraalka waad sixi kartaa.' }) : null,
       fld('Xaaladda', status, 'Ballanqaad = la ballan qaaday, weli lama helin. Kuma jiro wadarta.'),
       dueFld,
+      h('div', { class: 'two' }, fld('Magaca qof kale ayuu u bixiyay?', dedKind), dedNameFld),
       anon, fld('Qoraal', note), donorList),
     async onSubmit() {
       const amt = Number(amount.value);
@@ -729,7 +755,10 @@ export function contributionForm(c, ctx, preset = {}) {
         status: status.value, is_anonymous: anon.input.checked, note: note.value.trim() || null,
         due_on: status.value === 'ballanqaad' ? (due.value || null) : null,
         account_id: status.value === 'la helay' ? (acct.value || null) : null,
+        dedication_kind: dedKind.value && dedName.value.trim() ? dedKind.value : null,
+        dedication_name: dedKind.value && dedName.value.trim() ? dedName.value.trim() : null,
       };
+      if (dedKind.value && dedName.value.trim().length < 2) throw new Error('Geli magaca qofka loo bixiyay.');
       if (edit) await write(supabase.from('contributions').update(payload).eq('id', c.id));
       else await write(supabase.from('contributions').insert({ ...payload, recorded_by: me.profile.id }));
       toast(edit ? 'Tabaruca waa la cusboonaysiiyay' : 'Tabaruca waa la diiwaan geliyay');

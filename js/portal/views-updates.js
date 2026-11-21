@@ -49,6 +49,8 @@ export function updateCard(u, ctx, { showCampaign = false } = {}) {
       canConfirm(u) ? btn('Xaqiiji', 'ok', () => confirmProof(u, ctx), { sm: true, icon: 'check' }) : null,
       can.record() && !u.is_published && (u.kind === 'war' || u.confirmed_by)
         ? btn('Daabac', 'pri', () => setPublished(u, true, ctx), { sm: true, icon: 'globe' }) : null,
+      can.record() && !u.is_published && followersOf(u.campaign_id)
+        ? h('small', { class: 'upd-reach', text: `Marka la daabaco: ${followersOf(u.campaign_id)} qof oo raacaya ayaa email helaya` }) : null,
       can.record() && u.is_published ? btn('Ka qari', 'sec', () => setPublished(u, false, ctx), { sm: true }) : null,
       can.record() ? btn('', 'ghost', () => updateForm(u, ctx), { sm: true, icon: 'edit', title: 'Wax ka bedel' }) : null,
       can.admin() ? btn('', 'ghost', () => confirmStep({
@@ -57,10 +59,15 @@ export function updateCard(u, ctx, { showCampaign = false } = {}) {
       }), { sm: true, icon: 'trash', title: 'Tirtir' }) : null));
 }
 
+/** Confirmed, active followers of a campaign (including people following everything). */
+export const followersOf = (campaignId) => new Set((store.followers || [])
+  .filter((f) => f.confirmed_at && !f.stopped_at && (!f.campaign_id || f.campaign_id === campaignId)).map((f) => f.id)).size;
+
 async function setPublished(u, on, ctx) {
   try {
     await write(supabase.from('campaign_updates').update({ is_published: on }).eq('id', u.id));
-    toast(on ? 'Waa la daabacay — dadweynaha ayaa arkaya' : 'Bogga dadweynaha waa laga qariyay');
+    const n = followersOf(u.campaign_id);
+    toast(on ? (n ? `Waa la daabacay — ${n} qof oo raacaya ayaa email helaya` : 'Waa la daabacay — dadweynaha ayaa arkaya') : 'Bogga dadweynaha waa laga qariyay');
     await ctx.refresh();
   } catch (e) { toast(e.message); }
 }

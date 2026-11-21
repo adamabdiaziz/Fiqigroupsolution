@@ -9,11 +9,35 @@
   "background_color": "#f6faf8",
   "theme_color": "#1c3a30",
   "icons": [
-    { "src": "/assets/img/mark.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/assets/img/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+    {
+      "src": "/assets/img/mark.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/img/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ],
   "shortcuts": [
-    { "name": "Ololeyaasha", "url": "/ololeyaasha.html" },
-    { "name": "Portalka", "url": "/maamulka.html" }
+    {
+      "name": "Ololeyaasha",
+      "url": "/ololeyaasha.html"
+    },
+    {
+      "name": "Codso caawimaad",
+      "url": "/caawimaad.html"
+    },
+    {
+      "name": "Noqo mutadawac",
+      "url": "/mutadawac.html"
+    },
+    {
+      "name": "Portalka",
+      "url": "/maamulka.html"
+    }
   ]
 }

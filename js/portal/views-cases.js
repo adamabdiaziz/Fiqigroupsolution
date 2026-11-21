@@ -40,6 +40,33 @@ const orgName = () => store.settings?.org_name || 'Fiqi Group';
 const canDecide = () => ['maamule', 'guddi'].includes(me.profile.role);
 
 export const openCases = () => (store.cases || []).filter((c) => c.status === 'cusub');
+/** Helped cases whose follow-up date has come: someone should check on the family. */
+export const followUpsDue = () => (store.cases || []).filter((c) => c.status === 'la caawiyay' && c.follow_up_on && c.follow_up_on <= today());
+
+const NOTE_KIND = { qoraal: ['Qoraal', 'edit'], wac: ['Wicitaan', 'phone'], booqasho: ['Booqasho', 'pin'], dukumenti: ['Dukumenti', 'receipt'] };
+/** The running log of calls, visits and documents on one case. Append-only. */
+function notesPanel(c, ctx) {
+  const list = (store.notes || []).filter((n) => n.request_id === c.id);
+  const kind = sel(Object.entries(NOTE_KIND).map(([k, [l]]) => [k, l]), 'wac');
+  const body = ta({ rows: 2, maxlength: 2000, placeholder: 'Tusaale: Waan wacay — hooyadu waxay ku jirtaa isbitaalka Garoowe, warqadda dhakhtarka waa la helay' });
+  const add = btn('Ku dar', 'pri', async (e) => {
+    const t = body.value.trim();
+    if (t.length < 2) return toast('Qor qoraalka.');
+    e.currentTarget.disabled = true;
+    try {
+      await write(supabase.from('help_request_notes').insert({ request_id: c.id, kind: kind.value, body: t, author: me.profile.id }));
+      toast('Qoraalka waa lagu daray');
+      await ctx.refreshQuiet();
+      caseDrawer((store.cases || []).find((x) => x.id === c.id) || c, ctx);
+    } catch (err) { toast(err.message); e.currentTarget.disabled = false; }
+  }, { sm: true, icon: 'plus' });
+  return group(`Qoraallada kiiska (${list.length})`, 'Wicitaan, booqasho ama dukumenti — lama bedeli karo, si taariikhdu u ahaato mid la isku halleyn karo',
+    list.length ? h('ol', { class: 'case-notes' }, list.map((n) => h('li', {},
+      h('span', { class: 'case-note-ic' }, icon((NOTE_KIND[n.kind] || NOTE_KIND.qoraal)[1], 14)),
+      h('div', {}, h('b', { text: `${(NOTE_KIND[n.kind] || NOTE_KIND.qoraal)[0]} · ${personName(n.author)}` }), h('small', { text: `${soDate(n.created_at)} · ${ago(n.created_at)}` }),
+        h('p', { text: n.body }))))) : h('p', { class: 'note note-plain', text: 'Weli qoraal ma jiro. Qor wicitaan kasta iyo booqasho kasta — go’aanka guddigu wuxuu ku salaysan yahay.' }),
+    can.staff() ? h('div', { class: 'case-note-add' }, h('div', { style: 'display:flex;gap:8px;align-items:flex-start' }, kind, body), add) : null);
+}
 export const pendingModeration = () =>
   (store.fundraisers || []).filter((f) => f.status === 'sugaya').length + (store.support || []).filter((s) => s.status === 'sugaya').length;
 
@@ -238,6 +265,9 @@ function caseDrawer(c, ctx) {
           notify(`Asc ${c.full_name}, codsigaaga ${c.ref_code} ee ${orgName()}: ${lbl}. Waxaad xaaladda ka eegi kartaa ${location.origin}/caawimaad.html?ref=${c.ref_code}#xaalad`),
           h('a', { class: 'b b-ghost b-sm', href: `tel:+${intlPhone(c.phone)}` }, 'Wac'))),
       history(c),
+      c.status === 'la caawiyay' && c.follow_up_on && c.follow_up_on <= today()
+        ? h('p', { class: 'note', text: `Dib u eegidda waxaa loo qorsheeyay ${soDate(c.follow_up_on)} — wac qoyska oo hubi xaaladda, kadib qor natiijada hoos.` }) : null,
+      notesPanel(c, ctx),
       actions.length ? h('div', { style: 'display:flex;gap:8px' }, actions) : null,
       decide, deliver,
       benef || close ? h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, benef, close) : null,

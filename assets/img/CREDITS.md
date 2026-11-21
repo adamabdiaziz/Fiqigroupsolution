@@ -35,8 +35,9 @@ All are **CC0 1.0** (public-domain dedication).
 | `hoy-barakac.webp` | A man rebuilding a shelter frame in an IDP camp, Beledweyne 2016 | [AMISOM Public Information](https://commons.wikimedia.org/wiki/File:2016_28_Beletweyne_IDP_Camp-17_(27319750075).jpg) | `caawimaad.html`, "Waxa guddigu eego" |
 | `sugitaan-gargaar.webp` | People displaced by floods waiting for food aid, Jowhar 2013 | [AMISOM Public Information](https://commons.wikimedia.org/wiki/File:2013_11_12_Jowhar_Flood_C.jpg_(10823589876).jpg) | `caawimaad.html`, "Xogtaada" |
 | `biyo-qaadid.webp` | Two boys carrying a jerrycan of water near an IDP camp at sunset, Jowhar 2013 | [AMISOM Public Information](https://commons.wikimedia.org/wiki/File:Two_young_boys_carrying_water_walk_down_a_road_next_to_an_IDP_camp_near_the_town_of_Jowhar,_Somalia,_on_December_14._Fighting_between_clans_has_displaced_more_than_twelve_thousand_people_near_the_town_(27447003001).jpg) | `taageer.html` header |
+| `dhallinyaro-kulan.webp` | Young people with event badges seated at a community event, Mogadishu 2016 | [AMISOM Public Information](https://commons.wikimedia.org/wiki/File:2016_18_Mogadishu_Book_Fair-10_(28779549580).jpg) | `mutadawac.html` header |
 
-The four `.webp` files were resized and re-encoded (WebP, quality 70) with
+The `.webp` files were resized and re-encoded (WebP, quality 70) with
 their camera metadata removed.
 
 Also considered and **not** used for the help page: food-distribution photos

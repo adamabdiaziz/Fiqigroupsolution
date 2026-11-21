@@ -274,3 +274,25 @@
   .hp-sent summary { display: none !important; }
   .hp-done::before { content: "Fiqi Group — Codso caawimaad"; font-weight: 700; font-size: 14px; }
 }
+
+/* =========================================================== volunteers */
+.vl-roles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.vl-roles li { display: grid; gap: 6px; align-content: start; padding: 20px; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.vl-roles li:hover { transform: translateY(-3px); border-color: var(--mint-200); box-shadow: 0 18px 36px -24px rgba(16,40,32,.45); }
+.vl-roles svg { width: 46px; height: 46px; fill: none; stroke: var(--mint); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 6px; }
+.vl-roles b { font-size: 16px; }
+.vl-roles span { font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.vl-form-h { padding: 22px 26px 0; display: grid; gap: 2px; }
+.vl-form-h h2 { margin: 0; font-size: 24px; }
+.vl-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.vl-chip { font: inherit; font-size: 14px; font-weight: 600; padding: 10px 14px; min-height: 42px; border-radius: 999px; border: 1px solid var(--line-2); background: #fff; color: var(--ink-2); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; transition: background .15s ease, border-color .15s ease, color .15s ease; }
+.vl-chip::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--line-2); flex: none; transition: inherit; }
+.vl-chip[aria-pressed="true"] { background: var(--mint-tint); border-color: var(--mint); color: var(--mint-800); }
+.vl-chip[aria-pressed="true"]::before { border-color: var(--mint); background: var(--mint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 10.5 3.2 3.2L15 7'/%3E%3C/svg%3E") center / 10px no-repeat; }
+.vl-chip:focus-visible { outline: 2px solid var(--mint-400); outline-offset: 2px; }
+.vl-other h2 { font-size: 18px; margin: 0 0 6px; }
+.vl-other p { font-size: 14px; color: var(--ink-2); margin: 0 0 14px; line-height: 1.55; }
+@media (max-width: 1080px) { .vl-roles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .vl-roles { grid-template-columns: 1fr; } .vl-roles li { grid-template-columns: 46px 1fr; column-gap: 14px; } .vl-roles svg { grid-row: span 2; } .vl-form-h { padding: 18px 16px 0; } }

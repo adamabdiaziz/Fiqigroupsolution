@@ -48,14 +48,48 @@ function ledger(rows, approvedCount, lastApproved) {
     return;
   }
   const last = [lastApproved, ...rows.map((r) => r.last_gift_at)].filter(Boolean).sort().pop();
+  const big = el('div', { className: 'hm-ledger-v', textContent: money(raised) });
+  countUp(big, raised);
   box.replaceChildren(
-    el('div', { className: 'hm-ledger-v', textContent: money(raised) }),
+    big,
     el('div', { className: 'hm-ledger-s', textContent: `la helay · ${gifts} tabaruc · ${rows.length} olole` }),
     el('div', { className: 'hm-ledger-rows' },
       el('div', {}, el('span', { textContent: 'Kharash la ansixiyay' }), el('b', { textContent: `${money(spent)} · ${approvedCount}` })),
       el('div', {}, el('span', { textContent: 'Haraaga' }), el('b', { textContent: money(raised - spent) })),
       last ? el('div', {}, el('span', { textContent: 'Isbeddelkii u dambeeyay' }), el('b', { textContent: ago(last) })) : null),
     el('a', { href: 'ololeyaasha.html' }, 'Eeg diiwaanka oo dhan ', arrow()));
+}
+
+/** Count a money figure up from zero the first time it is seen. */
+function countUp(node, value, currency) {
+  if (!node || matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    const t0 = performance.now(), dur = 1100;
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / dur);
+      node.textContent = money(value * (1 - Math.pow(1 - k, 3)), currency);
+      if (k < 1) requestAnimationFrame(step); else node.textContent = money(value, currency);
+    };
+    requestAnimationFrame(step);
+  }, { threshold: 0.4 });
+  io.observe(node);
+}
+
+/* ---------------------------------------------------- live feed of gifts */
+const initials = (n) => String(n || '?').trim().split(/s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '?';
+function feed(gifts, titles) {
+  const box = $('liveFeed');
+  if (!box || !gifts.length) return;
+  $('liveFeedList').replaceChildren(...gifts.map((g, i) => {
+    const ded = g.dedication_name ? ` · ${g.dedication_kind === 'xus' ? 'xuska' : 'sharafta'} ${g.dedication_name}` : '';
+    return el('li', { style: `animation-delay:${i * 60}ms` },
+      el('span', { className: 'hm-feed-av', textContent: g.is_anonymous ? '?' : initials(g.display_name), 'aria-hidden': 'true' }),
+      el('span', {}, el('b', { textContent: g.display_name }), el('small', { textContent: `${titles[g.campaign_id] || ''}${ded} · ${ago(g.created_at)}` })),
+      el('b', { textContent: money(g.amount, g.currency) }));
+  }));
+  box.hidden = false;
 }
 
 /* ------------------------------------------------------------ campaigns */
@@ -79,15 +113,17 @@ function campaignCard(c) {
 
 (async () => {
   try {
-    const [totals, spends, wells] = await Promise.all([
+    const [totals, spends, wells, recent] = await Promise.all([
       supabase.from('campaign_totals').select('*'),
       supabase.from('expenses_public').select('approved_at', { count: 'exact' }).order('approved_at', { ascending: false }).limit(1),
       supabase.from('wells').select('status'),
+      supabase.from('contributions_public').select('*').order('created_at', { ascending: false }).limit(6),
     ]);
     if (totals.error) throw totals.error;
     const rows = totals.data || [];
 
     ledger(rows, spends.count || 0, spends.data?.[0]?.approved_at);
+    feed(recent.data || [], Object.fromEntries(rows.map((r) => [r.campaign_id, r.title])));
 
     // Open campaigns first, then the best-funded.
     const grid = $('liveCampaigns');

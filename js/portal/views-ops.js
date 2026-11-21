@@ -13,7 +13,8 @@ import {
 } from './data.js';
 import { decide, activityRow, receivePledge, overdue } from './views-money.js';
 import { proofsToConfirm, updateCard } from './views-updates.js';
-import { openCases, moderationPanel, CASE_STATUS } from './views-cases.js';
+import { openCases, moderationPanel, CASE_STATUS, followUpsDue } from './views-cases.js';
+import { newVolunteers } from './views-volunteers.js';
 import { onlineSettings } from './views-online.js';
 import { emailSettings } from './views-email.js';
 
@@ -114,6 +115,16 @@ export function inbox(ctx) {
         h('div', { class: 'panel-b' }, openCases().slice(0, 6).map((c) => h('a', { class: 'todo', href: '#codsiyada' },
           h('span', { class: 'todo-n', style: c.urgency === 'degdeg' ? 'background:#f8ebe9;color:#8f2f22' : '', text: c.urgency === 'degdeg' ? '!' : `${days(c.created_at)}m` }),
           h('span', {}, h('b', { text: `${c.category} · ${c.village || 'goob lama sheegin'}` }), h('small', { text: `${c.ref_code} · ${ago(c.created_at)}` })),
+          icon('arrow', 16))))) : null,
+      followUpsDue().length ? section('Dib u eegid maanta', 'Qoysas la caawiyay oo waqtigii la hubin lahaa uu yimid', followUpsDue().length,
+        h('div', { class: 'panel-b' }, followUpsDue().slice(0, 8).map((c) => h('a', { class: 'todo', href: '#codsiyada' },
+          h('span', { class: 'todo-n', text: soDate(c.follow_up_on).split(' ').slice(0, 2).join(' ') }),
+          h('span', {}, h('b', { text: `${c.category} · ${(c.for_someone_else && c.subject_name) || c.full_name}` }), h('small', { text: `${c.ref_code} · ${c.support_given || ''}` })),
+          icon('arrow', 16))))) : null,
+      newVolunteers().length ? section('Mutadawiciin cusub', 'U wac toddobaadkan — dadka si dhakhso ah loola xiriiro ayaa sii jira', newVolunteers().length,
+        h('div', { class: 'panel-b' }, newVolunteers().slice(0, 6).map((v) => h('a', { class: 'todo', href: '#mutadawiciinta' },
+          h('span', { class: 'todo-n', text: ago(v.created_at) }),
+          h('span', {}, h('b', { text: v.full_name }), h('small', { text: [(v.skills || []).join(', '), v.area].filter(Boolean).join(' · ') })),
           icon('arrow', 16))))) : null,
       moderationPanel(ctx),
       proofNode ? section('Caddaymo sugaya xaqiijintaada', 'Shaqo la sheegay in la dhammeeyay — eeg sawirrada, kadib xaqiiji', proofs.length, proofNode) : null,

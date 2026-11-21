@@ -866,3 +866,22 @@ kbd {
   .bar { flex-wrap: wrap; }
   .bar .search { flex: 1 1 100%; }
 }
+
+/* campaign form: what each amount does */
+.imp-grid { display: grid; gap: 8px; }
+.imp-row { display: grid; grid-template-columns: 18px 110px 1fr; gap: 8px; align-items: center; }
+.imp-cur { color: var(--app-mute); font-weight: 600; text-align: end; }
+@media (max-width: 560px) { .imp-row { grid-template-columns: 14px 84px 1fr; } }
+
+/* case notes: the log of calls and visits */
+.case-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.case-notes li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--app-line); }
+.case-notes li:first-child { border-top: 0; }
+.case-note-ic { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--app-soft, #eef3f0); color: var(--app-pri, #2f5a4b); }
+.case-notes b { font-size: 13.5px; }
+.case-notes small { display: block; font-size: 12px; color: var(--app-mute); }
+.case-notes p { margin: 4px 0 0; font-size: 14px; line-height: 1.55; white-space: pre-wrap; }
+.case-note-add { display: grid; gap: 8px; margin-top: 10px; }
+.case-note-add .sel { max-width: 140px; flex: none; }
+.case-note-add .ta { flex: 1; min-height: 44px; }
+@media (max-width: 560px) { .case-note-add > div { flex-direction: column; } .case-note-add .sel { max-width: none; width: 100%; } }

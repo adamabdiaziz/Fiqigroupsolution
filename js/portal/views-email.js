@@ -19,10 +19,13 @@ const EVENTS = [
   ['fariin', 'Fariin ka timid “Nala soo xiriir”', 'Maamulaha. “Reply” wuxuu si toos ah u gaaraa qofka haddii uu iimayl qoray.'],
   ['kharash', 'Kharash sugaya ansixin', 'Maamulaha iyo guddiga, marka laga reebo qofkii gudbiyay.'],
   ['ansixin', 'Bog shakhsi ah ama eray taageero oo sugaya', 'Maamulaha.'],
+  ['mutadawac', 'Mutadawac cusub', 'Maamulaha — xirfadaha, waqtiga iyo goobta.'],
+  ['raacayaal', 'Warka ololaha ee dadka raacaya', 'Marka war horumar ah la daabaco, dadka xaqiijiyay inay raacayaan ololaha ayaa helaya — mid kasta xiriir uu ku joojin karo.'],
 ];
 const EVENT_LABEL = {
   codsi_cusub: 'Codsi cusub', codsi_la_helay: 'Xaqiijin codsade', codsi_xaalad: 'Xaaladda codsiga', fariin_cusub: 'Fariin cusub',
   kharash_sugaya: 'Kharash sugaya', ansixin_sugta: 'Ansixin sugta', tijaabo: 'Tijaabo', casuumaad: 'Casuumaad', furaha: 'Furo cusub',
+  mutadawac_cusub: 'Mutadawac cusub', raac_xaqiiji: 'Xaqiijin raacid', olole_war: 'Warka ololaha',
 };
 const STATUS = { 'sugaya': ['Sugaya', 'warn'], 'la diray': ['La diray', 'ok'], 'khalad': ['Khalad', 'bad'], 'la dhaafay': ['La dhaafay', 'mute'] };
 
@@ -69,7 +72,7 @@ function logTable(ctx) {
 
 export function emailSettings(ctx) {
   const s = store.settings || {};
-  const flags = { codsi: true, codsade: true, fariin: true, kharash: true, ansixin: true, ...(s.notify || {}) };
+  const flags = { codsi: true, codsade: true, fariin: true, kharash: true, ansixin: true, mutadawac: true, raacayaal: true, ...(s.notify || {}) };
   const failed = (store.outbox || []).filter((r) => r.status === 'khalad' || r.status === 'sugaya').length;
 
   /* ---- connection ---- */

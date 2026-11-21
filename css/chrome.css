@@ -420,3 +420,16 @@ body.nav-open { overflow: hidden; }
 @media (max-width: 520px) { .sh-brand img { height: 32px; width: auto; } }
 .sf-brand img { height: 48px; width: auto; padding: 6px 10px; border-radius: 12px; background: #fff; }
 .sf-brand b em { font-style: normal; font-weight: 500; color: #9dbcae; }
+
+/* footer: follow the work by email */
+.sf-news { margin-top: 36px; padding: 22px 24px; border-radius: 18px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 420px); gap: 18px; align-items: center; }
+.sf-news-t { display: grid; gap: 4px; }
+.sf-news-t b { color: #fff; font-size: 16px; }
+.sf-news-t span { color: rgba(255,255,255,.7); font-size: 13.5px; line-height: 1.55; }
+.sf-news-f { display: flex; gap: 8px; }
+.sf-news-f input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.95); color: #14261f; }
+.sf-news-f input:focus { outline: 2px solid var(--mint-300); outline-offset: 1px; }
+.sf-news-f button { font: inherit; font-weight: 700; font-size: 14.5px; padding: 0 18px; min-height: 46px; border-radius: 12px; border: 0; cursor: pointer; background: #e8c987; color: #1c3a30; }
+.sf-news-f button:hover { background: #f0d79f; }
+@media (max-width: 760px) { .sf-news { grid-template-columns: 1fr; padding: 18px; } }

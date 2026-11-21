@@ -75,11 +75,17 @@ export function openGive(c, opts = {}) {
   let stop = false;
 
   const funds = FUNDS.filter(([k]) => k !== 'Zakada' || c.zakat_eligible);
+  // A campaign can say what each amount does; those amounts become the buttons.
+  const impact = (Array.isArray(c.impact) ? c.impact : []).map((x) => ({ amount: Number(x.amount), label: String(x.label || '') }))
+    .filter((x) => x.amount >= 1 && x.amount <= 2000 && x.label).sort((a, b) => a.amount - b.amount).slice(0, 4);
+  const presets = impact.length ? impact.map((x) => x.amount) : PRESETS;
+  const impactFor = (v) => impact.find((x) => x.amount === v)?.label || '';
   const amt0 = Number(opts.amount);
   const state = {
-    amount: amt0 >= 1 && amt0 <= 2000 ? Math.round(amt0 * 100) / 100 : 25,
+    amount: amt0 >= 1 && amt0 <= 2000 ? Math.round(amt0 * 100) / 100 : (presets[1] ?? presets[0]),
     fund: funds.some(([k]) => k === opts.fund) ? opts.fund : 'Guud',
     name: '', anon: false, phone: '',
+    ded: false, dedKind: 'xus', dedName: '',
   };
 
   /* ------------------------------------------------------------ form */
@@ -90,9 +96,10 @@ export function openGive(c, opts = {}) {
     const custom = el('input', {
       type: 'number', inputMode: 'decimal', min: '1', max: '2000', step: '1', placeholder: 'Qiime kale',
       className: 'gv-custom', 'aria-label': 'Qiime kale (USD)',
-      value: PRESETS.includes(state.amount) ? '' : String(state.amount),
+      value: presets.includes(state.amount) ? '' : String(state.amount),
     });
-    const chips = PRESETS.map((v) => el('button', {
+    const impactOut = el('p', { className: 'gv-impact', 'aria-live': 'polite' });
+    const chips = presets.map((v) => el('button', {
       type: 'button', className: 'gv-chip', textContent: `$${v}`,
       onclick: () => { state.amount = v; custom.value = ''; sync(); },
     }));
@@ -106,6 +113,16 @@ export function openGive(c, opts = {}) {
 
     const name = el('input', { type: 'text', autocomplete: 'name', maxLength: 160, value: state.name, placeholder: 'Magacaaga', oninput: (e) => { state.name = e.target.value; } });
     const anon = el('input', { type: 'checkbox', checked: state.anon, onchange: (e) => { state.anon = e.target.checked; } });
+    const dedName = el('input', { type: 'text', maxLength: 120, value: state.dedName, placeholder: 'Magaca qofka', oninput: (e) => { state.dedName = e.target.value; } });
+    const dedKinds = el('div', { className: 'gv-dedk', role: 'radiogroup', 'aria-label': 'Nooca' },
+      [['xus', 'Xus', 'Qof dhintay — sadaqo jaariya'], ['sharaf', 'Sharaf', 'Qof nool oo aad sharfayso']].map(([k, l, h]) => {
+        const r = el('input', { type: 'radio', name: 'gv-dedk', value: k, checked: state.dedKind === k, onchange: () => { state.dedKind = k; } });
+        return el('label', {}, r, el('span', {}, el('b', { textContent: l }), el('small', { textContent: h })));
+      }));
+    const dedBox = el('div', { className: 'gv-ded', hidden: !state.ded }, dedKinds,
+      el('label', { className: 'gv-field' }, el('span', { textContent: 'Magaca' }), dedName),
+      el('small', { className: 'gv-hint', textContent: 'Magacan wuxuu ka muuqanayaa rasiidka iyo liiska bixiyayaasha.' }));
+    const ded = el('input', { type: 'checkbox', checked: state.ded, onchange: (e) => { state.ded = e.target.checked; dedBox.hidden = !state.ded; if (state.ded) dedName.focus(); } });
     const phone = el('input', { type: 'tel', inputMode: 'tel', autocomplete: 'tel-national', value: state.phone, placeholder: '61 512 3456' });
     const walletHint = el('small', { className: 'gv-hint' });
     const phoneSync = () => {
@@ -117,7 +134,9 @@ export function openGive(c, opts = {}) {
     phoneSync();
 
     function sync() {
-      for (const [i, b] of chips.entries()) b.setAttribute('aria-pressed', String(state.amount === PRESETS[i]));
+      for (const [i, b] of chips.entries()) b.setAttribute('aria-pressed', String(state.amount === presets[i]));
+      const what = impactFor(state.amount);
+      impactOut.textContent = what ? `${money(state.amount, 'USD')} — ${what}` : '';
       const ok = state.amount >= 1 && state.amount <= 2000;
       amountOut.textContent = ok ? money(state.amount, 'USD') : '—';
       submit.textContent = ok ? `Bixi ${money(state.amount, 'USD')}` : 'Dooro qiime';
@@ -127,13 +146,15 @@ export function openGive(c, opts = {}) {
     const f = el('form', { className: 'gv-form', noValidate: true },
       el('p', { className: 'gv-kick', textContent: 'Tabaruc online' }),
       el('h2', { id: 'gv-title', textContent: c.title }),
-      el('fieldset', {}, el('legend', { textContent: 'Qiimaha (USD)' }), el('div', { className: 'gv-chips' }, chips, custom)),
+      el('fieldset', {}, el('legend', { textContent: 'Qiimaha (USD)' }), el('div', { className: 'gv-chips' }, chips, custom), impactOut),
       el('fieldset', {}, el('legend', { textContent: 'Sanduuqa' }), fundRow),
       el('div', { className: 'gv-grid' },
         el('label', { className: 'gv-field' }, el('span', { textContent: 'Magaca' }), name),
         el('label', { className: 'gv-field' }, el('span', { textContent: 'Lambarka telefoonka' }),
           el('div', { className: 'gv-tel' }, el('i', { textContent: '+252' }), phone), walletHint)),
       el('label', { className: 'gv-check' }, anon, el('span', { textContent: 'Ha muujin magacayga bogga dadweynaha' })),
+      el('label', { className: 'gv-check' }, ded, el('span', { textContent: 'U bixi magaca qof kale (xus ama sharaf)' })),
+      dedBox,
       err,
       submit,
       el('p', { className: 'gv-fine' },
@@ -149,6 +170,7 @@ export function openGive(c, opts = {}) {
       if (Math.round(state.amount * 100) / 100 !== state.amount) return show(form('Isticmaal ugu badnaan laba jajab tobanle.'));
       if (!d) return show(form('Lambarka telefoonku sax ma aha. Tusaale: 61 512 3456'));
       if (nm.length < 2 && !state.anon) return show(form('Geli magacaaga, ama dooro in aan magacaaga la muujin.'));
+      if (state.ded && state.dedName.trim().length < 2) return show(form('Geli magaca qofka aad u bixinayso.'));
       pay(d, nm);
     });
 
@@ -173,6 +195,7 @@ export function openGive(c, opts = {}) {
       el('div', { className: 'gv-tick', 'aria-hidden': 'true' }, icon('check', 30)),
       el('h2', { id: 'gv-title', textContent: 'Mahadsanid' }),
       el('p', {}, document.createTextNode(`${money(r.amount ?? state.amount, 'USD')} ayaa la helay oo lagu daray `), el('b', { textContent: c.title }), document.createTextNode('.')),
+      state.ded && state.dedName.trim() ? el('p', { className: 'gv-fine', textContent: state.dedKind === 'xus' ? `Xuska ${state.dedName.trim()} — Alle ha ka aqbalo, hana u noqoto sadaqo jaariya.` : `Sharafta ${state.dedName.trim()}.` }) : null,
       el('a', { className: 'gv-pay', href: link, target: '_blank', rel: 'noopener', textContent: 'Fur rasiidkaaga' }),
       el('p', { className: 'gv-fine', textContent: `Tixraac: ${r.reference}` }));
   }
@@ -216,6 +239,7 @@ export function openGive(c, opts = {}) {
       const r = await call({
         action: 'start', campaign_id: c.campaign_id, amount: state.amount, fund: state.fund,
         donor_name: nm, is_anonymous: state.anon, phone: d, fundraiser: opts.fundraiser || null,
+        dedication_kind: state.ded ? state.dedKind : null, dedication_name: state.ded ? state.dedName.trim() : null,
       });
       reference = r.reference;
       if (r.state !== 'pending') return finish(r);

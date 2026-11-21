@@ -30,6 +30,8 @@ const SVG = {
   user: '<circle cx="8" cy="5.8" r="2.6" stroke="currentColor" stroke-width="1.4"/><path d="M3.3 13.5c0-2.4 2.1-3.9 4.7-3.9s4.7 1.5 4.7 3.9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
   check: '<circle cx="8" cy="8" r="6.4" stroke="currentColor" stroke-width="1.3"/><path d="m5.3 8.2 1.8 1.8 3.7-3.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
   wa: '<path d="M8 1.6a6.4 6.4 0 0 0-5.5 9.6l-.8 2.9 3-.8A6.4 6.4 0 1 0 8 1.6Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>',
+  arrow: '<path d="M3 8h9m0 0L8.8 4.8M12 8l-3.2 3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+  bell: '<path d="M4 11.2V7.2a4 4 0 0 1 8 0v4l1.2 1.6H2.8L4 11.2Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6.8 14.4a1.3 1.3 0 0 0 2.4 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
 };
 const ico = (d, s = 15) => {
   const n = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -63,6 +65,48 @@ const initials = (name) =>
 /* ------------------------------------------------------------------ render */
 
 /** "Every gift doubled" — the live state of a sponsor's matching promise. */
+/** "xuska Cali" / "sharafta Hodan": a gift given in someone's name. */
+const dedLine = (g) => g.dedication_name ? `${g.dedication_kind === 'xus' ? 'xuska' : 'sharafta'} ${g.dedication_name}` : null;
+
+/** What a gift of each size does — set per campaign by staff. */
+function impactList(c, pay, community) {
+  const rows = Array.isArray(c.impact) ? c.impact.filter((x) => Number(x.amount) > 0 && x.label) : [];
+  if (!rows.length) return null;
+  const give = (amount) => pay.enabled
+    ? openGive({ ...c, zakat_eligible: pay.zakat }, { note: pay.note, amount, fundraiser: community.active?.slug, onPaid: () => { pay.dirty = true; } })
+    : (location.href = 'taageer.html');
+  return el('div', { className: 'cmp-impact' },
+    el('p', { className: 'cmp-recent-h', textContent: 'Waxa tabarucaagu qabto' }),
+    rows.slice(0, 6).map((x) => el('button', { type: 'button', className: 'cmp-impact-row', onclick: () => give(Number(x.amount)) },
+      el('b', { textContent: money(Number(x.amount), c.currency) }),
+      el('span', { textContent: x.label }),
+      ico(SVG.arrow || '<path d="M4 10h11m0 0-4-4m4 4-4 4"/>', 15))));
+}
+
+/** "La soco": email when the campaign posts progress. Double opt-in. */
+function followBox(c) {
+  const input = el('input', { type: 'email', inputMode: 'email', autocomplete: 'email', placeholder: 'Iimaylkaaga', maxLength: 254, required: true, 'aria-label': 'Iimaylkaaga' });
+  const btn = el('button', { type: 'submit', className: 'cmp-follow-btn', textContent: 'La soco' });
+  const msg = el('p', { className: 'cmp-follow-msg', 'aria-live': 'polite' });
+  const form = el('form', { className: 'cmp-follow', noValidate: true },
+    el('div', { className: 'cmp-follow-h' }, ico(SVG.bell || '<path d="M5 14V9a5 5 0 0 1 10 0v5l1.5 2h-13L5 14z"/><path d="M8.5 18a1.6 1.6 0 0 0 3 0"/>', 18),
+      el('span', {}, el('b', { textContent: 'La soco ololahan' }), el('small', { textContent: 'Email marka ceel la qodo, cunto la qaybiyo ama lacag la isticmaalo. Ma jiro spam.' }))),
+    el('div', { className: 'cmp-follow-row' }, input, btn), msg);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const v = input.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { msg.textContent = 'Geli iimayl sax ah.'; input.focus(); return; }
+    btn.disabled = true;
+    const { data, error } = await supabase.rpc('follow', { p_email: v, p_campaign_slug: c.slug });
+    btn.disabled = false;
+    if (error) { msg.textContent = ['22023', '54000'].includes(error.code) ? error.message : 'Lama diri karin. Isku day mar kale.'; return; }
+    form.classList.add('is-done');
+    msg.textContent = data === 'horay' ? 'Horeba waad raacaysay ololahan — mahadsanid.' : `Email xaqiijin ah ayaa loo diray ${v}. Riix badhanka ku jira si aad u bilowdo.`;
+    input.value = '';
+  });
+  return form;
+}
+
 function matchBanner(m, c) {
   const left = Math.max(0, Number(m.remaining));
   const pctUsed = Math.min(100, (Number(m.used) / Number(m.cap)) * 100);
@@ -122,8 +166,10 @@ function render(c, gifts, spends, funds, pay, updates, org, match, community = {
       el('p', { className: 'cmp-recent-h', textContent: 'Ugu dambeeyay' }),
       gifts.slice(0, 3).map((g) => el('div', { className: 'cmp-recent-row' },
         el('span', { className: 'feed-av' + (g.is_anonymous ? ' feed-av-anon' : ''), textContent: g.is_anonymous ? '?' : initials(g.display_name) }),
-        el('span', {}, el('b', { textContent: g.display_name }), el('small', { textContent: ago(g.created_at) })),
+        el('span', {}, el('b', { textContent: g.display_name }), el('small', { textContent: [dedLine(g), ago(g.created_at)].filter(Boolean).join(' · ') })),
         el('b', { className: 'cmp-recent-amt', textContent: money(g.amount, g.currency) })))) : null,
+
+    closed ? null : impactList(c, pay, community),
 
     closed
       ? el('div', { className: 'cmp-closed' },
@@ -218,7 +264,7 @@ function render(c, gifts, spends, funds, pay, updates, org, match, community = {
           el('div', { className: 'feed-av' + (g.is_anonymous ? ' feed-av-anon' : ''), textContent: g.is_anonymous ? '?' : initials(g.display_name) }),
           el('div', {},
             el('div', { className: 'feed-name', textContent: g.display_name }),
-            el('div', { className: 'feed-sub', textContent: [ago(g.created_at), g.fund !== 'Guud' ? g.fund : null].filter(Boolean).join(' · ') })),
+            el('div', { className: 'feed-sub', textContent: [dedLine(g), ago(g.created_at), g.fund !== 'Guud' ? g.fund : null].filter(Boolean).join(' · ') })),
           el('div', { className: 'feed-amt', textContent: money(g.amount, g.currency) }))))
     : el('div', { className: 'feed-empty', textContent: 'Weli tabaruc lama diiwaan gelin. Noqo kii ugu horreeyay.' });
 
@@ -258,7 +304,7 @@ function render(c, gifts, spends, funds, pay, updates, org, match, community = {
     tabs,
     ...Object.values(panels).map((p) => p.panel));
 
-  const side = el('aside', { className: 'cmp-side' }, moneyCard, fundCard);
+  const side = el('aside', { className: 'cmp-side' }, moneyCard, followBox(c), fundCard);
 
   view.replaceChildren(cover,
     el('div', { className: 'wrap' }, el('div', { className: 'cmp-grid' }, main, side)));

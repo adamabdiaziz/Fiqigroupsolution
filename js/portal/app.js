@@ -15,6 +15,7 @@ import * as X from './views-members.js';
 import * as A from './views-analytics.js';
 import * as C from './views-cases.js';
 import * as K from './views-accounts.js';
+import * as V from './views-volunteers.js';
 import { twoFactorGate } from './mfa-gate.js';
 
 /* ------------------------------------------------------------- the map */
@@ -39,7 +40,8 @@ const NAV = [
     { id: 'ka-faaiidaystayaal', label: 'Ka faa’iidaystayaal', icon: 'user', view: O.beneficiaries, show: can.staff },
   ] },
   { label: 'Adeegyada bulshada', show: can.staff, items: [
-    { id: 'codsiyada', label: 'Codsiyada caawimaadda', icon: 'inbox', view: C.cases, show: can.staff, badge: () => C.openCases().length },
+    { id: 'codsiyada', label: 'Codsiyada caawimaadda', icon: 'inbox', view: C.cases, show: can.staff, badge: () => C.openCases().length + C.followUpsDue().length },
+    { id: 'mutadawiciinta', label: 'Mutadawiciinta', icon: 'hand', view: V.volunteers, show: can.staff, badge: () => V.newVolunteers().length },
     { id: 'ceelasha', label: 'Diiwaanka Ceelasha', icon: 'water', view: O.wells, show: can.staff, badge: () => pendingWells().length },
     { id: 'fariimaha', label: 'Fariimaha', icon: 'mail', view: O.messages, show: can.staff, badge: () => newMessages().length },
   ] },

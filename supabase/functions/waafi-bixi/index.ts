@@ -10,7 +10,7 @@
  * The keys never reach the browser, the repository or the database.
  *
  * Public actions (anon key):
- *   start   { campaign_id, amount, fund, donor_name, is_anonymous, phone }
+ *   start   { campaign_id, amount, fund, donor_name, is_anonymous, phone, dedication_kind?, dedication_name? }
  *           -> writes a payment_intent FIRST and returns its reference at once;
  *              WaafiPay is then asked, in the background, to send the PIN prompt.
  *   status  { reference } -> the current state, for polling.
@@ -120,6 +120,11 @@ Deno.serve(async (req) => {
       fundraiserId = fr?.id ?? null;
     }
 
+    // Given in someone's name: "xus" (memory) or "sharaf" (honour).
+    const dedKind = ['xus', 'sharaf'].includes(String(body.dedication_kind)) ? String(body.dedication_kind) : null;
+    const dedName = dedKind ? String(body.dedication_name || '').replace(/\s+/g, ' ').trim().slice(0, 120) : '';
+    if (dedKind && dedName.length < 2) return reply({ error: 'Geli magaca qofka aad u bixinayso.' }, 400, origin);
+
     // ---- rate limits -------------------------------------------------
     const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || req.headers.get('cf-connecting-ip') || 'unknown';
     const client = await fingerprint(ip, Deno.env.get('RATE_LIMIT_SALT') || serviceKey);
@@ -148,6 +153,7 @@ Deno.serve(async (req) => {
     const { data: intent, error: insErr } = await admin.from('payment_intents').insert({
       reference_id: reference, campaign_id: camp.id, amount, fund, donor_name: name, is_anonymous: isAnon,
       payer_phone: phone, wallet: detectWallet(phone), client_hash: client, fundraiser_id: fundraiserId,
+      dedication_kind: dedKind, dedication_name: dedKind ? dedName : null,
     }).select('*').single();
     if (insErr || !intent) return reply({ error: 'Lama bilaabi karin. Isku day mar kale.' }, 500, origin);
 

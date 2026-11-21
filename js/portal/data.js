@@ -105,6 +105,10 @@ export const campaignTitle = (id) => campaignById(id)?.title || '—';
 export const personName = (id) => store.profiles.find((p) => p.id === id)?.full_name
   || (id === me.profile?.id ? me.profile.full_name : '—');
 
+/** One person = one phone number (last 9 digits); the name only when no phone is known. Same rule everywhere. */
+export const donorKey = (c) => { const p = String(c.donor_phone || '').replace(/\D/g, ''); return p.length >= 7 ? 'p:' + p.slice(-9) : 'n:' + String(c.donor_name || '').trim().toLowerCase().replace(/\s+/g, ' '); };
+export const donorCount = (rows) => new Set(rows.map(donorKey)).size;
+
 export const sum = (rows, f = (r) => r.amount) => rows.reduce((t, r) => t + Number(f(r) || 0), 0);
 
 export const received = () => store.contributions.filter((c) => c.status === 'la helay');

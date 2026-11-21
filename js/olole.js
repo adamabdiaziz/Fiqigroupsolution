@@ -116,7 +116,7 @@ function render(c, gifts, spends, funds, pay, updates, org, match, community = {
       el('div', {}, el('b', { textContent: money(spent, c.currency) }), el('span', { textContent: 'La bixiyay' })),
       el('div', {},
         el('b', { textContent: c.days_left != null ? String(c.days_left) : (closed ? '0' : '∞') }),
-        el('span', { textContent: c.days_left != null ? 'Maalmo hadhay' : (closed ? 'La xiray' : 'Muddo furan') }))),
+        el('span', { textContent: c.days_left === 0 && c.ends_on && c.ends_on < new Date().toISOString().slice(0, 10) ? 'Muddadu way dhammaatay' : c.days_left != null ? 'Maalmo hadhay' : (closed ? 'La xiray' : 'Muddo furan') }))),
 
     gifts.length ? el('div', { className: 'cmp-recent' },
       el('p', { className: 'cmp-recent-h', textContent: 'Ugu dambeeyay' }),

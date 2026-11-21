@@ -13,7 +13,7 @@ import {
   supabase, store, me, can, write, FUNDS, FUND_LABEL, ZAKAT, METHODS, CATEGORIES,
   CAMPAIGN_STATUS, CONTRIB_STATUS, EXPENSE_STATUS, campaignById, campaignTitle,
   personName, sum, received, approved, pendingExpenses, newMessages, pendingWells,
-  campaignMoney, fundMoney, publicUrl, slugify, downloadCsv,
+  campaignMoney, fundMoney, publicUrl, slugify, downloadCsv, donorKey, donorCount,
   uploadFile, receiptLink, coverUrl, RECEIPT_PREFIX, monthlyRaised, cumulative, knownDonors, parseMoneySms,
 } from './data.js';
 import { columns, segmented, area, paired, FUND_COLOR, FUND_ORDER } from './charts.js';
@@ -95,7 +95,8 @@ export function overview(ctx) {
   if (!can.staff()) return memberOverview(ctx);
 
   const kpis = h('div', { class: 'kpis' },
-    kpi('La ururiyay', money(raised), `${rec.length} tabaruc · ${new Set(rec.map((c) => c.donor_name.trim().toLowerCase())).size} bixiye`),
+    // The public site shows published campaigns only; say how much of the total that is.
+    kpi('La ururiyay', money(raised), (() => { const pub = sum(rec.filter((c) => campaignById(c.campaign_id)?.is_published)); return `${rec.length} tabaruc · ${donorCount(rec)} bixiye${pub !== raised ? ` · dadweynaha ${money(pub)}` : ''}`; })()),
     kpi('La bixiyay', money(spent), raised ? `${Math.round(pct(spent, raised))}% lacagta la ururiyay` : `${appr.length} kharash`),
     kpi('Haraaga', money(raised - spent), `${open.length} olole oo furan`),
     kpi('Sugaya ansixin', String(waiting.length), waiting.length ? money(sum(waiting)) + ' oo la sugayo' : 'Wax sugaya ma jiro', waiting.length > 0));
@@ -362,7 +363,7 @@ export function campaignDetail(ctx, id) {
     kpi('La ururiyay', money(m.raised, c.currency), goal ? `${Math.round(pctGoal)}% ee ${money(goal, c.currency)}` : `${got.length} tabaruc`),
     kpi('La bixiyay', money(m.spent, c.currency), `${spends.filter((x) => x.status === 'la ansixiyay').length} kharash oo la ansixiyay`),
     kpi('Haraaga', money(m.balance, c.currency), 'La heli karo ololahan'),
-    kpi('Bixiyayaal', String(new Set(got.map((x) => x.donor_name.trim().toLowerCase())).size), m.pledged ? `${money(m.pledged, c.currency)} ballanqaad` : 'Ballanqaad la sugayo ma jiro', m.pledged > 0),
+    kpi('Bixiyayaal', String(donorCount(got)), m.pledged ? `${money(m.pledged, c.currency)} ballanqaad` : 'Ballanqaad la sugayo ma jiro', m.pledged > 0),
     kpi(daysLeft != null && daysLeft < 0 ? 'Muddada' : 'Maalmo hadhay', c.status === 'xiran' ? '—' : daysLeft == null ? '∞' : String(Math.max(0, daysLeft)),
       c.status === 'xiran' ? 'Ololaha waa la xiray' : daysLeft == null ? 'Taariikh dhammaad ma laha' : daysLeft < 0 ? 'Muddadu way dhaaftay — kordhi ama xir' : soDate(c.ends_on), daysLeft != null && daysLeft >= 0 && daysLeft <= 7 && c.status !== 'xiran'));
 
@@ -1083,8 +1084,8 @@ export function reports(ctx) {
   // Turnaround: how long the committee takes, which is a trust signal in itself.
   const decided = store.expenses.filter((e) => e.approved_at && e.created_at);
   const avgDays = decided.length ? decided.reduce((t, e) => t + (new Date(e.approved_at) - new Date(e.created_at)) / 864e5, 0) / decided.length : null;
-  const donors = new Set(rec.map((c) => c.donor_name.trim().toLowerCase()));
-  const repeat = [...donors].filter((d) => rec.filter((c) => c.donor_name.trim().toLowerCase() === d).length > 1).length;
+  const donors = new Set(rec.map(donorKey));
+  const repeat = [...donors].filter((d) => rec.filter((c) => donorKey(c) === d).length > 1).length;
 
   const kpis = h('div', { class: 'kpis' },
     kpi('Bixiyayaal', String(donors.size), donors.size ? `${repeat} wax ku biiriyay hal mar ka badan` : 'Weli ma jiro'),

@@ -269,7 +269,7 @@ function RoundBtn({ icon, label, onPress, active }: { icon: 'back' | 'share' | '
     <Pressable onPress={() => { tap(); onPress(); }} accessibilityRole="button" accessibilityLabel={label} hitSlop={8}
       style={{ width: 42, height: 42, borderRadius: 21, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(10,22,18,0.35)' }}>
       {Platform.OS === 'ios' ? <BlurView tint="dark" intensity={40} style={{ position: 'absolute', inset: 0 }} /> : null}
-      <Icon name={icon} size={20} color={active ? '#E8C987' : '#fff'} width={active ? 2.6 : 2} />
+      <Icon name={icon} size={20} color={active ? '#FFC14D' : '#fff'} width={active ? 2.6 : 2} />
     </Pressable>
   );
 }

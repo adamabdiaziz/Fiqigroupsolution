@@ -69,3 +69,22 @@ or add its source here.
 Spectral Project Authors, under the SIL Open Font License 1.1. The full licence
 text is preserved in the header comment of
 `archive/FQ Group – Fiqi Group.html`.
+
+## mobile/assets/images/photos/ (the Expo app)
+
+The app reuses the website photos above, plus these. All are public domain
+or CC0, and each one is captioned where it appears (onboarding pages and the
+home screen) with place and source.
+
+| File | Shows | Source | Licence | Used in |
+|---|---|---|---|---|
+| `acacia-dusk.webp` | An acacia tree silhouetted at dusk — taken in **Tanzania**, used for the brand tree, captioned as such | [John Storr](https://commons.wikimedia.org/wiki/File:Acacia_At_Dusk.jpg) | Public domain | Onboarding page 1 |
+| `geel-juba.webp` | Camels drinking at the river, Yontoy, Lower Juba, 2021 | [UNSOM / UN Photo](https://commons.wikimedia.org/wiki/File:Lower_Juba_region_camels_caravan.jpg) | Public domain | Onboarding page 2, home "Bulshada" card |
+| `tooxin-xeeb.webp` | The coastal town of Tooxin, Bari, Puntland, from above | [Abdirahman Shire](https://commons.wikimedia.org/wiki/File:Somalia,_Puntland,_Bari,_Tooxin_(01).jpg) | Public domain | Onboarding page 3 |
+| `haweeney.webp` | A woman listening at a community meeting, Mogadishu, 2013 | [AMISOM Public Information](https://commons.wikimedia.org/wiki/File:2013_06_06_SRSG_Kay_Somali_Women-17_(8976114709).jpg) | CC0 | Onboarding page 4 |
+
+The three landscapes were given a light colour lift (+10–12% saturation) when
+resized; the portrait is unedited. **Considered and not used:** close-up
+photographs of children from a school in the Afgoye corridor. They are CC0,
+but identifiable children should not front fundraising imagery — see the
+child-protection section of `siyaasadda.html`.

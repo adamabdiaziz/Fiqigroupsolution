@@ -25,7 +25,7 @@ export function PillTabBar({ state, emitter, navigateToTab, tabs, accent }: BarP
   const staff = accent === 'staff';
   const bg = staff ? (t.dark ? '#0F1E19' : '#14261F') : t.surface;
   const ink = staff ? 'rgba(255,255,255,0.62)' : t.muted;
-  const on = staff ? '#E8C987' : t.pri;
+  const on = staff ? '#FFC14D' : t.pri;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(ins.bottom, 10) + 4, alignItems: 'center' }}>
       <View style={{ width: '92%', maxWidth: 560, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: staff ? 'rgba(255,255,255,0.08)' : t.line,
@@ -45,10 +45,10 @@ export function PillTabBar({ state, emitter, navigateToTab, tabs, accent }: BarP
                   if (!focused && !e?.defaultPrevented) navigateToTab(route.key);
                 }}
                 style={{ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 4 }}>
-                <Highlight focused={focused} color={staff ? 'rgba(232,201,135,0.16)' : t.priSoft}>
+                <Highlight focused={focused} color={staff ? 'rgba(255,193,77,0.18)' : t.priSoft}>
                   <Icon name={def.icon} size={21} color={focused ? on : ink} width={focused ? 2.1 : 1.7} />
                   {def.badge ? (
-                    <View style={{ position: 'absolute', top: -8, right: -15, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: staff ? '#E8C987' : t.bad,
+                    <View style={{ position: 'absolute', top: -8, right: -15, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: staff ? '#FFC14D' : t.bad,
                       alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: bg }}>
                       <Text style={{ color: staff ? '#14261F' : '#fff', fontSize: 10, fontWeight: '800' }}>{def.badge > 99 ? '99+' : def.badge}</Text>
                     </View>

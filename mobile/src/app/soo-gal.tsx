@@ -37,8 +37,8 @@ function Hero({ title, text }: { title: string; text: string }) {
       <LinearGradient colors={['rgba(14,28,23,0.3)', 'rgba(14,28,23,0.94)']} style={{ position: 'absolute', inset: 0 }} />
       <View style={{ flex: 1, justifyContent: 'flex-end', padding: 20, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Icon name="shield" size={18} color="#E8C987" />
-          <Text style={{ color: '#E8C987', fontSize: 11.5, fontWeight: '800', letterSpacing: 1.4, textTransform: 'uppercase' }}>Akoonka Fiqi Group</Text>
+          <Icon name="shield" size={18} color="#FFC14D" />
+          <Text style={{ color: '#FFC14D', fontSize: 11.5, fontWeight: '800', letterSpacing: 1.4, textTransform: 'uppercase' }}>Akoonka Fiqi Group</Text>
         </View>
         <Text style={{ color: '#fff', fontFamily: 'Spectral_600SemiBold', fontSize: 28 }}>{title}</Text>
         <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 14, lineHeight: 20 }}>{text}</Text>

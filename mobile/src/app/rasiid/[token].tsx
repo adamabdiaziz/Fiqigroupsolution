@@ -39,7 +39,7 @@ export default function Receipt() {
                 <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 }}>{data.org_name}</Text>
                 <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12 }}>Rasiid tabaruc · {data.receipt_no}</Text>
               </View>
-              <Icon name="shield" size={22} color="#E8C987" />
+              <Icon name="shield" size={22} color="#FFC14D" />
             </View>
             <View>
               <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12.5 }}>La helay</Text>

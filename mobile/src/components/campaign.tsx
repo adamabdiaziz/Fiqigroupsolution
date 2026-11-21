@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
-import { Radius, Space } from '@/constants/theme';
+import { catColor, Radius, Space } from '@/constants/theme';
 import { type Campaign, type Gift, publicFile } from '@/lib/api';
 import { ago, money, moneyShort } from '@/lib/format';
 import { Icon } from '@/ui/icon';
@@ -40,8 +40,8 @@ export function CampaignCard({ c, wide }: { c: Campaign; wide?: boolean }) {
         <Cover c={c} />
         <LinearGradient colors={['transparent', 'rgba(8,20,15,0.55)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 80 }} />
         <View style={{ position: 'absolute', top: 12, left: 12, flexDirection: 'row', gap: 6 }}>
-          <View style={{ backgroundColor: 'rgba(255,255,255,0.92)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.pill }}>
-            <Text style={{ fontSize: 12, fontWeight: '800', color: '#1C3A30' }}>{closed ? 'La xiray' : c.category}</Text>
+          <View style={{ backgroundColor: closed ? 'rgba(255,255,255,0.92)' : catColor(c.category).c, paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.pill }}>
+            <Text style={{ fontSize: 12, fontWeight: '800', color: closed ? '#0B1F17' : '#fff' }}>{closed ? 'La xiray' : c.category}</Text>
           </View>
         </View>
         {c.days_left != null && !closed ? (
@@ -54,7 +54,7 @@ export function CampaignCard({ c, wide }: { c: Campaign; wide?: boolean }) {
       <View style={{ padding: Space.lg, gap: 10 }}>
         <Txt v="h3" numberOfLines={2}>{c.title}</Txt>
         {c.summary && !wide ? <Txt v="small" numberOfLines={2}>{c.summary}</Txt> : null}
-        {goal ? <Progress pct={pct} height={7} /> : null}
+        {goal ? <Progress pct={pct} height={8} tone={catColor(c.category).c} /> : null}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <Txt v="num" style={{ fontSize: 16 }}>{moneyShort(raised, c.currency)}</Txt>
           <Txt v="small">{goal ? `${Math.round(pct)}% ee ${moneyShort(goal, c.currency)}` : `${c.contributor_count} tabaruc`}</Txt>

@@ -17,11 +17,11 @@ import { loadMember, MONTHS_SO } from '@/lib/member';
 import { receipts, saved } from '@/lib/prefs';
 import { can, ROLE_LABEL, useSession } from '@/lib/session';
 import { friendly, supabase } from '@/lib/supabase';
+import { Aurora } from '@/ui/aurora';
 import { Icon, type IconName } from '@/ui/icon';
 import { Avatar, Button, Card, Field, Notice, Screen, Skeleton, Tag, tap, Txt, useTheme } from '@/ui/kit';
 
 export default function Me() {
-  const t = useTheme();
   const { session, profile, signOut } = useSession();
   const [local, setLocal] = useState({ saved: saved.list(), receipts: receipts.list() });
   useFocusEffect(useCallback(() => { setLocal({ saved: saved.list(), receipts: receipts.list() }); }, []));
@@ -34,10 +34,11 @@ export default function Me() {
       <Txt v="display">Aniga</Txt>
 
       {!session ? (
-        <Card style={{ backgroundColor: t.priDeep, borderColor: t.priDeep, gap: 12 }}>
+        <Card style={{ backgroundColor: '#04281C', borderColor: 'transparent', gap: 12, overflow: 'hidden' }}>
+          <Aurora preset="emerald" />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="user" size={22} color="#E8C987" />
+              <Icon name="user" size={22} color="#FFC14D" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: '#fff', fontFamily: 'Spectral_600SemiBold', fontSize: 20 }}>Xubin ama shaqaale?</Text>
@@ -96,13 +97,13 @@ export default function Me() {
 }
 
 function Membership({ pid, name }: { pid: string; name: string }) {
-  const t = useTheme();
   const { data, loading } = useLoad(() => loadMember(pid), [pid]);
   if (loading) return <Skeleton h={220} r={22} />;
   const m = data?.member;
   return (
     <Animated.View entering={FadeInDown} style={{ gap: 12 }}>
-      <Card style={{ backgroundColor: t.priDeep, borderColor: t.priDeep }}>
+      <Card style={{ backgroundColor: '#04281C', borderColor: 'transparent', overflow: 'hidden' }}>
+        <Aurora preset="ocean" />
         <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12.5, fontWeight: '700' }}>Asc, {name.split(' ')[0]}</Text>
         <Text style={{ color: '#fff', fontFamily: 'Spectral_600SemiBold', fontSize: 36, marginTop: 4 }}>{moneyShort(data?.total || 0)}</Text>
         <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13.5 }}>wadarta aad bixisay · {data?.gifts.filter((g) => g.status === 'la helay').length || 0} tabaruc</Text>
@@ -110,13 +111,13 @@ function Membership({ pid, name }: { pid: string; name: string }) {
           <View style={{ marginTop: 16, gap: 10 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Text style={{ color: '#fff', fontWeight: '700' }}>Xubinnimada · {money(m.monthly_amount, m.currency)} bishii</Text>
-              <Text style={{ color: data!.owed ? '#E8C987' : '#9FD9BE', fontWeight: '700' }}>{data!.owed ? `${money(data!.owed, m.currency)} ka dambeeya` : 'Waad dhammaystirtay'}</Text>
+              <Text style={{ color: data!.owed ? '#FFC14D' : '#9FD9BE', fontWeight: '700' }}>{data!.owed ? `${money(data!.owed, m.currency)} ka dambeeya` : 'Waad dhammaystirtay'}</Text>
             </View>
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {data!.months.map((x) => (
                 <View key={x.month} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
                   <View style={{ width: '100%', height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center',
-                    backgroundColor: x.before ? 'rgba(255,255,255,0.05)' : x.paid ? '#2F8F62' : 'rgba(232,201,135,0.25)' }}>
+                    backgroundColor: x.before ? 'rgba(255,255,255,0.05)' : x.paid ? '#2F8F62' : 'rgba(255,193,77,0.28)' }}>
                     {x.paid ? <Icon name="check" size={14} color="#fff" width={2.4} /> : null}
                   </View>
                   <Text style={{ color: 'rgba(255,255,255,0.6)', fontSize: 10.5 }}>{MONTHS_SO[Number(x.month.slice(5, 7)) - 1]}</Text>

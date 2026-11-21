@@ -124,8 +124,8 @@ function FeedItem({ x }: { x: Item }) {
     return (
       <Card onPress={open} style={{ backgroundColor: t.priDeep, borderColor: t.priDeep }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 56, height: 56, borderRadius: 28, borderWidth: 2, borderColor: '#E8C987', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#E8C987', fontWeight: '800', fontSize: 16 }}>{x.pct}%</Text>
+          <View style={{ width: 56, height: 56, borderRadius: 28, borderWidth: 2, borderColor: '#FFC14D', alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: '#FFC14D', fontWeight: '800', fontSize: 16 }}>{x.pct}%</Text>
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: '700' }}>Guul · {soDate(x.at)}</Text>

@@ -1,5 +1,4 @@
 /** Pieces shared by the staff screens: the dark workspace header, a stat tile, a case row, a list row. */
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaxWidth, Radius, Space } from '@/constants/theme';
 import { ago, soDate } from '@/lib/format';
 import { CASE_STATUS, type Case, needName } from '@/lib/staff';
+import { Aurora } from '@/ui/aurora';
 import { Icon, type IconName } from '@/ui/icon';
 import { Card, Tag, tap, Txt, useTheme } from '@/ui/kit';
 
@@ -14,12 +14,12 @@ import { Card, Tag, tap, Txt, useTheme } from '@/ui/kit';
 export function StaffHeader({ eyebrow, title, sub, right, children }: { eyebrow: string; title: string; sub?: string; right?: React.ReactNode; children?: React.ReactNode }) {
   const ins = useSafeAreaInsets();
   return (
-    <LinearGradient colors={['#0E1C17', '#1C3A30']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-      style={{ paddingTop: ins.top + 14, paddingBottom: 22, paddingHorizontal: Space.xl, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
+    <View style={{ paddingTop: ins.top + 14, paddingBottom: 22, paddingHorizontal: Space.xl, borderBottomLeftRadius: 30, borderBottomRightRadius: 30, overflow: 'hidden' }}>
+      <Aurora preset="night" />
       <View style={{ width: '100%', maxWidth: MaxWidth, alignSelf: 'center', gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={{ color: '#E8C987', fontSize: 11.5, fontWeight: '800', letterSpacing: 1.4, textTransform: 'uppercase' }}>{eyebrow}</Text>
+            <Text style={{ color: '#FFC14D', fontSize: 11.5, fontWeight: '800', letterSpacing: 1.4, textTransform: 'uppercase' }}>{eyebrow}</Text>
             <Text style={{ color: '#fff', fontFamily: 'Spectral_600SemiBold', fontSize: 28, lineHeight: 33 }}>{title}</Text>
             {sub ? <Text style={{ color: 'rgba(255,255,255,0.72)', fontSize: 13.5, lineHeight: 19 }}>{sub}</Text> : null}
           </View>
@@ -27,7 +27,7 @@ export function StaffHeader({ eyebrow, title, sub, right, children }: { eyebrow:
         </View>
         {children}
       </View>
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -38,7 +38,7 @@ export function Stat({ icon, n, l, warn, onPress, dark }: { icon: IconName; n: s
       style={({ pressed }) => ({ flex: 1, padding: 13, gap: 6, borderRadius: Radius.lg, borderWidth: 1, transform: [{ scale: pressed ? 0.97 : 1 }],
         borderColor: dark ? 'rgba(255,255,255,0.1)' : warn ? t.gold : t.line,
         backgroundColor: dark ? 'rgba(255,255,255,0.07)' : warn ? t.goldSoft : t.surface })}>
-      <Icon name={icon} size={18} color={dark ? (warn ? '#E8C987' : 'rgba(255,255,255,0.6)') : warn ? t.gold : t.muted} />
+      <Icon name={icon} size={18} color={dark ? (warn ? '#FFC14D' : 'rgba(255,255,255,0.6)') : warn ? t.gold : t.muted} />
       <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 22, fontWeight: '800', color: dark ? '#fff' : t.ink, fontVariant: ['tabular-nums'] }}>{n}</Text>
       <Text numberOfLines={1} style={{ fontSize: 11.5, fontWeight: '600', color: dark ? 'rgba(255,255,255,0.65)' : t.ink2 }}>{l}</Text>
     </Pressable>
@@ -92,7 +92,7 @@ export function StaffScroll({ header, children, refreshing, onRefresh }: { heade
   const ins = useSafeAreaInsets();
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: ins.bottom + 120 }}
-      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor="#E8C987" colors={[t.pri]} /> : undefined}>
+      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor="#FFC14D" colors={[t.pri]} /> : undefined}>
       {header}
       <View style={{ width: '100%', maxWidth: MaxWidth, alignSelf: 'center', paddingHorizontal: Space.xl, paddingTop: Space.xl, gap: Space.lg }}>{children}</View>
     </ScrollView>

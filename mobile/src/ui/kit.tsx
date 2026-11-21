@@ -82,10 +82,10 @@ export function Button({ title, onPress, kind = 'primary', icon, loading, disabl
           kind === 'secondary' && { backgroundColor: t.surface, borderColor: t.line2, borderWidth: 1 },
           kind === 'ghost' && { backgroundColor: t.priSoft },
           kind === 'danger' && { backgroundColor: t.bad },
-          kind === 'gold' && { backgroundColor: '#E8C987' },
+          kind === 'gold' && { backgroundColor: '#FFC14D' },
           small && { minHeight: 40, borderRadius: Radius.sm }]}>
         {kind === 'primary'
-          ? <LinearGradient colors={t.dark ? ['#7FB59F', '#5E9A82'] : ['#37685A', '#264A3E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: small ? Radius.sm : Radius.md }]} />
+          ? <LinearGradient colors={t.dark ? ['#3DDC97', '#12B76A'] : ['#07804F', '#043D27']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: small ? Radius.sm : Radius.md }]} />
           : null}
         {inner}
       </Pressable>

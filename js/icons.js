@@ -19,6 +19,9 @@ const P = {
   lock:     '<rect x="4" y="9" width="12" height="8" rx="1.8"/><path d="M6.8 9V6.5a3.2 3.2 0 0 1 6.4 0V9"/>',
   flag:     '<path d="M4.5 17V3.5M4.5 4h9l-1.8 3.2L13.5 10.5h-9"/>',
   caps:     '<path d="M10 3.5 4 10h3.5v3.5h5V10H16L10 3.5z"/><path d="M7.5 16.5h5"/>',
+  copy:     '<rect x="7" y="7" width="9.5" height="9.5" rx="1.8"/><path d="M13 7V5a1.5 1.5 0 0 0-1.5-1.5h-6.5A1.5 1.5 0 0 0 3.5 5v6.5A1.5 1.5 0 0 0 5 13h2"/>',
+  send:     '<path d="M17 3 8.5 11.5M17 3l-5.2 14-3.3-5.5L3 8.2 17 3z"/>',
+  download: '<path d="M10 3.5v9m0 0-3.5-3.5M10 12.5l3.5-3.5M4 15.5h12"/>',
 };
 
 /** An SVG element for DOM code. */

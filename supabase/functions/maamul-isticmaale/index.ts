@@ -1,10 +1,10 @@
 /**
  * maamul-isticmaale — account administration for the Fiqi Group portal.
  *
- * Why this exists: the project sends no email (no SMTP is configured), so
- * Supabase cannot deliver invite or password-reset messages to anyone outside
- * the project team. Instead an administrator asks this function for a
- * one-time link and sends it to the person directly, usually by WhatsApp.
+ * Why this exists: Supabase's built-in mailer only reaches the project team.
+ * This function makes the one-time link itself; the administrator can send
+ * it by WhatsApp, and when SMTP is configured (see _shared/mail.ts) it is
+ * also emailed to the person in Somali — pass send_email: true.
  *
  * The service-role key is injected by Supabase into this function's
  * environment. It never reaches the browser and is not stored in the repo.
@@ -17,6 +17,7 @@
  *       -> returns a one-time link to choose a new password.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
+import { layout, mailConfig, mask, sendMail } from '../_shared/mail.ts';
 
 const ROLES = ['maamule', 'xisaabiye', 'guddi', 'xubin'];
 
@@ -86,6 +87,31 @@ Deno.serve(async (req) => {
       action, entity: 'isticmaale', record_id: recordId ?? null, summary,
     });
 
+  /** Email the link too, when asked and when SMTP is set. Never fails the call. */
+  const emailLink = async (kind: 'casuumaad' | 'furaha', to: string, name: string, link: string, role?: string) => {
+    if (!body.send_email || !mailConfig().ready) return false;
+    const { data: row } = await admin.from('email_outbox').insert({ event: kind, detail: name }).select('id').single();
+    const invite = kind === 'casuumaad';
+    const { html, text } = layout({
+      preheader: invite ? 'Akoonkaaga portalka Fiqi Group waa diyaar' : 'Dooro furo cusub',
+      title: invite ? 'Lagugu casuumay portalka Fiqi Group' : 'Dooro furo cusub',
+      intro: invite
+        ? `Asc ${name}. ${caller.full_name} ayaa kuu sameeyay akoon portalka Fiqi Group${role ? ` (doorka: ${role})` : ''}. Riix badhanka si aad u doorato furahaaga.`
+        : `Asc ${name}. ${caller.full_name} ayaa kuu sameeyay xiriir aad ku dooran karto furo cusub.`,
+      button: { label: invite ? 'Dooro furahaaga' : 'Dooro furo cusub', href: link },
+      after: 'Xiriirkani hal mar ayuu shaqeeyaa, waqti kooban kadibna wuu dhacayaa. Ha u gudbin cid kale. Haddii aadan filayn email-kan, iska dhaaf.',
+      why: 'Email-kan waxaa diray maamulaha portalka Fiqi Group.',
+    });
+    try {
+      await sendMail({ to, subject: invite ? 'Casuumaad: portalka Fiqi Group' : 'Furo cusub — portalka Fiqi Group', html, text });
+      await admin.from('email_outbox').update({ status: 'la diray', subject: invite ? 'Casuumaad' : 'Furo cusub', sent_to: mask(to), sent_at: new Date().toISOString(), attempts: 1 }).eq('id', row!.id);
+      return true;
+    } catch (e) {
+      await admin.from('email_outbox').update({ status: 'khalad', attempts: 1, error: String((e as Error).message || e).slice(0, 500) }).eq('id', row!.id);
+      return false;
+    }
+  };
+
   // ---- invite ----------------------------------------------------------
   if (body.action === 'invite') {
     const email = String(body.email || '').trim().toLowerCase();
@@ -122,7 +148,8 @@ Deno.serve(async (req) => {
     });
     await log('casuumay', `${fullName} (${email}) → ${role}`, userId);
 
-    return reply({ link: link.data.properties.action_link, user_id: userId, existed }, 200, origin);
+    const emailed = await emailLink('casuumaad', email, fullName, link.data.properties.action_link, role);
+    return reply({ link: link.data.properties.action_link, user_id: userId, existed, emailed }, 200, origin);
   }
 
   // ---- reset link ------------------------------------------------------
@@ -136,7 +163,8 @@ Deno.serve(async (req) => {
 
     const { data: p } = await admin.from('profiles').select('full_name').eq('id', userId).maybeSingle();
     await log('sameeyay xiriir furaha', p?.full_name || target.user.email, userId);
-    return reply({ link: link.data.properties.action_link }, 200, origin);
+    const emailed = await emailLink('furaha', target.user.email, p?.full_name || '', link.data.properties.action_link);
+    return reply({ link: link.data.properties.action_link, emailed }, 200, origin);
   }
 
   return reply({ error: 'Hawl aan la aqoon.' }, 400, origin);

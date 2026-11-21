@@ -1,0 +1,262 @@
+/**
+ * ogeysiis — Fiqi Group's email notifications.
+ *
+ * Two kinds of caller:
+ *
+ *  1. The database. Triggers write a row to email_outbox and POST its id
+ *     here (pg_net) with the header x-ogeysiis-key. The key is compared with
+ *     integration_secrets.ogeysiis_key, which no API key can read. The row is
+ *     then turned into an email, sent, and marked 'la diray' or 'khalad'.
+ *     Any earlier row still waiting is retried on the same visit.
+ *
+ *  2. The portal, signed in as an active maamule:
+ *       { action: 'status' }  -> is email configured, and from which address
+ *       { action: 'test' }    -> send a test email to the caller
+ *       { action: 'flush' }   -> retry everything waiting or failed
+ *
+ * Privacy: staff emails about help requests carry the category, urgency,
+ * place and reference — not the requester's name, phone or story. Those are
+ * read in the portal, behind sign-in and two-step verification.
+ *
+ * Deploy with --no-verify-jwt: the database call carries no user token, and
+ * portal calls are verified here.
+ */
+import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
+import { cors, reply } from '../_shared/http.ts';
+import { SITE, isEmail, layout, mailConfig, mask, sendMail } from '../_shared/mail.ts';
+
+const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+const PORTAL = `${SITE}/maamulka.html`;
+const STATUS: Record<string, [string, string]> = {
+  'cusub': ['Waa la helay', 'Codsigaaga wuxuu sugayaa in la eego.'],
+  'la eegayaa': ['La eegayaa', 'Xubin guddi ayaa hadda eegaysa codsigaaga, waxaana laga yaabaa inay kula soo xiriirto.'],
+  'la ansixiyay': ['Waa la ansixiyay', 'Guddigu wuu ansixiyay codsigaaga. Waxaa laguula soo xiriiri doonaa sida caawimaadda loo bixinayo.'],
+  'la caawiyay': ['Waa la caawiyay', 'Caawimaadda waa la bixiyay. Alle ha fududeeyo.'],
+  'la diiday': ['Lama aqbalin', 'Guddigu ma aqbalin codsigan hadda. Wixii su’aal ah, nala soo xiriir.'],
+  'la xiray': ['La xiray', 'Codsigan waa la xiray.'],
+};
+const CONTACT: Record<string, string> = { wac: 'Wac', whatsapp: 'WhatsApp', sms: 'SMS (fariin qoraal)' };
+const money = (n: unknown, cur = 'USD') => `${cur === 'SOS' ? 'SOS ' : '$'}${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const soDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Mogadishu' });
+
+/** Active staff in these roles, plus any extra addresses from Dejinta. */
+async function staff(roles: string[], exclude?: string | null) {
+  const { data: ps } = await admin.from('profiles').select('id').in('role', roles).eq('is_active', true);
+  const out = new Set<string>();
+  for (const p of ps || []) {
+    if (p.id === exclude) continue;
+    const { data } = await admin.auth.admin.getUserById(p.id);
+    if (data?.user?.email) out.add(data.user.email.toLowerCase());
+  }
+  const { data: s } = await admin.from('org_settings').select('notify_extra').eq('id', 1).maybeSingle();
+  for (const e of String(s?.notify_extra || '').split(/[,;\s]+/)) if (isEmail(e)) out.add(e.trim().toLowerCase());
+  return [...out];
+}
+
+type Mail = { to: string[]; subject: string; html: string; text: string; replyTo?: string } | null;
+
+/** Turn an outbox row into the email it stands for (or null: nothing to send). */
+async function compose(row: { event: string; ref_table: string | null; ref_id: string | null; detail: string | null }): Promise<Mail> {
+  const why = 'Email-kan waxaa si toos ah u diray nidaamka Fiqi Group.';
+
+  if (row.event === 'codsi_cusub' || row.event === 'codsi_la_helay' || row.event === 'codsi_xaalad') {
+    const { data: c } = await admin.from('help_requests').select('*').eq('id', row.ref_id).maybeSingle();
+    if (!c) return null;
+    const place = [c.village, c.district].filter(Boolean).join(', ');
+
+    if (row.event === 'codsi_cusub') {
+      const to = await staff(['maamule', 'guddi']);
+      const urgent = c.urgency === 'degdeg';
+      const { html, text } = layout({
+        tone: urgent ? 'urgent' : 'normal',
+        preheader: `${c.category}${place ? ' · ' + place : ''} · ${c.ref_code}`,
+        title: `${urgent ? 'Degdeg — ' : ''}Codsi caawimaad oo cusub`,
+        intro: urgent
+          ? 'Qof ayaa codsaday caawimaad, wuxuuna u calaamadeeyay degdeg. Fadlan qof ha eego maanta.'
+          : 'Qof bulshada ka mid ah ayaa codsaday caawimaad. Xogtiisa oo dhan waxaad ka arkaysaa portalka.',
+        rows: [['Tixraac', c.ref_code], ['Nooca', c.category], ['Degdeg', urgent ? 'Haa' : 'Caadi'], ['Goobta', place || '—'],
+          ['Qoyska', c.household_size ? `${c.household_size} qof` : '—'], ['Qof kale ayaa u codsaday', c.for_someone_else ? 'Haa' : 'Maya'],
+          ['La diray', soDate(c.created_at)]],
+        button: { label: 'Ka fur portalka', href: `${PORTAL}#codsiyada` },
+        after: 'Magaca, taleefanka iyo sharaxaadda qofka lama soo dirin email-kan — waxay ku jiraan portalka oo keliya, si xogtiisu u ahaato qarsoodi.',
+        why: `${why} Waxaad heshay sababtoo ah waxaad tahay maamule ama xubin guddi.`,
+      });
+      return { to, subject: `${urgent ? '[Degdeg] ' : ''}Codsi cusub ${c.ref_code} · ${c.category}`, html, text };
+    }
+
+    if (!c.email) return null;
+    const status = row.event === 'codsi_la_helay' ? 'cusub' : (row.detail || c.status);
+    const [label, line] = STATUS[status] || [status, ''];
+    const first = row.event === 'codsi_la_helay';
+    const { html, text } = layout({
+      tone: status === 'la diiday' ? 'normal' : 'normal',
+      preheader: first ? `Tixraacaagu waa ${c.ref_code}` : `Codsigaaga ${c.ref_code}: ${label}`,
+      title: first ? 'Codsigaaga waa la helay' : `Codsigaaga: ${label}`,
+      intro: first
+        ? `Asc ${c.full_name}. Waad ku mahadsan tahay inaad nala soo xiriirtay. Xubin guddi ayaa eegaysa codsigaaga oo kula soo xiriiraysa (${CONTACT[c.contact_pref] || 'Wac'}).`
+        : `Asc ${c.full_name}. ${line}`,
+      rows: [['Tixraac', c.ref_code], ['Nooca', c.category], ['Xaaladda', label], ['La diray', soDate(c.created_at)]],
+      button: { label: 'Eeg xaaladda codsiga', href: `${SITE}/caawimaad.html?ref=${encodeURIComponent(c.ref_code)}#xaalad` },
+      after: 'Xaaladda waxaad ku eegi kartaa tixraaca iyo 4-ta lambar ee ugu dambeeya taleefankaaga. Ha la wadaagin tixraacan cid aadan aqoon.',
+      why: `${why} Waxaad heshay sababtoo ah iimaylkan ayaa lagu qoray codsiga ${c.ref_code}.`,
+    });
+    return { to: [c.email], subject: first ? `Codsigaaga ${c.ref_code} waa la helay — Fiqi Group` : `Codsigaaga ${c.ref_code}: ${label}`, html, text };
+  }
+
+  if (row.event === 'fariin_cusub') {
+    const { data: m } = await admin.from('contact_messages').select('*').eq('id', row.ref_id).maybeSingle();
+    if (!m) return null;
+    const to = await staff(['maamule']);
+    const { html, text } = layout({
+      preheader: `${m.reason} · ${m.full_name}`,
+      title: 'Fariin cusub oo bogga laga soo diray',
+      intro: `${m.full_name} ayaa fariin uga soo diray foomka "Nala soo xiriir".`,
+      quote: String(m.message || '').slice(0, 1500),
+      rows: [['Sababta', m.reason], ['Xiriirka', m.contact], ['La diray', soDate(m.created_at)]],
+      button: { label: 'Ka fur Fariimaha', href: `${PORTAL}#fariimaha` },
+      after: isEmail(m.contact) ? 'Haddii aad “Reply” riixdo, jawaabtu waxay si toos ah u gaaraysaa qofka.' : undefined,
+      why: `${why} Waxaad heshay sababtoo ah waxaad tahay maamule.`,
+    });
+    return { to, subject: `Fariin cusub: ${m.reason} — ${m.full_name}`, html, text, replyTo: isEmail(m.contact) ? m.contact.trim() : undefined };
+  }
+
+  if (row.event === 'kharash_sugaya') {
+    const { data: e } = await admin.from('expenses').select('id, title, amount, currency, payee, spent_on, status, recorded_by, campaign_id').eq('id', row.ref_id).maybeSingle();
+    if (!e || e.status !== 'la gudbiyay') return null;
+    const [{ data: camp }, { data: by }] = await Promise.all([
+      admin.from('campaigns').select('title').eq('id', e.campaign_id).maybeSingle(),
+      e.recorded_by ? admin.from('profiles').select('full_name').eq('id', e.recorded_by).maybeSingle() : Promise.resolve({ data: null }),
+    ]);
+    const to = await staff(['maamule', 'guddi'], e.recorded_by);
+    const { html, text } = layout({
+      preheader: `${money(e.amount, e.currency)} · ${e.title}`,
+      title: 'Kharash ayaa sugaya ansixintaada',
+      intro: 'Kharash cusub ayaa la gudbiyay. Ma bixi karo ilaa qof kale oo aan diiwaan gelin uu ansixiyo.',
+      rows: [['Kharashka', e.title], ['Qiimaha', money(e.amount, e.currency)], ['Ololaha', camp?.title || '—'], ['Loo bixiyay', e.payee || '—'],
+        ['Taariikhda', soDate(e.spent_on)], ['Waxaa gudbiyay', by?.full_name || '—']],
+      button: { label: 'Eeg oo go’aami', href: `${PORTAL}#sugaya` },
+      why: `${why} Waxaad heshay sababtoo ah waxaad ansixin kartaa kharashyada.`,
+    });
+    return { to, subject: `Ansixin: ${money(e.amount, e.currency)} — ${e.title}`, html, text };
+  }
+
+  if (row.event === 'ansixin_sugta') {
+    const isPage = row.ref_table === 'fundraisers';
+    const { data: x } = await admin.from(isPage ? 'fundraisers' : 'support_messages').select('*').eq('id', row.ref_id).maybeSingle();
+    if (!x || x.status !== 'sugaya') return null;
+    const to = await staff(['maamule']);
+    const { html, text } = layout({
+      preheader: isPage ? `${x.display_name} — ${x.title}` : `${x.name}`,
+      title: isPage ? 'Bog shakhsi ah ayaa sugaya ansixin' : 'Eray taageero ayaa sugaya ansixin',
+      intro: isPage
+        ? `${x.display_name} ayaa sameeyay bog lacag-ururin ah. Dadweynuhu ma arkaan ilaa la ansixiyo.`
+        : `${x.name} ayaa erayo taageero ah ka qoray olole. Lama muujinayo ilaa la ansixiyo.`,
+      quote: isPage ? (x.story ? String(x.story).slice(0, 600) : undefined) : String(x.message || ''),
+      rows: isPage ? [['Cinwaanka', x.title], ['Yoolka', x.goal ? money(x.goal) : '—']] : [],
+      button: { label: 'Eeg oo go’aami', href: `${PORTAL}#sugaya` },
+      why: `${why} Waxaad heshay sababtoo ah waxaad tahay maamule.`,
+    });
+    return { to, subject: isPage ? `Ansixin: bogga “${x.title}”` : `Ansixin: eray taageero — ${x.name}`, html, text };
+  }
+
+  return null;
+}
+
+/** Send one outbox row and record what happened. */
+async function deliver(id: number) {
+  const { data: row } = await admin.from('email_outbox').select('*').eq('id', id).maybeSingle();
+  if (!row || row.status === 'la diray' || row.status === 'la dhaafay') return;
+  try {
+    const m = await compose(row);
+    if (!m || !m.to.length) {
+      await admin.from('email_outbox').update({ status: 'la dhaafay', error: m ? 'Cid loo diro ma jirto (iimayl shaqaale lama helin).' : 'Wax la diro ma jiro.', attempts: row.attempts + 1 }).eq('id', id);
+      return;
+    }
+    await sendMail(m);
+    await admin.from('email_outbox').update({ status: 'la diray', subject: m.subject, sent_to: m.to.map(mask).join(', '), sent_at: new Date().toISOString(), attempts: row.attempts + 1, error: null }).eq('id', id);
+  } catch (e) {
+    await admin.from('email_outbox').update({ status: 'khalad', attempts: row.attempts + 1, error: String((e as Error).message || e).slice(0, 500) }).eq('id', id);
+  }
+}
+
+/** Everything still waiting (or failed fewer than 5 times), oldest first. */
+async function flush(limit = 25) {
+  const { data } = await admin.from('email_outbox').select('id').in('status', ['sugaya', 'khalad']).lt('attempts', 5)
+    .order('created_at', { ascending: true }).limit(limit);
+  for (const r of data || []) await deliver(r.id);
+  return (data || []).length;
+}
+
+const same = (a: string, b: string) => {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+};
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get('origin');
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(origin) });
+  if (req.method !== 'POST') return reply({ error: 'method' }, 405, origin);
+
+  let body: Record<string, unknown> = {};
+  try { body = await req.json(); } catch { /* empty body */ }
+
+  // ---- 1. the database --------------------------------------------------
+  const hook = req.headers.get('x-ogeysiis-key');
+  if (hook) {
+    const { data: k } = await admin.from('integration_secrets').select('value').eq('name', 'ogeysiis_key').maybeSingle();
+    if (!k?.value || !same(hook, k.value)) return reply({ error: 'forbidden' }, 403, origin);
+    if (!mailConfig().ready) return reply({ ok: false, reason: 'smtp' }, 200, origin);
+    if (typeof body.outbox === 'number') await deliver(body.outbox);
+    await flush(10);
+    return reply({ ok: true }, 200, origin);
+  }
+
+  // ---- 2. the portal ----------------------------------------------------
+  const jwt = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  const { data: who } = jwt ? await admin.auth.getUser(jwt) : { data: null };
+  if (!who?.user) return reply({ error: 'Fadlan soo gal.' }, 401, origin);
+  const { data: caller } = await admin.from('profiles').select('id, full_name, role, is_active').eq('id', who.user.id).maybeSingle();
+  if (!caller || caller.role !== 'maamule' || !caller.is_active) return reply({ error: 'Maamulaha oo keliya.' }, 403, origin);
+
+  const cfg = mailConfig();
+  if (body.action === 'status') {
+    const { data: k } = await admin.from('integration_secrets').select('name').eq('name', 'ogeysiis_key').maybeSingle();
+    return reply({ ready: cfg.ready, from: cfg.ready ? cfg.from : null, host: cfg.host, port: cfg.port, hook: Boolean(k) }, 200, origin);
+  }
+  if (body.action === 'test') {
+    if (!cfg.ready) return reply({ error: 'Email weli lama dejin. Geli SMTP_USER iyo SMTP_PASS sirta shaqada “ogeysiis”.' }, 400, origin);
+    const to = who.user.email!;
+    const { data: row } = await admin.from('email_outbox').insert({ event: 'tijaabo', detail: caller.full_name }).select('id').single();
+    const { html, text } = layout({
+      preheader: 'Email-ka Fiqi Group wuu shaqaynayaa',
+      title: 'Email-ku wuu shaqaynayaa',
+      intro: `Asc ${caller.full_name}. Haddii aad tan akhrinayso, nidaamka email-ka ee Fiqi Group si sax ah ayuu u dejisan yahay.`,
+      rows: [['Ka yimid', cfg.from], ['Server', `${cfg.host}:${cfg.port}`], ['Goorta', new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC']],
+      button: { label: 'Fur portalka', href: `${PORTAL}#dejinta` },
+      why: 'Email tijaabo ah oo aad ka dirtay Dejinta portalka.',
+    });
+    try {
+      await sendMail({ to, subject: 'Tijaabo: email-ka Fiqi Group', html, text });
+      await admin.from('email_outbox').update({ status: 'la diray', subject: 'Tijaabo', sent_to: mask(to), sent_at: new Date().toISOString(), attempts: 1 }).eq('id', row!.id);
+      return reply({ ok: true, to: mask(to) }, 200, origin);
+    } catch (e) {
+      const msg = String((e as Error).message || e).slice(0, 500);
+      await admin.from('email_outbox').update({ status: 'khalad', error: msg, attempts: 1 }).eq('id', row!.id);
+      const hint = /535|auth|credentials|Username and Password/i.test(msg)
+        ? 'Gmail ma aqbalin magaca/furaha. Hubi in SMTP_PASS uu yahay “App password” (16 xaraf) oo aan ahayn furaha caadiga ah.'
+        : msg;
+      return reply({ error: hint }, 502, origin);
+    }
+  }
+  if (body.action === 'flush') {
+    if (!cfg.ready) return reply({ error: 'Email weli lama dejin.' }, 400, origin);
+    const n = await flush(50);
+    return reply({ ok: true, tried: n }, 200, origin);
+  }
+  return reply({ error: 'Hawl aan la aqoon.' }, 400, origin);
+});

@@ -26,39 +26,95 @@
 <div data-site-header></div>
 
 <main id="main">
-<section class="ph">
-  <div class="wrap">
-    <nav class="crumb" aria-label="Meesha aad joogto">
-      <a href="index.html">Bogga hore</a>
-      <svg width="13" height="13" viewBox="0 0 20 20" fill="none"><path d="m8 5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span>Codso caawimaad</span>
-    </nav>
-    <span class="eb" style="margin-top:20px">Adeegga bulshada</span>
-    <h1>Ma u baahan tahay caawimaad?</h1>
-    <p class="lede">
-      Caafimaad, aas, cunto, hoy, biyo, waxbarasho ama khilaaf — noo sheeg.
-      Guddiga ayaa eegaya codsi kasta, go’aankana waxaa lagu sheegayaa sababtiisa.
-      Xogtaada waa qarsoodi.
-    </p>
+
+<!-- ================================================================ hero -->
+<section class="ph hp-hero">
+  <div class="wrap ph-split">
+    <div>
+      <nav class="crumb" aria-label="Meesha aad joogto">
+        <a href="index.html">Bogga hore</a>
+        <svg width="13" height="13" viewBox="0 0 20 20" fill="none"><path d="m8 5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Codso caawimaad</span>
+      </nav>
+      <span class="eb" style="margin-top:20px">Adeegga bulshada</span>
+      <h1>Ma u baahan tahay caawimaad?</h1>
+      <p class="lede">
+        Caafimaad, aas, cunto, hoy, biyo, waxbarasho ama khilaaf — noo sheeg.
+        Guddiga ayaa eegaya codsi kasta, go’aankana waxaa lagu sheegayaa sababtiisa.
+      </p>
+      <ul class="hp-facts">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><b>3 daqiiqo</b>Foom gaaban, tallaabo tallaabo</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span><b>Qarsoodi</b>Magacaaga lama muujiyo</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4z"/><path d="M8 11h5M8 14h3"/><path d="M16 11v3"/></svg><span><b>Tixraac</b>Kula soco xaaladda</span></li>
+      </ul>
+      <div class="hp-cta">
+        <a class="hp-btn" href="#codso">Bilow codsiga</a>
+        <a class="hp-btn hp-btn-sec" href="#xaalad">Eeg codsi hore</a>
+      </div>
+    </div>
+    <figure class="ph-fig">
+      <img src="assets/img/web/kaalmo-caafimaad.webp" alt="Oday iyo kalkaaliso caafimaad oo miis ku wada hadlaya" loading="eager" decoding="async" width="960" height="854">
+      <figcaption><b>Sawir tusaale ah.</b> Oday la hadlaya kalkaaliso caafimaad xilli adeeg caafimaad bilaash ah — sida codsi caafimaad uu u bilaabmo: wada hadal · Muqdisho, 2013 · AMISOM, CC0.</figcaption>
+    </figure>
   </div>
 </section>
 
-<section class="band">
+<!-- ======================================================= how it works -->
+<section class="band hp-how-band" aria-labelledby="how-h">
+  <div class="wrap">
+    <div class="hp-sec-head">
+      <span class="eb">Sida ay u shaqayso</span>
+      <h2 id="how-h">Afar tallaabo — mid kasta waa la qoraa</h2>
+      <p>Ma jirto meel codsigaagu ku lumayo. Tallaabo kasta waxaa qora nidaamka, waxaadna tixraacaaga ku arki kartaa halka uu marayo.</p>
+    </div>
+    <ol class="hp-how">
+      <li>
+        <svg class="hp-ill" viewBox="0 0 96 96" aria-hidden="true"><rect x="30" y="10" width="36" height="72" rx="7"/><path d="M42 18h12"/><path d="M38 32h20M38 40h20M38 48h12"/><rect x="38" y="58" width="20" height="9" rx="3"/><circle cx="48" cy="76" r="2"/></svg>
+        <span class="hp-how-n">1</span>
+        <b>Codso</b>
+        <p>Dooro nooca caawimaadda, sharax xaaladda, oo geli taleefan lagugu heli karo. Waxaad helaysaa tixraac.</p>
+        <small>Hadda · 3 daqiiqo</small>
+      </li>
+      <li>
+        <svg class="hp-ill" viewBox="0 0 96 96" aria-hidden="true"><circle cx="40" cy="30" r="12"/><path d="M18 76c2-15 11-24 22-24s20 9 22 24"/><path d="M64 36c4 3 4 9 0 12M70 30c8 6 8 18 0 24"/></svg>
+        <span class="hp-how-n">2</span>
+        <b>La eego</b>
+        <p>Xubin guddi ayaa kula soo xiriirta si ay u fahanto xaaladda — mararka qaar waa la soo booqdaa.</p>
+        <small>Degdeg: 1–2 maalmood · Caadi: hal toddobaad</small>
+      </li>
+      <li>
+        <svg class="hp-ill" viewBox="0 0 96 96" aria-hidden="true"><circle cx="26" cy="34" r="8"/><circle cx="48" cy="28" r="9"/><circle cx="70" cy="34" r="8"/><path d="M12 66c1-10 7-16 14-16M84 66c-1-10-7-16-14-16"/><path d="M32 70c1-13 8-22 16-22s15 9 16 22"/><path d="m38 80 7 6 13-13"/></svg>
+        <span class="hp-how-n">3</span>
+        <b>Go’aan</b>
+        <p>Guddiga — ma aha hal qof — ayaa go’aamiya. Go’aan kasta waxaa la qoraa sababtiisa.</p>
+        <small>Waad ogaanaysaa, ha la aqbalo ama yaan la aqbalin</small>
+      </li>
+      <li>
+        <svg class="hp-ill" viewBox="0 0 96 96" aria-hidden="true"><path d="M16 60h14l14 6h14a5 5 0 0 1 0 10H42"/><path d="M58 70l18-8a5 5 0 0 1 5 8L60 84H34l-18-6"/><path d="M52 40s-12-7-12-15a6.5 6.5 0 0 1 12-3.5A6.5 6.5 0 0 1 64 25c0 8-12 15-12 15z"/></svg>
+        <span class="hp-how-n">4</span>
+        <b>Caawimaad</b>
+        <p>Caawimaadda la bixiyay waa la diiwaan geliyaa, waxaana lagu daraa xisaabaadka dadweynaha — magacaaga la’aan.</p>
+        <small>Dib u eegid ayaa la sameeyaa</small>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ================================================================ form -->
+<section class="band hp-form-band" id="codso" aria-labelledby="form-h">
   <div class="wrap hp">
     <div class="hp-main">
-      <ol class="hp-steps" aria-label="Sida ay u shaqayso">
-        <li><b>Codso</b><span>Buuxi foomka — 3 daqiiqo</span></li>
-        <li><b>La eego</b><span>Xubin ayaa kula soo xiriiraysa</span></li>
-        <li><b>Go’aan</b><span>Guddiga ayaa go’aamiya</span></li>
-        <li><b>Caawimaad</b><span>Waa la diiwaan geliyaa</span></li>
-      </ol>
-      <div id="helpForm" class="hp-card" aria-live="polite">
-        <noscript><p>Foomku wuxuu u baahan yahay JavaScript. Fadlan noogu soo wac telefoonka bogga "Nala soo xiriir".</p></noscript>
+      <div class="hp-card hp-wizard">
+        <h2 id="form-h" class="sr-only">Foomka codsiga</h2>
+        <div id="helpForm" aria-live="polite">
+          <noscript><p>Foomku wuxuu u baahan yahay JavaScript. Fadlan noogu soo wac telefoonka bogga "Nala soo xiriir".</p></noscript>
+        </div>
       </div>
     </div>
 
     <aside class="hp-side">
-      <div class="hp-card hp-status">
+      <div class="hp-card hp-status" id="xaalad">
+        <div class="hp-side-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
         <h2>Ka eeg xaaladda codsigaaga</h2>
         <p>Geli tixraaca aad heshay (tusaale <b>CC-4F2A9B</b>) iyo 4-ta lambar ee ugu dambeeya taleefankaaga.</p>
         <form id="statusForm" class="hp-form" novalidate>
@@ -74,10 +130,80 @@
           <li>Codsi kasta waxaa eegaya qof, mana jiro mid la iska dhaafo.</li>
           <li>Go’aanka waxaa gaara guddiga — ma aha hal qof.</li>
           <li>Magacaaga iyo taleefankaaga lama muujiyo dadweynaha.</li>
-          <li><span>Degdeg? Wac isla markiiba: <a id="urgentTel" href="nala-soo-xiriir.html">nala soo xiriir</a></span></li>
+          <li>Codsigu waa bilaash. Cidna lacag ha siin si codsigaaga loo dardar geliyo.</li>
         </ul>
+        <div class="hp-urgent">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>
+          <span>Nolol khatar ku jirta? Wac isla markiiba: <a id="urgentTel" href="nala-soo-xiriir.html">nala soo xiriir</a></span>
+        </div>
       </div>
     </aside>
+  </div>
+</section>
+
+<!-- ============================================== how decisions are made -->
+<section class="band hp-explain" aria-labelledby="dec-h">
+  <div class="wrap">
+    <div class="hp-ex-row">
+      <figure class="hp-ex-fig">
+        <img src="assets/img/web/hoy-barakac.webp" alt="Nin fadhiya meel hoy laga dhisayo, teendhooyin barakac agtiisa" loading="lazy" decoding="async" width="1200" height="801">
+        <figcaption><b>Sawir tusaale ah.</b> Qof dib u dhisaya hoygiisa xero barakac — hoy waa mid ka mid ah caawimaadaha ugu badan ee la codsado · Beledweyne, 2016 · AMISOM, CC0.</figcaption>
+      </figure>
+      <div class="hp-ex-text">
+        <span class="eb">Go’aanka</span>
+        <h2 id="dec-h">Waxa guddigu eego</h2>
+        <p>Lacagtu waa amaano bulshada. Si go’aan kasta u noqdo mid cadaalad ah oo la sharxi karo, guddigu wuxuu eegaa afar arrin:</p>
+        <ul class="hp-crit">
+          <li><b>Baahida</b><span>Intee bay le’eg tahay, imisa ayay degdeg tahay — nolol iyo caafimaad ayaa hormuud ah.</span></li>
+          <li><b>Qoyska</b><span>Tirada qoyska, carruurta, waayeelka iyo dadka naafada ah.</span></li>
+          <li><b>Caawimaad kale</b><span>Ma jiraa cid kale oo hore u caawisay ama caawin karta.</span></li>
+          <li><b>Lacagta jirta</b><span>Waxa sanduuqa ku jira iyo ololayaasha socda — waa la sheegayaa haddii aan hadda awoodno.</span></li>
+        </ul>
+        <div class="hp-tip">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>
+          <p><b>Waxa codsigaaga ka caawiya:</b> sharaxaad cad (maxaa dhacay, goorma, maxaad u baahan tahay, qiyaasta kharashka), taleefan shaqaynaya, iyo goob sax ah.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="hp-ex-row hp-ex-flip">
+      <figure class="hp-ex-fig">
+        <img src="assets/img/web/sugitaan-gargaar.webp" alt="Dad badan oo saf ugu jira gargaar" loading="lazy" decoding="async" width="1200" height="799">
+        <figcaption><b>Sawir tusaale ah.</b> Dad barakacay oo sugaya gargaar raashin kadib fatahaad — codsiyada degdegga ah ayaa marka hore la eegaa · Jowhar, 2013 · AMISOM, CC0.</figcaption>
+      </figure>
+      <div class="hp-ex-text">
+        <span class="eb">Xogtaada</span>
+        <h2>Cidda arkaysa waxa aad qorto</h2>
+        <table class="hp-who">
+          <thead><tr><th scope="col">Xogta</th><th scope="col">Guddiga</th><th scope="col">Dadweynaha</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Magaca, taleefanka, iimaylka</th><td><span class="hp-yes">Haa</span></td><td><span class="hp-no">Maya</span></td></tr>
+            <tr><th scope="row">Sharaxaadda xaaladda</th><td><span class="hp-yes">Haa</span></td><td><span class="hp-no">Maya</span></td></tr>
+            <tr><th scope="row">Nooca iyo xaaladda codsiga</th><td><span class="hp-yes">Haa</span></td><td><span class="hp-mid">Adiga oo keliya, tixraaca</span></td></tr>
+            <tr><th scope="row">Lacagta la bixiyay</th><td><span class="hp-yes">Haa</span></td><td><span class="hp-mid">Wadarta oo keliya, magac la’aan</span></td></tr>
+          </tbody>
+        </table>
+        <p class="hp-fine-p">Ogeysiisyada email-ka ee shaqaalaha ma qaadaan magacaaga iyo taleefankaaga — kaliya nooca, goobta iyo tixraaca. Waxaad codsan kartaa in xogtaada la tirtiro. Faahfaahin: <a href="siyaasadda.html">Asturnaanta</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================= FAQ -->
+<section class="band hp-faq-band" aria-labelledby="faq-h">
+  <div class="wrap hp-faq-wrap">
+    <div class="hp-sec-head">
+      <span class="eb">Su’aalaha</span>
+      <h2 id="faq-h">Su’aalaha inta badan la is weydiiyo</h2>
+    </div>
+    <div class="hp-faq">
+      <details><summary>Ma u codsan karaa qof kale?</summary><p>Haa. Dooro “Qof kale” tallaabada 3aad, qor magaca qofka caawimaadda u baahan iyo xiriirka idinka dhexeeya. Adiga ayaa lagu soo wacayaa, markaas ka hor hubi inuu qofku oggol yahay.</p></details>
+      <details><summary>Intee in le’eg ayay qaadataa?</summary><p>Codsiyada degdegga ah waxaa la eegaa 1–2 maalmood gudahood. Kuwa caadiga ah, inta badan hal toddobaad. Xaaladda waxaad mar kasta ka eegi kartaa boggan adigoo isticmaalaya tixraacaaga.</p></details>
+      <details><summary>Maxaa dhacaya haddii la diido?</summary><p>Waad ogaanaysaa — xaaladda codsigaagu waxay noqonaysaa “Lama aqbalin”. Xaaladdaadu haddii ay isbeddesho, mar kale ayaad codsan kartaa, ama nala soo xiriir si aad u ogaato sababta.</p></details>
+      <details><summary>Ma bixinayaa wax lacag ah?</summary><p>Maya. Codsigu waa bilaash. Qof kasta oo lacag kaa weydiista si codsigaaga loo dardar geliyo, noo soo sheeg isla markiiba.</p></details>
+      <details><summary>Ma u baahanahay iimayl?</summary><p>Maya, waa ikhtiyaari. Haddii aad geliso, waxaad helaysaa xaqiijin iyo ogeysiis marka guddigu go’aan gaaro. Haddii kale, xaaladda waxaad ku eegi kartaa boggan, xubin guddi ayaana ku soo wacaysa.</p></details>
+      <details><summary>Internetka ayaa go’ay intii aan dirayay — ma laba jeer ayaa la diray?</summary><p>Maya. Haddii aad isla codsiga mar kale dirto 30 daqiiqo gudahood, waxaad helaysaa isla tixraacii hore — codsiga labaad lama abuurayo.</p></details>
+    </div>
   </div>
 </section>
 </main>

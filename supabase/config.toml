@@ -80,3 +80,8 @@ verify_jwt = true
 # HMAC-SHA256 signature instead (see the function).
 [functions.waafi-webhook]
 verify_jwt = false
+
+# Email. Called by the database (pg_net) with a key from integration_secrets,
+# and by the portal with the administrator's session — both checked inside.
+[functions.ogeysiis]
+verify_jwt = false

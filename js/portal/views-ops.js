@@ -15,6 +15,7 @@ import { decide, activityRow, receivePledge, overdue } from './views-money.js';
 import { proofsToConfirm, updateCard } from './views-updates.js';
 import { openCases, moderationPanel, CASE_STATUS } from './views-cases.js';
 import { onlineSettings } from './views-online.js';
+import { emailSettings } from './views-email.js';
 
 const F = {
   donors: { q: '', sort: 'total' },
@@ -506,13 +507,13 @@ export function users(ctx) {
     openDrawer({
       title: 'Casuun qof', sub: 'Waxaa la samaynayaa akoon iyo xiriir hal-mar ah oo uu ku doorto furihiisa.', submit: 'Samee xiriirka',
       body: h('div', { style: 'display:grid;gap:16px' },
-        fld('Magaca', name), fld('Iimaylka', email, 'Wuxuu ku soo gelayaa iimaylkan. Iimayl looma diro — xiriirka adigaa u diraya.'),
+        fld('Magaca', name), fld('Iimaylka', email, 'Wuxuu ku soo gelayaa iimaylkan. Marka email-ku xiran yahay (Dejinta → Email), xiriirka waa loo diraa; haddii kale adigaa u diraya.'),
         fld('Taleefanka', phone), fld('Doorka', role),
         h('p', { class: 'note note-plain', text: 'Doorka waxaa dejinaya server-ka, maaha qofka. Qofna ma dooran karo doorkiisa.' })),
       async onSubmit() {
-        const r = await adminFn({ action: 'invite', email: email.value, full_name: name.value, role: role.value });
+        const r = await adminFn({ action: 'invite', email: email.value, full_name: name.value, role: role.value, send_email: true });
         await ctx.refresh();
-        setTimeout(() => linkResult('Xiriirka waa diyaar', r.existed ? 'Akoonkan horay ayuu u jiray — doorka waa la cusboonaysiiyay, waxaana la sameeyay xiriir furaha.' : 'Akoonka waa la sameeyay. U dir xiriirkan si uu u doorto furihiisa.', r.link, phone.value, name.value), 280);
+        setTimeout(() => linkResult('Xiriirka waa diyaar', (r.existed ? 'Akoonkan horay ayuu u jiray — doorka waa la cusboonaysiiyay, waxaana la sameeyay xiriir furaha.' : 'Akoonka waa la sameeyay.') + (r.emailed ? ` Xiriirka waxaa loo diray ${email.value.trim()} — sidoo kale WhatsApp ugu dir haddii aad rabto.` : ' U dir xiriirkan si uu u doorto furihiisa.'), r.link, phone.value, name.value), 280);
       },
     });
   };
@@ -532,7 +533,7 @@ export function users(ctx) {
       h('td', { text: soDate(p.created_at) }),
       h('td', { class: 'acts' },
         self ? null : btn('Xiriir furaha', 'sec', async () => {
-          try { const res = await adminFn({ action: 'reset_link', user_id: p.id }); linkResult('Xiriirka furaha', `${p.full_name} wuxuu ku dooran karaa furo cusub.`, res.link, p.phone, p.full_name); }
+          try { const res = await adminFn({ action: 'reset_link', user_id: p.id, send_email: true }); linkResult('Xiriirka furaha', `${p.full_name} wuxuu ku dooran karaa furo cusub.${res.emailed ? ' Xiriirka waxaa loo diray iimaylkiisa.' : ''}`, res.link, p.phone, p.full_name); }
           catch (e) { toast(e.message); }
         }, { sm: true, icon: 'lock' }),
         self ? null : btn(p.is_active ? 'Jooji' : 'Dib u fur', p.is_active ? 'bad' : 'ok', () => confirmStep({
@@ -585,7 +586,7 @@ export function settings(ctx) {
   const f = F.settings;
   const s = store.settings || {};
   const admin = can.admin();
-  const sections = [['urur', 'Ururka'], ['lacag', 'Lacag-bixinta'], ...(admin || can.record() ? [['online', 'Online (WaafiPay)']] : []), ['akoon', 'Akoonkayga'], ['amni', 'Amniga']];
+  const sections = [['urur', 'Ururka'], ['lacag', 'Lacag-bixinta'], ...(admin || can.record() ? [['online', 'Online (WaafiPay)']] : []), ...(admin ? [['email', 'Email']] : []), ['akoon', 'Akoonkayga'], ['amni', 'Amniga']];
   const nav = h('nav', { class: 'subnav' }, sections.map(([k, l]) =>
     h('button', { type: 'button', 'aria-current': String(f.section === k), on: { click: () => { f.section = k; ctx.rerender(); } } }, l)));
 
@@ -657,6 +658,8 @@ export function settings(ctx) {
       })());
   } else if (f.section === 'online') {
     pane = onlineSettings(ctx);
+  } else if (f.section === 'email' && admin) {
+    pane = emailSettings(ctx);
   } else if (f.section === 'akoon') {
     const name = inp({ value: me.profile.full_name, maxlength: 120, autocomplete: 'name' });
     const phone = inp({ type: 'tel', value: me.profile.phone || '', maxlength: 32, autocomplete: 'tel' });
@@ -674,7 +677,7 @@ export function settings(ctx) {
 
   return {
     title: 'Dejinta',
-    sub: 'Xogta ururka, lambarrada lacag-bixinta, akoonkaaga iyo amniga.',
+    sub: 'Xogta ururka, lambarrada lacag-bixinta, email-ka, akoonkaaga iyo amniga.',
     actions: [],
     body: h('div', { class: 'sections' }, nav, h('div', {}, pane)),
   };

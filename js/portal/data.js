@@ -42,7 +42,7 @@ export const store = {
   campaigns: [], contributions: [], expenses: [], beneficiaries: [],
   profiles: [], invites: [], audit: [], messages: [], invitations: [],
   wells: [], intents: [], updates: [], members: [], matches: [],
-  cases: [], accounts: [], transfers: [], checks: [], closed: [], fundraisers: [], support: [],
+  cases: [], accounts: [], transfers: [], checks: [], closed: [], fundraisers: [], support: [], outbox: [],
   settings: null, loadedAt: null,
 };
 
@@ -82,7 +82,10 @@ export async function loadAll() {
     jobs.updates = q(supabase.from('campaign_updates').select('*').order('happened_on', { ascending: false }).limit(1000));
     jobs.intents = q(supabase.from('payment_intents').select('*').order('created_at', { ascending: false }).limit(500));
   }
-  if (admin) jobs.invites = q(supabase.from('user_invites').select('*').order('created_at', { ascending: false }));
+  if (admin) {
+    jobs.invites = q(supabase.from('user_invites').select('*').order('created_at', { ascending: false }));
+    jobs.outbox = q(supabase.from('email_outbox').select('*').order('created_at', { ascending: false }).limit(60));
+  }
 
   const keys = Object.keys(jobs);
   const vals = await Promise.all(Object.values(jobs));

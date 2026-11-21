@@ -24,7 +24,18 @@ const BOARD = ['cusub', 'la eegayaa', 'la ansixiyay', 'la caawiyay'];
 const F = { show: 'open', q: '' };
 
 const days = (iso) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 864e5));
-const waLink = (phone, text) => `https://wa.me/${String(phone || '').replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+/** International digits for wa.me / tel: Somali numbers written locally (061…, 61…, 90…) get 252. */
+export const intlPhone = (phone) => {
+  let d = String(phone || '').replace(/\D/g, '').replace(/^00/, '');
+  if (d.startsWith('252')) return d;
+  if (d.length === 10 && d.startsWith('0')) d = d.slice(1);
+  return d.length === 9 && /^[1-9]/.test(d) ? '252' + d : d;
+};
+const waLink = (phone, text) => `https://wa.me/${intlPhone(phone)}?text=${encodeURIComponent(text)}`;
+const CONTACT = { wac: 'Wac', whatsapp: 'WhatsApp', sms: 'SMS' };
+/** Who the help is for: the person in need when someone asked on their behalf. */
+const needName = (c) => (c.for_someone_else && c.subject_name) || c.full_name;
+const phoneKey = (x) => x.phone_key || String(x.phone || '').replace(/\D/g, '').slice(-9);
 const orgName = () => store.settings?.org_name || 'Fiqi Group';
 const canDecide = () => ['maamule', 'guddi'].includes(me.profile.role);
 
@@ -41,7 +52,8 @@ function card(c, ctx) {
     h('span', { class: 'case-top' },
       h('span', { class: 'case-cat', text: c.category }),
       c.urgency === 'degdeg' ? tag('Degdeg', 'bad') : null),
-    h('b', { class: 'case-name', text: c.full_name }),
+    h('b', { class: 'case-name', text: needName(c) }),
+    c.for_someone_else ? h('span', { class: 'case-sub', text: `Waxaa codsaday ${c.full_name}${c.relation ? ` (${c.relation})` : ''}` }) : null,
     h('span', { class: 'case-sub', text: [c.village, c.district].filter(Boolean).join(', ') || 'Goob lama sheegin' }),
     h('span', { class: 'case-meta' },
       h('span', {}, icon('clock', 13), waiting ? `${waiting} maalmood` : 'Maanta'),
@@ -70,7 +82,7 @@ export function cases(ctx) {
   const helped = all.filter((c) => ['la caawiyay', 'la xiray'].includes(c.status) && c.support_given);
 
   const q = F.q.trim().toLowerCase();
-  const match = (c) => !q || [c.full_name, c.phone, c.village, c.district, c.ref_code, c.category].some((x) => String(x || '').toLowerCase().includes(q));
+  const match = (c) => !q || [c.full_name, c.subject_name, c.phone, c.email, c.village, c.district, c.ref_code, c.category].some((x) => String(x || '').toLowerCase().includes(q));
   const kpi = (k, v, s, warn) => h('div', { class: 'kpi' + (warn ? ' kpi-warn' : '') }, h('div', { class: 'kpi-k' }, h('i'), k), h('div', { class: 'kpi-v', text: v }), h('div', { class: 'kpi-s', text: s }));
 
   let body;
@@ -90,7 +102,7 @@ export function cases(ctx) {
       h('thead', {}, h('tr', {}, ['Tixraac', 'Qofka', 'Nooca', 'Xaalad', 'La go’aamiyay', 'Caawimaad', ''].map((x) => h('th', { text: x })))),
       h('tbody', {}, list.map((c) => h('tr', {},
         h('td', { class: 'num', text: c.ref_code }),
-        h('td', {}, h('b', { text: c.full_name }), h('span', { class: 'sub', text: [c.village, soDate(c.created_at)].filter(Boolean).join(' · ') })),
+        h('td', {}, h('b', { text: needName(c) }), h('span', { class: 'sub', text: [c.for_someone_else ? `codsade: ${c.full_name}` : null, c.village, soDate(c.created_at)].filter(Boolean).join(' · ') })),
         h('td', { text: c.category }),
         h('td', {}, tag(...(CASE_STATUS[c.status] || [c.status, 'mute']))),
         h('td', { text: c.decided_at ? `${soDate(c.decided_at)} · ${personName(c.decided_by)}` : '—' }),
@@ -116,6 +128,16 @@ export function cases(ctx) {
 }
 
 /* ======================================================= case drawer */
+
+/** Other requests from the same phone number, so a decision is made knowing them. */
+function history(c) {
+  const others = (store.cases || []).filter((x) => x.id !== c.id && phoneKey(x) === phoneKey(c));
+  if (!others.length) return null;
+  return group(`Codsiyo kale oo taleefankan ah (${others.length})`, 'Isla lambarka — hubi inaanay isku mid ahayn',
+    h('ol', { class: 'case-tl' }, others.map((x) => h('li', {},
+      h('b', { text: `${x.ref_code} · ${x.category}` }),
+      h('span', { text: [soDate(x.created_at), (CASE_STATUS[x.status] || [x.status])[0], x.support_amount ? money(x.support_amount) : null].filter(Boolean).join(' · ') })))));
+}
 
 function caseDrawer(c, ctx) {
   const [lbl, kind] = CASE_STATUS[c.status] || [c.status, 'mute'];
@@ -176,9 +198,9 @@ function caseDrawer(c, ctx) {
     ? btn('Ku dar ka faa’iidaystayaasha', 'sec', async () => {
         try {
           const row = await write(supabase.from('beneficiaries').insert({
-            campaign_id: c.campaign_id, full_name: c.full_name, phone: c.phone, household_size: c.household_size,
+            campaign_id: c.campaign_id, full_name: needName(c), phone: c.phone, household_size: c.household_size,
             village: c.village, district: c.district, support_given: c.support_given || c.decision_note, recorded_by: me.profile.id,
-            note: `Codsi ${c.ref_code}`,
+            note: `Codsi ${c.ref_code}${c.for_someone_else ? ` · waxaa codsaday ${c.full_name}` : ''}`,
           }).select('id').single());
           await save({ beneficiary_id: row.id }, 'Waa lagu daray ka faa’iidaystayaasha');
         } catch (e) { toast(e.message); }
@@ -192,7 +214,7 @@ function caseDrawer(c, ctx) {
     : null;
 
   openDrawer({
-    title: `${c.category} · ${c.full_name}`,
+    title: `${c.category} · ${needName(c)}`,
     sub: `${c.ref_code} · ${soDate(c.created_at)} · ${ago(c.created_at)}`,
     icon: 'inbox', size: 'lg', hideSubmit: true, cancel: 'Xir',
     body: h('div', { style: 'display:grid;gap:18px' },
@@ -200,15 +222,22 @@ function caseDrawer(c, ctx) {
       group('Codsiga', null,
         h('p', { class: 'case-text', text: c.description }),
         h('dl', { class: 'case-dl' },
-          h('dt', { text: 'Taleefan' }), h('dd', {}, h('a', { href: `tel:${String(c.phone).replace(/\s/g, '')}`, text: c.phone })),
+          c.for_someone_else ? h('dt', { text: 'Qofka u baahan' }) : null,
+          c.for_someone_else ? h('dd', { text: `${c.subject_name || '—'}${c.relation ? ` · ${c.relation}` : ''}` }) : null,
+          h('dt', { text: c.for_someone_else ? 'Codsadaha' : 'Magaca' }), h('dd', { text: c.full_name }),
+          h('dt', { text: 'Taleefan' }), h('dd', {}, h('a', { href: `tel:+${intlPhone(c.phone)}`, text: c.phone }),
+            h('span', { class: 'sub', text: ` · wuxuu door bidaa: ${CONTACT[c.contact_pref] || 'Wac'}` })),
+          c.email ? h('dt', { text: 'Iimayl' }) : null,
+          c.email ? h('dd', {}, h('a', { href: `mailto:${c.email}`, text: c.email }), h('span', { class: 'sub', text: ' · wuxuu helayaa email marka xaaladdu isbeddesho' })) : null,
           h('dt', { text: 'Goobta' }), h('dd', { text: [c.village, c.district].filter(Boolean).join(', ') || '—' }),
           h('dt', { text: 'Qoyska' }), h('dd', { text: c.household_size ? `${c.household_size} qof` : '—' }),
           c.campaign_id ? h('dt', { text: 'Ololaha' }) : null, c.campaign_id ? h('dd', { text: campaignTitle(c.campaign_id) }) : null,
           c.decision_note ? h('dt', { text: 'Go’aanka' }) : null, c.decision_note ? h('dd', { text: c.decision_note }) : null,
           c.follow_up_on ? h('dt', { text: 'Dib u eegid' }) : null, c.follow_up_on ? h('dd', { text: soDate(c.follow_up_on) }) : null),
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
-          notify(`Asc ${c.full_name}, codsigaaga ${c.ref_code} ee ${orgName()}: ${lbl}. Waxaad xaaladda ka eegi kartaa ${location.origin}/caawimaad.html`),
-          h('a', { class: 'b b-ghost b-sm', href: `tel:${String(c.phone).replace(/\s/g, '')}` }, 'Wac'))),
+          notify(`Asc ${c.full_name}, codsigaaga ${c.ref_code} ee ${orgName()}: ${lbl}. Waxaad xaaladda ka eegi kartaa ${location.origin}/caawimaad.html?ref=${c.ref_code}#xaalad`),
+          h('a', { class: 'b b-ghost b-sm', href: `tel:+${intlPhone(c.phone)}` }, 'Wac'))),
+      history(c),
       actions.length ? h('div', { style: 'display:flex;gap:8px' }, actions) : null,
       decide, deliver,
       benef || close ? h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, benef, close) : null,

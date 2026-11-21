@@ -31,6 +31,18 @@ All are **CC0 1.0** (public-domain dedication).
 | `tababar-xuquuqda-haweenka.jpg` | A woman speaking at a women's-rights and anti-GBV training, Mogadishu 2017 | [AMISOM Public Information](https://commons.wikimedia.org/wiki/File:2017_29_Human_Rights_Training-5_(31743887844).jpg) | `barnaamijyada.html`, youth & women section |
 | `wareejinta-mashruuc-ceel.jpg` | A community chairwoman speaking at a wells-project handover, Mogadishu 2014 | [AMISOM Public Information](https://commons.wikimedia.org/wiki/File:Zeinab_Mohamed,_chairlady_of_the_local_community,_gives_a_speech_at_a_handover_ceremony_for_a_well_donated_by_the_African_Union_Mission_in_Somalia_to_a_local_community_in_the_country%27s_capital_of_(14350766904).jpg) | `xisaabtanka.html` header |
 | `maktabad.jpg` | Stacked books in a library | [Eli Francis, via Unsplash](https://commons.wikimedia.org/wiki/File:Old_books_(Unsplash).jpg) | `wararka.html`, third news card |
+| `kaalmo-caafimaad.webp` | An elder speaking with a health worker at a free medical outreach, Mogadishu 2013. Cropped to the left 75% so the uniformed soldier at the right edge is out of frame. | [AMISOM Public Information](https://commons.wikimedia.org/wiki/File:2013_02_05_Medical_Outreach_C_(8543602429).jpg) | `caawimaad.html` header |
+| `hoy-barakac.webp` | A man rebuilding a shelter frame in an IDP camp, Beledweyne 2016 | [AMISOM Public Information](https://commons.wikimedia.org/wiki/File:2016_28_Beletweyne_IDP_Camp-17_(27319750075).jpg) | `caawimaad.html`, "Waxa guddigu eego" |
+| `sugitaan-gargaar.webp` | People displaced by floods waiting for food aid, Jowhar 2013 | [AMISOM Public Information](https://commons.wikimedia.org/wiki/File:2013_11_12_Jowhar_Flood_C.jpg_(10823589876).jpg) | `caawimaad.html`, "Xogtaada" |
+| `biyo-qaadid.webp` | Two boys carrying a jerrycan of water near an IDP camp at sunset, Jowhar 2013 | [AMISOM Public Information](https://commons.wikimedia.org/wiki/File:Two_young_boys_carrying_water_walk_down_a_road_next_to_an_IDP_camp_near_the_town_of_Jowhar,_Somalia,_on_December_14._Fighting_between_clans_has_displaced_more_than_twelve_thousand_people_near_the_town_(27447003001).jpg) | `taageer.html` header |
+
+The four `.webp` files were resized and re-encoded (WebP, quality 70) with
+their camera metadata removed.
+
+Also considered and **not** used for the help page: food-distribution photos
+showing an aid agency's logo on every box (reads as that agency's endorsement),
+distribution scenes with soldiers in the foreground, and a women's meeting
+dominated by Somali-flag clothing.
 
 Considered and **not** used: two photos from the same well handovers that are
 dominated by Somali-flag placards and clothing. Prominent national-flag imagery

@@ -1,12 +1,13 @@
 /**
  * Fiqi Group — sign in (soo-gal.html).
  *
- * Two ways in — Google, or email and password — then, only for accounts that
- * have turned it on, a six-digit code from an authenticator app. There is no
- * open sign-up: an administrator creates accounts and sends a one-time link
- * (furaha.html). Google only signs in someone who already has an account
- * with the same address; open sign-ups are switched off in Supabase, so an
- * uninvited Google account is refused, not created.
+ * Ways in: Google, or email and password — then, only for accounts that
+ * have turned it on, a six-digit code from an authenticator app.
+ *
+ * Anyone can create an account (confirmed by email). A new account is
+ * always a member ("xubin"); staff roles are given only by an administrator,
+ * and the database refuses anything else. "Forgot password" emails a reset
+ * link. Auth emails are sent by the auth-email hook through Resend.
  *
  * Error copy never says whether an email address has an account: "email or
  * password is wrong" either way, so the form can't be used to discover who
@@ -19,11 +20,11 @@ const LAST = 'fiqi-last-signin';   // only which method was used last — never 
 const remember = (m) => { try { localStorage.setItem(LAST, m); } catch { /* private mode */ } };
 
 const $ = (id) => document.getElementById(id);
-const steps = { pw: $('step-pw'), code: $('step-2fa'), forgot: $('step-forgot') };
+const steps = { pw: $('step-pw'), code: $('step-2fa'), forgot: $('step-forgot'), signup: $('step-signup'), check: $('step-check') };
 
 function show(name) {
   for (const [k, el] of Object.entries(steps)) el.hidden = k !== name;
-  const focus = { pw: 'email', code: 'code', forgot: 'forgotBack' }[name];
+  const focus = { pw: 'email', code: 'code', forgot: 'fgEmail', signup: 'suName', check: 'resendBtn' }[name];
   setTimeout(() => $(focus)?.focus(), 30);
 }
 
@@ -81,7 +82,7 @@ $('pwForm').addEventListener('submit', async (e) => {
     const m = (error.message || '').toLowerCase();
     let text = 'Iimaylka ama furaha waa khaldan yahay.';
     if (error.status === 429 || m.includes('rate limit') || m.includes('too many')) text = 'Isku day badan ayaa la sameeyay. Sug dhowr daqiiqo, kadibna isku day mar kale.';
-    else if (m.includes('email not confirmed')) text = 'Akoonkan weli lama dhammaystirin. Fur xiriirka maamulaha kuu soo diray si aad u doorato furahaaga.';
+    else if (m.includes('email not confirmed')) { pending = email; text = 'Iimaylkaaga weli lama xaqiijin. Fur xiriirka aan kuu soo dirnay — ama riix “Mar kale ii soo dir”.'; busy(btn, false, 'Soo gal'); showCheck(email, true); return; }
     else if (m.includes('failed to fetch') || m.includes('network')) text = 'Internetka ayaa go’ay. Hubi xiriirkaaga oo isku day mar kale.';
     say('pwMsg', text);
     $('pw').value = '';
@@ -139,7 +140,7 @@ function oauthError() {
   const d = (q.get('error_description') || hq.get('error_description') || '').toLowerCase();
   let text = 'Ku galka Google ma dhammaystirmin. Isku day mar kale.';
   if (d.includes('signup') || d.includes('sign up') || d.includes('not allowed')) {
-    text = 'Akoonkan Google laguma casuumin portalka. Maamulaha ka codso casuumad — isla iimaylkaaga Google — kadibna mar kale ku gal Google.';
+    text = 'Akoon cusub hadda laguma samayn karo Google. Isticmaal “Samee akoon” iimaylkaaga.';
   } else if (err === 'access_denied') {
     text = 'Ku galka Google waa la joojiyay.';
   }
@@ -184,8 +185,101 @@ $('codeCancel').addEventListener('click', async () => {
 });
 
 /* -------------------------------------------------------------- forgot */
-$('forgotBtn').addEventListener('click', () => show('forgot'));
+$('forgotBtn').addEventListener('click', () => { $('fgEmail').value = $('email').value.trim(); show('forgot'); });
 $('forgotBack').addEventListener('click', () => show('pw'));
+const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+const back = (page) => new URL(page, location.href).toString();
+
+$('fgForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('fgEmail').value.trim();
+  const msg = $('fgMsg');
+  if (!isEmail(email)) { msg.className = 'af-msg bad'; say('fgMsg', 'Geli iimayl sax ah.'); return; }
+  busy($('fgBtn'), true);
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: back('furaha.html') });
+  busy($('fgBtn'), false, 'Ii soo dir xiriirka');
+  if (error && (error.status === 429 || /rate|many/i.test(error.message))) { msg.className = 'af-msg bad'; say('fgMsg', 'Codsiyo badan. Sug dhowr daqiiqo oo isku day mar kale.'); return; }
+  if (error && /fetch|network/i.test(error.message)) { msg.className = 'af-msg bad'; say('fgMsg', 'Internetka ayaa go’ay. Isku day mar kale.'); return; }
+  // Never say whether the address has an account.
+  msg.className = 'af-msg ok';
+  say('fgMsg', `Haddii akoon ku xiran yahay ${email}, xiriir cusub ayaa hadda loo diray. Eeg sanduuqaaga (iyo Spam).`);
+});
+
+/* ------------------------------------------------------------- sign up */
+let pending = '';
+$('toSignup').addEventListener('click', () => { $('suEmail').value = $('email').value.trim(); show('signup'); });
+$('toLogin').addEventListener('click', () => show('pw'));
+$('checkBack').addEventListener('click', () => show('pw'));
+
+/** Length is what makes a password strong (NIST 800-63B); 12 is the floor, as on furaha.html. */
+const COMMON = ['password', 'qwerty', '123456', 'fiqigroup', 'somalia', 'soomaaliya', 'iloveyou', 'admin'];
+function strength(pw) {
+  const p = pw.toLowerCase();
+  if (!pw) return [0, 'Ugu yaraan 12 xaraf. Weedh dheer oo aad xasuusan karto ayaa ugu adag.'];
+  if (COMMON.some((c) => p.includes(c)) && pw.length < 18) return [1, 'Furahan waa mid caan ah — dooro mid kale.'];
+  if (pw.length < 12) return [1, `Weli ${12 - pw.length} xaraf ayaa ka dhiman.`];
+  if (pw.length < 16) return [2, 'Waa la aqbali karaa.'];
+  if (pw.length < 20) return [3, 'Wanaagsan.'];
+  return [4, 'Aad u adag.'];
+}
+$('suPw').addEventListener('input', () => {
+  const [lvl, text] = strength($('suPw').value);
+  $('suMeter').dataset.level = String(lvl);
+  $('suPwHint').textContent = text;
+});
+
+function showCheck(email, fromLogin) {
+  pending = email;
+  $('checkLead').textContent = fromLogin
+    ? `Akoonka ${email} weli lama xaqiijin. Fur xiriirka aan kuu soo dirnay, ama riix hoos si aan mar kale kuugu soo dirno.`
+    : `Xiriir xaqiijin ah ayaan u dirnay ${email}. Riix si akoonkaagu u furmo — kadibna halkan ku soo gal.`;
+  say('checkMsg', '');
+  show('check');
+}
+
+$('suForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  say('suMsg', '');
+  const name = $('suName').value.trim();
+  const email = $('suEmail').value.trim();
+  const phone = $('suPhone').value.trim();
+  const pw = $('suPw').value;
+  if (name.length < 2) { say('suMsg', 'Geli magacaaga.'); $('suName').focus(); return; }
+  if (!isEmail(email)) { say('suMsg', 'Geli iimayl sax ah.'); $('suEmail').focus(); return; }
+  if (phone && phone.replace(/\D/g, '').length < 7) { say('suMsg', 'Taleefanku sax ma aha — sax ama ka tag madhan.'); $('suPhone').focus(); return; }
+  if (strength(pw)[0] < 2) { say('suMsg', strength(pw)[1]); $('suPw').focus(); return; }
+  if (!$('suConsent').checked) { say('suMsg', 'Fadlan aqbal siyaasadda asturnaanta.'); return; }
+  busy($('suBtn'), true);
+  const { data, error } = await supabase.auth.signUp({
+    email, password: pw,
+    options: { data: { full_name: name, phone: phone || null }, emailRedirectTo: back('maamulka.html') },
+  });
+  busy($('suBtn'), false, 'Samee akoon');
+  if (error) {
+    const m = (error.message || '').toLowerCase();
+    say('suMsg', error.status === 429 || m.includes('rate') ? 'Codsiyo badan. Sug dhowr daqiiqo oo isku day mar kale.'
+      : m.includes('password') ? 'Furahan lama aqbalin — dooro mid dheer oo aan caan ahayn.'
+      : m.includes('fetch') || m.includes('network') ? 'Internetka ayaa go’ay. Isku day mar kale.'
+      : m.includes('signups not allowed') ? 'Is-diiwaan gelinta hadda waa xiran tahay. Nala soo xiriir.'
+      : 'Akoonka lama samayn karin. Isku day mar kale.');
+    return;
+  }
+  remember('password');
+  // Already confirmed (e.g. confirmation switched off): go straight in.
+  if (data.session) { location.replace(destination()); return; }
+  // Supabase answers the same way whether or not the address was already
+  // registered — by design, so the form can't be used to find out.
+  showCheck(email, false);
+});
+
+$('resendBtn').addEventListener('click', async () => {
+  if (!pending) { show('pw'); return; }
+  busy($('resendBtn'), true);
+  const { error } = await supabase.auth.resend({ type: 'signup', email: pending, options: { emailRedirectTo: back('maamulka.html') } });
+  busy($('resendBtn'), false, 'Mar kale ii soo dir');
+  $('checkMsg').className = error ? 'af-msg bad' : 'af-msg ok';
+  say('checkMsg', error ? (error.status === 429 ? 'Sug hal daqiiqo ka hor intaadan mar kale codsan.' : 'Lama diri karin. Isku day mar kale.') : 'Waa la diray. Eeg sanduuqaaga (iyo Spam).');
+});
 
 (async function contacts() {
   const { data: s } = await supabase.from('org_settings').select('phone, whatsapp, email, org_name').eq('id', 1).maybeSingle();
@@ -221,6 +315,6 @@ $('forgotBack').addEventListener('click', () => show('pw'));
   $('lastPw').hidden = last !== 'password';
   const failed = oauthError();
   const { data: { session } } = await supabase.auth.getSession();
-  if (!session || failed) { show('pw'); return; }
+  if (!session || failed) { show(location.hash === '#samee' ? 'signup' : 'pw'); return; }
   await next();
 })();

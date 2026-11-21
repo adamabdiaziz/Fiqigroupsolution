@@ -23,13 +23,25 @@ enabled = true
 site_url = "https://fiqigroup.org"
 additional_redirect_urls = ["https://fiqigroup.org/**", "https://www.fiqigroup.org/**", "https://fiqigroup.vercel.app/**", "http://localhost:5173/**", "http://127.0.0.1:5173/**"]
 
-# Invite-only: open sign-ups are off for every method (email and Google).
-# Admins create accounts through the maamul-isticmaale function; Google signs
-# in only someone who already has an account with the same address.
-enable_signup = false
+# Sign-ups are open (see below). Admins still invite staff through the
+# maamul-isticmaale function and set their role; Google creates member accounts
+# like email sign-up does.
+# Open sign-ups (members). New accounts are always role 'xubin'; staff roles
+# are given only by an administrator, enforced in the database.
+enable_signup = true
+minimum_password_length = 12
 
 [auth.email]
-enable_signup = false
+enable_signup = true
+enable_confirmations = true
+double_confirm_changes = true
+secure_password_change = true
+
+# Auth emails are sent by the auth-email Edge Function (Resend, Somali design).
+[auth.hook.send_email]
+enabled = true
+uri = "https://bqcvittywmifvpbhztnw.supabase.co/functions/v1/auth-email"
+secrets = "env(SEND_EMAIL_HOOK_SECRET)"
 
 # Somali, Fiqi Group-branded emails. Supabase only allows custom templates
 # with a custom SMTP sender (free tier) - see docs/EMAIL.md.
@@ -84,4 +96,10 @@ verify_jwt = false
 # Email. Called by the database (pg_net) with a key from integration_secrets,
 # and by the portal with the administrator's session — both checked inside.
 [functions.ogeysiis]
+verify_jwt = false
+
+# Supabase Auth's send-email hook: sign-up confirmations, password resets and
+# email changes go out through Resend in the Fiqi Group design. The request
+# is authenticated by its Standard Webhooks signature, not a JWT.
+[functions.auth-email]
 verify_jwt = false

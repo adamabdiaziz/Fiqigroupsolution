@@ -143,3 +143,12 @@
 .auth-logo b em { font-style: normal; font-weight: 500; color: #527f6e; }
 .auth-logo img { border: 0; background: transparent; width: 44px; height: 44px; }
 .auth-logo img { height: 36px; width: auto; }
+
+/* sign-up, inbox check, reset */
+.af-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: #3a453f; line-height: 1.5; cursor: pointer; }
+.af-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--mint); flex: none; }
+.af-check a { color: var(--mint); font-weight: 600; }
+.af-aside-cta { display: grid; }
+.af-aside-cta .af-btn { justify-self: start; }
+.af-envelope { width: 72px; height: 72px; border-radius: 22px; display: grid; place-items: center; margin-bottom: 18px;
+  color: #fff; background: linear-gradient(135deg, #12B76A, #05603F); box-shadow: 0 14px 30px -12px rgba(5, 96, 63, .55); }

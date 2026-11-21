@@ -41,7 +41,7 @@
       <!-- step 1: password -->
       <section id="step-pw">
         <h1>Ku soo dhawoow</h1>
-        <p class="auth-lead">Soo gal portalka maamulka. Akoonnada waxaa furay maamulaha ururka.</p>
+        <p class="auth-lead">Soo gal si aad u aragto tabarucyadaada, rasiidyadaada iyo xubinnimadaada — ama goobta shaqada haddii aad shaqaale tahay.</p>
         <div class="af-msg bad" id="oauthMsg" role="alert" hidden></div>
         <div class="af-sso">
           <button class="af-google" type="button" id="googleBtn">
@@ -75,10 +75,58 @@
           <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="9" width="12" height="8" rx="1.8"/><path d="M6.8 9V6.5a3.2 3.2 0 0 1 6.4 0V9"/></svg>
           Xiriir sir ah (HTTPS) · xaqiijin labaad (2FA) · isbeddel kasta waa la diiwaan geliyaa
         </p>
-        <div class="af-aside">
-          <b>Akoon ma haysid?</b> Portalka waxaa lagu galaa casuumad. Maamulaha ururka ayaa kuu samaynaya akoon oo kuu soo diraya xiriir aad ku dooranayso furahaaga.
-          <div style="margin-top:8px" id="contactLine"><a href="nala-soo-xiriir.html">Nala soo xiriir</a></div>
+        <div class="af-aside af-aside-cta">
+          <b>Akoon ma haysid?</b> Samee mid bilaash ah — 1 daqiiqo.
+          <button class="af-btn af-btn-sec" type="button" id="toSignup" style="margin-top:10px">Samee akoon</button>
+          <div style="margin-top:10px;font-size:13px" id="contactLine">Shaqaalaha waxaa casuuma maamulaha. <a href="nala-soo-xiriir.html">Nala soo xiriir</a></div>
         </div>
+      </section>
+      <!-- sign up -->
+      <section id="step-signup" hidden>
+        <h1>Samee akoon</h1>
+        <p class="auth-lead">Akoon xubin ah: tabarucyadaada iyo rasiidyadaada meel keliya, xubinnimadaada, iyo warka ololayaasha aad taageerto.</p>
+        <form class="af af-tight" id="suForm" novalidate>
+          <div class="af-msg bad" id="suMsg" role="alert" hidden></div>
+          <div class="af-field">
+            <label for="suName">Magacaaga oo dhan</label>
+            <div class="af-input"><input id="suName" autocomplete="name" maxlength="120" required></div>
+          </div>
+          <div class="af-field">
+            <label for="suEmail">Iimayl</label>
+            <div class="af-input"><input id="suEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="magac@tusaale.com" required></div>
+          </div>
+          <div class="af-field">
+            <label for="suPhone">Taleefan <span style="font-weight:400;color:var(--muted)">· ikhtiyaari</span></label>
+            <div class="af-input"><input id="suPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="32" placeholder="61 xxx xxxx"></div>
+          </div>
+          <div class="af-field">
+            <label for="suPw">Furo sir ah</label>
+            <div class="af-input has-toggle">
+              <input id="suPw" type="password" autocomplete="new-password" minlength="12" required aria-describedby="suPwHint">
+              <button class="af-eye" type="button" data-toggle="suPw" aria-pressed="false" aria-label="Muuji furaha">
+                <svg class="eye-on" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.8 10S4.8 4.2 10 4.2 18.2 10 18.2 10 15.2 15.8 10 15.8 1.8 10 1.8 10Z"/><circle cx="10" cy="10" r="2.6"/></svg>
+                <svg class="eye-off" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l14 14M8.3 4.4A8.6 8.6 0 0 1 10 4.2c5.2 0 8.2 5.8 8.2 5.8a14 14 0 0 1-2.6 3.3M5.4 6.1A13.8 13.8 0 0 0 1.8 10s3 5.8 8.2 5.8c1.3 0 2.5-.3 3.5-.8"/><path d="M8.2 8.3a2.6 2.6 0 0 0 3.6 3.6"/></svg>
+              </button>
+            </div>
+            <div class="pw-meter" id="suMeter" data-level="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <p class="pw-hint" id="suPwHint">Ugu yaraan 12 xaraf. Weedh dheer oo aad xasuusan karto ayaa ugu adag.</p>
+          </div>
+          <label class="af-check"><input type="checkbox" id="suConsent"> <span>Waan aqbalay <a href="siyaasadda.html" target="_blank" rel="noopener">siyaasadda asturnaanta</a>.</span></label>
+          <button class="af-btn" type="submit" id="suBtn">Samee akoon</button>
+        </form>
+        <div class="af-aside">Akoon ma leedahay? <button class="af-link" type="button" id="toLogin">Soo gal</button></div>
+      </section>
+      <!-- check your inbox -->
+      <section id="step-check" hidden>
+        <div class="af-envelope" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="m3.5 6 6.5 5 6.5-5"/></svg></div>
+        <h1>Eeg iimaylkaaga</h1>
+        <p class="auth-lead" id="checkLead">Xiriir xaqiijin ah ayaan kuu soo dirnay. Riix si akoonkaagu u furmo.</p>
+        <div class="af-msg" id="checkMsg" role="status" hidden></div>
+        <div class="af" style="margin-top:18px">
+          <button class="af-btn af-btn-sec" type="button" id="resendBtn">Mar kale ii soo dir</button>
+          <button class="af-btn af-btn-sec" type="button" id="checkBack">Ku noqo soo galka</button>
+        </div>
+        <p class="pw-hint" style="margin-top:16px">Ma arkin? Eeg galka Spam ama Promotions. Email-ku wuxuu ka imanayaa <b>ogeysiis@fiqigroup.org</b>.</p>
       </section>
       <!-- step 2: authenticator code -->
       <section id="step-2fa" hidden>
@@ -98,12 +146,18 @@
       <!-- forgot -->
       <section id="step-forgot" hidden>
         <h1>Furaha ma ilaawday?</h1>
-        <p class="auth-lead">Maamulaha ururka ayaa kuu samayn kara xiriir cusub oo aad ku dooranayso furo cusub — wuxuu kuugu soo diri karaa WhatsApp.</p>
-        <div class="af" style="margin-top:22px">
-          <div id="forgotContact" style="display:grid;gap:10px"></div>
+        <p class="auth-lead">Geli iimaylka akoonkaaga — xiriir aad ku dooranayso furo cusub ayaan kuu soo diraynaa.</p>
+        <form class="af af-tight" id="fgForm" novalidate style="margin-top:18px">
+          <div class="af-msg" id="fgMsg" role="status" hidden></div>
+          <div class="af-field">
+            <label for="fgEmail">Iimayl</label>
+            <div class="af-input"><input id="fgEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="magac@tusaale.com" required></div>
+          </div>
+          <button class="af-btn" type="submit" id="fgBtn">Ii soo dir xiriirka</button>
           <button class="af-btn af-btn-sec" type="button" id="forgotBack">Ku noqo soo galka</button>
-        </div>
-        <p class="pw-hint" style="margin-top:18px">Ka dib marka xiriirka la helo, fur oo dooro furo cusub. Xiriirku hal mar oo keliya ayuu shaqeeyaa.</p>
+        </form>
+        <p class="pw-hint" style="margin-top:16px">Iimayl ma lihid ama ma gaarin? Maamulaha ayaa kuu samayn kara xiriir cusub:</p>
+        <div id="forgotContact" style="display:grid;gap:10px;margin-top:10px"></div>
       </section>
       <div class="af-foot">
         <a href="index.html">&larr; Bogga hore</a>

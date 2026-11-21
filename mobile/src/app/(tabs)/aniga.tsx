@@ -87,7 +87,8 @@ export default function Me() {
 
       <Section title="Ku saabsan">
         <Row icon="shield" title="Sida aan u xisaabtanno" sub="Labo qof ayaa ansixiya kharash kasta" onPress={() => Linking.openURL(`${SITE}/xisaabtanka.html`)} />
-        <Row icon="lock" title="Asturnaanta" sub="Xogtaada iyo xuquuqdaada" onPress={() => Linking.openURL(`${SITE}/siyaasadda.html`)} last />
+        <Row icon="lock" title="Asturnaanta" sub="Xogtaada iyo xuquuqdaada" onPress={() => Linking.openURL(`${SITE}/siyaasadda.html`)} />
+        <Row icon="sparkle" title="Dib u eeg hordhaca" sub="Bogagga soo dhaweynta" onPress={() => router.push('/ku-soo-dhawoow')} last />
       </Section>
 
       {session ? <Button title="Ka bax" kind="ghost" icon="logout" onPress={signOut} /> : null}

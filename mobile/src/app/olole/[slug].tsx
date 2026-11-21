@@ -18,6 +18,7 @@ import { MaxWidth, Radius, Space } from '@/constants/theme';
 import { getCampaign, getOrg, publicFile, useLoad } from '@/lib/api';
 import { SITE } from '@/lib/config';
 import { isEmail, money, moneyShort, soDate } from '@/lib/format';
+import { saved } from '@/lib/prefs';
 import { friendly, supabase } from '@/lib/supabase';
 import { Icon } from '@/ui/icon';
 import { Button, Card, Empty, KV, Notice, Progress, Segmented, Skeleton, Tag, tap, Txt, useTheme } from '@/ui/kit';
@@ -36,6 +37,7 @@ export default function CampaignScreen() {
     return d ? { ...d, org } : null;
   }, [slug]);
   const [tab, setTab] = useState<TabKey>('story');
+  const [isSaved, setIsSaved] = useState(() => saved.has(String(slug)));
   const y = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => { y.value = e.contentOffset.y; });
   const coverStyle = useAnimatedStyle(() => ({
@@ -218,7 +220,10 @@ export default function CampaignScreen() {
       {/* top bar */}
       <View style={{ position: 'absolute', top: ins.top + 6, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between' }}>
         <RoundBtn icon="back" label="Dib u noqo" onPress={() => router.back()} />
-        <RoundBtn icon="share" label="Wadaag" onPress={share} />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <RoundBtn icon="bookmark" label={isSaved ? 'Ka saar kaydka' : 'Keydi'} active={isSaved} onPress={() => { const on = saved.toggle(c.slug, c.title); setIsSaved(on); toast(on ? 'Waa la keydiyay — ka eeg “Aniga”' : 'Kaydka waa laga saaray'); }} />
+          <RoundBtn icon="share" label="Wadaag" onPress={share} />
+        </View>
       </View>
 
       {/* sticky give bar */}
@@ -259,12 +264,12 @@ function Fact({ n, l, border }: { n: string; l: string; border?: boolean }) {
   );
 }
 
-function RoundBtn({ icon, label, onPress }: { icon: 'back' | 'share'; label: string; onPress: () => void }) {
+function RoundBtn({ icon, label, onPress, active }: { icon: 'back' | 'share' | 'bookmark'; label: string; onPress: () => void; active?: boolean }) {
   return (
     <Pressable onPress={() => { tap(); onPress(); }} accessibilityRole="button" accessibilityLabel={label} hitSlop={8}
       style={{ width: 42, height: 42, borderRadius: 21, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(10,22,18,0.35)' }}>
       {Platform.OS === 'ios' ? <BlurView tint="dark" intensity={40} style={{ position: 'absolute', inset: 0 }} /> : null}
-      <Icon name={icon} size={20} color="#fff" width={2} />
+      <Icon name={icon} size={20} color={active ? '#E8C987' : '#fff'} width={active ? 2.6 : 2} />
     </Pressable>
   );
 }

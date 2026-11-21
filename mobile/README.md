@@ -70,3 +70,20 @@ src/lib/          supabase client, public data, staff data, session, formatting
 src/constants/    colours, type, spacing, motion
 assets/images/    app icon, splash, brand photos (CC0 photos credited in ../assets/img/CREDITS.md)
 ```
+
+## Two experiences, chosen by the account
+
+The app opens as the **public app** (Hoyga · Ololeyaal · Bulshada · Wada-hadal · Aniga) — no account is needed to give, ask for help, follow the news or chat.
+Signing in (Aniga → Soo gal) decides the rest by the role the database holds for that email:
+
+| Role | Lands on | Sees |
+|---|---|---|
+| maamule, guddi | Staff workspace (dark) | Guudmar dashboard, Sugaya with approve/refuse, Codsiyada with decisions, Wada-hadal inbox + team room |
+| xisaabiye | Staff workspace | The same, without approval buttons; "Sugaya" shows what happened to their own submissions |
+| xubin (member) | Public app | "Aniga" leads with their gifts, receipts and six months of dues |
+
+Staff must enter the 6-digit code (2-step verification) before the workspace opens; the database refuses their writes otherwise.
+
+## Wada-hadal (chat)
+
+The public chat is tied to a random key kept only on the phone (the database stores its SHA-256). Staff reply from the workspace inbox with live updates (Supabase Realtime); a new conversation also emails the administrators. Office hours shown to the public: 8:00–20:00 East Africa Time, Saturday–Thursday (`src/app/(tabs)/wadahadal.tsx`).

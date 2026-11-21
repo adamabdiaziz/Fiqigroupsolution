@@ -47,7 +47,7 @@ const blank = { category: '', urgency: 'caadi' as 'caadi' | 'degdeg', descriptio
 export default function Help() {
   const [mode, setMode] = useState<'codso' | 'xaalad'>('codso');
   return (
-    <Screen top>
+    <Screen>
       <View style={{ gap: 6 }}>
         <Txt v="eyebrow">Adeegga bulshada</Txt>
         <Txt v="display">Ma u baahan tahay caawimaad?</Txt>

@@ -178,6 +178,21 @@ async function compose(row: { event: string; ref_table: string | null; ref_id: s
     return { to, subject: `Mutadawac cusub: ${v.full_name}`, html, text };
   }
 
+  if (row.event === 'wadahadal_cusub') {
+    const { data: th } = await admin.from('chat_threads').select('id, name, created_at').eq('id', row.ref_id).maybeSingle();
+    if (!th) return null;
+    const to = await staff(['maamule', 'guddi']);
+    const { html, text } = layout({
+      preheader: `${th.name} ayaa wada-hadal bilaabay`,
+      title: 'Wada-hadal cusub oo app-ka ka yimid',
+      intro: `${th.name} ayaa fariin uga soo diray tabka “Wada-hadal” ee app-ka Fiqi Group. Ujeeddadu waa in saacad gudaheed loo jawaabo inta xafiisku furan yahay.`,
+      rows: [['Goorta', soDate(th.created_at)]],
+      after: 'Fariinta lafteeda lama soo dirin email-kan — ka akhri oo uga jawaab app-ka: Portal → Wada-hadal.',
+      why: `${why} Waxaad heshay sababtoo ah waxaad tahay maamule ama xubin guddi.`,
+    });
+    return { to, subject: `Wada-hadal cusub: ${th.name}`, html, text };
+  }
+
   if (row.event === 'raac_xaqiiji') {
     const { data: f } = await admin.from('followers').select('email, token, confirmed_at, campaign_id').eq('id', row.ref_id).maybeSingle();
     if (!f || f.confirmed_at) return null;

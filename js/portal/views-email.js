@@ -25,7 +25,7 @@ const EVENTS = [
 const EVENT_LABEL = {
   codsi_cusub: 'Codsi cusub', codsi_la_helay: 'Xaqiijin codsade', codsi_xaalad: 'Xaaladda codsiga', fariin_cusub: 'Fariin cusub',
   kharash_sugaya: 'Kharash sugaya', ansixin_sugta: 'Ansixin sugta', tijaabo: 'Tijaabo', casuumaad: 'Casuumaad', furaha: 'Furo cusub',
-  mutadawac_cusub: 'Mutadawac cusub', raac_xaqiiji: 'Xaqiijin raacid', olole_war: 'Warka ololaha',
+  mutadawac_cusub: 'Mutadawac cusub', raac_xaqiiji: 'Xaqiijin raacid', olole_war: 'Warka ololaha', wadahadal_cusub: 'Wada-hadal cusub',
 };
 const STATUS = { 'sugaya': ['Sugaya', 'warn'], 'la diray': ['La diray', 'ok'], 'khalad': ['Khalad', 'bad'], 'la dhaafay': ['La dhaafay', 'mute'] };
 

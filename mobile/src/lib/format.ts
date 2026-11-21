@@ -13,6 +13,14 @@ export const moneyShort = (n: number | string | null | undefined, cur = 'USD') =
 };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Lul', 'Ogo', 'Sep', 'Okt', 'Nof', 'Dis'];
+/** Compact figures for tight tiles: $950, $8,633, $15.8k, $1.2M. */
+export const moneyCompact = (n: number | string | null | undefined, cur = 'USD') => {
+  const v = Number(n || 0); const a = Math.abs(v); const sign = v < 0 ? '−' : ''; const p = cur === 'SOS' ? 'SOS ' : '$';
+  if (a >= 1e6) return `${sign}${p}${(a / 1e6).toFixed(1).replace(/\.0$/, '')}M`;
+  if (a >= 1e4) return `${sign}${p}${(a / 1e3).toFixed(1).replace(/\.0$/, '')}k`;
+  return `${sign}${p}${Math.round(a).toLocaleString('en-US')}`;
+};
+
 export const soDate = (iso?: string | null) => {
   if (!iso) return '—';
   const d = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso);

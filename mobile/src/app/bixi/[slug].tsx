@@ -10,12 +10,14 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, Share, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming, ZoomIn } from 'react-native-reanimated';
 
 import { Radius } from '@/constants/theme';
 import { type Campaign, getCampaign, getOrg, type Org, useLoad } from '@/lib/api';
 import { digits, intlPhone, money, moneyShort } from '@/lib/format';
+import { SITE } from '@/lib/config';
+import { receipts } from '@/lib/prefs';
 import { supabase } from '@/lib/supabase';
 import { Icon } from '@/ui/icon';
 import { Button, Card, Check, Empty, Field, Notice, Screen, Segmented, Skeleton, tap, Txt, useTheme } from '@/ui/kit';
@@ -120,7 +122,10 @@ function Online({ c, zakat, org, start }: { c: Campaign; zakat: boolean; org: Or
   };
   const finish = (r: Awaited<ReturnType<typeof call>>) => {
     setResult(r);
-    if (r.state === 'approved') { tap('success'); setStage('done'); toast('Mahadsanid — tabaruca waa la helay'); }
+    if (r.state === 'approved') {
+      tap('success'); setStage('done'); toast('Mahadsanid — tabaruca waa la helay');
+      if (r.receipt_token) receipts.add({ token: r.receipt_token, title: c.title, amount: Number(r.amount ?? amount), at: new Date().toISOString() });
+    }
     else { tap('warning'); setStage('declined'); }
   };
 
@@ -137,7 +142,12 @@ function Online({ c, zakat, org, start }: { c: Campaign; zakat: boolean; org: Or
           {ded && dedName.trim() ? <Txt v="small" center>{dedKind === 'xus' ? `Xuska ${dedName.trim()} — Alle ha ka aqbalo, hana u noqoto sadaqo jaariya.` : `Sharafta ${dedName.trim()}.`}</Txt> : null}
         </Animated.View>
         {result.receipt_token ? <Button title="Fur rasiidkaaga" icon="receipt" onPress={() => router.replace({ pathname: '/rasiid/[token]', params: { token: result.receipt_token! } })} /> : null}
-        <Button title="Dib ugu noqo ololaha" kind="secondary" onPress={() => router.back()} />
+        <Button title="Ku wadaag saaxiibbada" kind="secondary" icon="share" onPress={() => Share.share({ message: `Waxaan taageeray "${c.title}" — Fiqi Group. Adna ka qayb qaado: ${SITE}/o/${c.slug}` })} />
+        <Card style={{ gap: 6 }}>
+          <Txt v="h3">Waqti ma haysaa?</Txt>
+          <Txt v="small">Mutadawiciinta ayaa mashaariicdan fuliya — caafimaad, gaadiid, qaybinta gargaarka.</Txt>
+          <Button title="Noqo mutadawac" kind="ghost" small icon="hand" full={false} onPress={() => router.replace('/mutadawac')} />
+        </Card>
         <Txt v="small" center>Tixraac: {result.reference}</Txt>
       </Screen>
     );

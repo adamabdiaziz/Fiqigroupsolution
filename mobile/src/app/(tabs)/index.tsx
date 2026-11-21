@@ -15,10 +15,12 @@ import { Radius, Space } from '@/constants/theme';
 import { getCampaigns, getRecentGifts, getUpdates, useLoad } from '@/lib/api';
 import { ago, soDate } from '@/lib/format';
 import { Icon, type IconName } from '@/ui/icon';
+import { can, useSession } from '@/lib/session';
 import { Button, Card, Empty, Notice, Screen, SectionHead, Skeleton, tap, Txt, useTheme } from '@/ui/kit';
 
 export default function Home() {
   const t = useTheme();
+  const { profile } = useSession();
   const ins = useSafeAreaInsets();
   const { data, loading, refreshing, refresh, error } = useLoad(async () => {
     const [camps, gifts, updates] = await Promise.all([getCampaigns(), getRecentGifts(6), getUpdates(4)]);
@@ -46,12 +48,28 @@ export default function Home() {
               <Text style={{ color: '#fff', fontSize: 17, fontWeight: '800' }}>Fiqi Group</Text>
               <Text style={{ color: 'rgba(255,255,255,0.72)', fontSize: 12 }}>Garasho Dhaqan iyo Guri Nabaddeed</Text>
             </View>
+            <View style={{ flex: 1 }} />
+            <Pressable onPress={() => { tap(); router.push(can.staff(profile) ? '/maamul' : profile ? '/aniga' : '/soo-gal'); }} accessibilityRole="button"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' }}>
+              <Icon name={can.staff(profile) ? 'grid' : 'user'} size={15} color="#fff" />
+              <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>{can.staff(profile) ? 'Goobta shaqada' : profile ? `Asc, ${profile.full_name.split(' ')[0]}` : 'Soo gal'}</Text>
+            </Pressable>
           </View>
           <Animated.View entering={FadeInDown.duration(600)} style={{ gap: 14 }}>
             <Text style={{ color: '#E8C987', fontSize: 11.5, fontWeight: '800', letterSpacing: 1.6, textTransform: 'uppercase' }}>Lacag kasta waa la xisaabtamaa</Text>
             <Text style={{ color: '#fff', fontFamily: 'Spectral_600SemiBold', fontSize: 34, lineHeight: 39, letterSpacing: -0.6 }}>Nabad, dhaqan iyo{'\n'}horumar bulsho.</Text>
             <View style={{ flexDirection: 'row', gap: 10, backgroundColor: 'rgba(255,255,255,0.1)', borderColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderRadius: Radius.lg, padding: 14 }}>
-              {loading ? <Skeleton h={40} /> : (
+              {loading ? <Skeleton h={40} /> : !raised ? (
+                // Before the first gift: what a donor can count on, not a row of zeros.
+                <View style={{ flex: 1, gap: 10 }}>
+                  {([['receipt', 'Rasiid tabaruc kasta'], ['checkCircle', 'Kharash kasta labo qof ayaa ansixiya'], ['shield', 'Zakadu waa sanduuq gooni ah']] as const).map(([ic, l]) => (
+                    <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <Icon name={ic} size={17} color="#E8C987" />
+                      <Text style={{ color: '#fff', fontSize: 14, fontWeight: '600' }}>{l}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : (
                 <>
                   <HeroStat label="La helay" value={raised} sub={`${gifts} tabaruc`} />
                   <View style={{ width: 1, backgroundColor: 'rgba(255,255,255,0.18)' }} />

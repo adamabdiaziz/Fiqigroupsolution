@@ -93,10 +93,10 @@ export function emailSettings(ctx) {
     box.replaceChildren(...[
       h('div', { class: 'olist' },
         h('div', { class: 'olist-row' }, h('span', { class: `tag t-${st.ready ? 'ok' : 'mute'}` }, st.ready ? icon('check', 13) : '—'),
-          h('span', {}, st.ready ? ['Wuu xiran yahay — wuxuu ka dirayaa ', h('b', { text: st.from })] : 'Weli lama xirin — SMTP_USER iyo SMTP_PASS kuma jiraan sirta shaqada')),
+          h('span', {}, st.ready ? ['Wuu xiran yahay — wuxuu ka dirayaa ', h('b', { text: st.from }), st.provider === 'resend' ? ' · Resend' : ' · SMTP'] : 'Weli lama xirin — RESEND_API_KEY kuma jiro sirta Edge Functions')),
         h('div', { class: 'olist-row' }, h('span', { class: `tag t-${st.hook ? 'ok' : 'mute'}` }, st.hook ? icon('check', 13) : '—'),
           h('span', { text: st.hook ? 'Kaydka xogta ayaa si toos ah u wacaya adeegga email-ka' : 'Isku xirka kaydka xogta lama helin' })),
-        h('div', { class: 'olist-row' }, h('span', { class: 'tag t-mute' }, icon('lock', 13)), h('span', { text: `Server: ${st.host}:${st.port} · furaha waxaa lagu hayaa Supabase oo keliya` }))),
+        h('div', { class: 'olist-row' }, h('span', { class: 'tag t-mute' }, icon('lock', 13)), h('span', { text: `${st.provider === 'resend' ? 'Resend · domain-ka fiqigroup.org' : `Server: ${st.host}:${st.port}`} · furaha waxaa lagu hayaa Supabase oo keliya` }))),
       h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:12px' }, st.ready ? test : null,
         st.ready && failed ? btn(`Isku day mar kale (${failed})`, 'sec', async (e) => {
           const b = e.currentTarget; b.disabled = true;

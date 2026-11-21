@@ -39,42 +39,45 @@ email_outbox row (status: sugaya) ──pg_net──▶ Edge Function "ogeysiis"
 - The SMTP password is kept only in the Edge Function secrets. It is never
   stored in the database, the repo or the browser.
 
-## Connecting Gmail (free, no domain needed)
+## Sending: Resend on fiqigroup.org (current)
 
-Uses the organisation's Gmail account, e.g. `fiqigroup2026@gmail.com`. Gmail
-allows about 500 messages a day.
+Email goes out through [Resend](https://resend.com) from the organisation's own
+domain, which is far less likely to land in spam than a Gmail address.
 
-1. Sign in to that Google account and turn on **2-Step Verification**
-   (myaccount.google.com → Security).
-2. Create an **App password** at myaccount.google.com/apppasswords and name it
-   "Fiqi Group". Google shows a 16-character password once. Copy it without
-   the spaces.
-3. In Supabase, open the project, then **Edge Functions → Secrets**, and add:
+1. In Resend, the domain **fiqigroup.org** is added and verified. Its DNS
+   records (DKIM `resend._domainkey`, and SPF/MX on `send.fiqigroup.org`)
+   are published.
+2. Supabase → Edge Functions → Secrets holds **`RESEND_API_KEY`**.
+3. Optional secrets:
+   - `MAIL_FROM`: default `Fiqi Group <ogeysiis@fiqigroup.org>`.
+   - `MAIL_REPLY_TO`: where replies go. Without it, replies go to the email set in Dejinta → Ururka.
+4. In the portal, go to **Dejinta → Email** and press **Dir email tijaabo ah**.
 
-   | Name | Value |
-   |---|---|
-   | `SMTP_USER` | `fiqigroup2026@gmail.com` |
-   | `SMTP_PASS` | the 16-character app password |
-   | `SMTP_FROM` | optional: `Fiqi Group <fiqigroup2026@gmail.com>` |
+Several recipients each get their own copy (Resend's batch endpoint), so staff
+addresses are never shown to one another. News emails to followers carry a
+`List-Unsubscribe` header and a one-tap stop link.
 
-   Paste the password **only there**. Never put it in chat, in this repo or in
-   WhatsApp. `SMTP_HOST` (default `smtp.gmail.com`) and `SMTP_PORT` (default
-   `465`) only need setting for a different provider. Supabase blocks ports
-   25 and 587.
-4. In the portal, go to **Dejinta → Email** and press
-   **Dir email tijaabo ah**. A test email arrives in your inbox within a minute.
+### Fallback: Gmail SMTP
 
-If the test fails with "Username and Password not accepted", the password is
-the normal Gmail password rather than an app password, or 2-Step Verification
-is off.
+If `RESEND_API_KEY` is removed, the function falls back to SMTP. Set
+`SMTP_USER` and `SMTP_PASS` (a Gmail *app password*); port 465 is used,
+because Supabase blocks 25 and 587.
 
-## Later: your own domain (better delivery)
+## The design
 
-With a domain (e.g. `fiqigroup.org`, about $10 a year), use a transactional
-service such as Resend or Brevo. Verify the domain with their DNS records,
-then change `SMTP_HOST`, `SMTP_PORT` (465), `SMTP_USER`, `SMTP_PASS` and
-`SMTP_FROM` in the same Secrets page. Mail from your own domain is less likely
-to land in spam.
+Every message uses one layout (`supabase/functions/_shared/mail.ts`):
+
+- A deep-green header with the Fiqi Group mark.
+- A colour strip that says what kind of message it is:
+  - emerald for good news,
+  - coral for urgent,
+  - saffron for "needs your decision",
+  - sky for information.
+- A status badge and a serif headline.
+- Where it helps, either a big figure (an amount, a reference) or the 4-step tracker of a help request.
+- A facts card, one solid button that works in Outlook, and a quiet footer.
+- Light by default, with dark mode in clients that support it.
+- A plain-text version of every message.
 
 ## Supabase Auth email (optional)
 

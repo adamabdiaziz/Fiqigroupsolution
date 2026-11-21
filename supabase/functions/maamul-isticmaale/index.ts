@@ -27,6 +27,8 @@ const ORIGINS = [
   'http://127.0.0.1:5173',
   'https://fiqigroup2026-dev.github.io',
   'https://fiqigroup.vercel.app',
+  'https://fiqigroup.org',
+  'https://www.fiqigroup.org',
 ];
 
 function cors(origin: string | null) {
@@ -93,6 +95,7 @@ Deno.serve(async (req) => {
     const { data: row } = await admin.from('email_outbox').insert({ event: kind, detail: name }).select('id').single();
     const invite = kind === 'casuumaad';
     const { html, text } = layout({
+      tone: invite ? 'ok' : 'info', badge: invite ? 'Casuumaad' : 'Furo cusub', kicker: 'Portalka',
       preheader: invite ? 'Akoonkaaga portalka Fiqi Group waa diyaar' : 'Dooro furo cusub',
       title: invite ? 'Lagugu casuumay portalka Fiqi Group' : 'Dooro furo cusub',
       intro: invite

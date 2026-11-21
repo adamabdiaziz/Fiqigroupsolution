@@ -71,9 +71,9 @@ async function compose(row: { event: string; ref_table: string | null; ref_id: s
       const to = await staff(['maamule', 'guddi']);
       const urgent = c.urgency === 'degdeg';
       const { html, text } = layout({
-        tone: urgent ? 'urgent' : 'normal',
+        tone: urgent ? 'urgent' : 'info', badge: urgent ? 'Degdeg' : 'Codsi cusub', kicker: 'Codsiyada',
         preheader: `${c.category}${place ? ' · ' + place : ''} · ${c.ref_code}`,
-        title: `${urgent ? 'Degdeg — ' : ''}Codsi caawimaad oo cusub`,
+        title: `${c.category} — codsi caawimaad oo cusub`,
         intro: urgent
           ? 'Qof ayaa codsaday caawimaad, wuxuuna u calaamadeeyay degdeg. Fadlan qof ha eego maanta.'
           : 'Qof bulshada ka mid ah ayaa codsaday caawimaad. Xogtiisa oo dhan waxaad ka arkaysaa portalka.',
@@ -81,6 +81,7 @@ async function compose(row: { event: string; ref_table: string | null; ref_id: s
           ['Qoyska', c.household_size ? `${c.household_size} qof` : '—'], ['Qof kale ayaa u codsaday', c.for_someone_else ? 'Haa' : 'Maya'],
           ['La diray', soDate(c.created_at)]],
         button: { label: 'Ka fur portalka', href: `${PORTAL}#codsiyada` },
+        secondary: { label: 'Ama ka fur app-ka Fiqi Group (Portal → Codsiyada)', href: `${PORTAL}#codsiyada` },
         after: 'Magaca, taleefanka iyo sharaxaadda qofka lama soo dirin email-kan — waxay ku jiraan portalka oo keliya, si xogtiisu u ahaato qarsoodi.',
         why: `${why} Waxaad heshay sababtoo ah waxaad tahay maamule ama xubin guddi.`,
       });
@@ -92,13 +93,16 @@ async function compose(row: { event: string; ref_table: string | null; ref_id: s
     const [label, line] = STATUS[status] || [status, ''];
     const first = row.event === 'codsi_la_helay';
     const { html, text } = layout({
-      tone: status === 'la diiday' ? 'normal' : 'normal',
+      tone: status === 'la diiday' ? 'gold' : status === 'la caawiyay' || status === 'la ansixiyay' ? 'ok' : 'info',
+      badge: first ? 'Waa la helay' : label, kicker: 'Codsigaaga',
+      steps: { labels: ['La helay', 'La eegayaa', 'Go’aan', 'Caawimaad'], at: ({ cusub: 0, 'la eegayaa': 1, 'la ansixiyay': 2, 'la diiday': 2, 'la caawiyay': 3, 'la xiray': 3 } as Record<string, number>)[status] ?? 0, stopped: status === 'la diiday' },
+      figure: first ? { label: 'Tixraacaaga', value: c.ref_code, sub: 'Hayso — xaaladda ayaad ku eegaysaa' } : undefined,
       preheader: first ? `Tixraacaagu waa ${c.ref_code}` : `Codsigaaga ${c.ref_code}: ${label}`,
       title: first ? 'Codsigaaga waa la helay' : `Codsigaaga: ${label}`,
       intro: first
         ? `Asc ${c.full_name}. Waad ku mahadsan tahay inaad nala soo xiriirtay. Xubin guddi ayaa eegaysa codsigaaga oo kula soo xiriiraysa (${CONTACT[c.contact_pref] || 'Wac'}).`
         : `Asc ${c.full_name}. ${line}`,
-      rows: [['Tixraac', c.ref_code], ['Nooca', c.category], ['Xaaladda', label], ['La diray', soDate(c.created_at)]],
+      rows: first ? [['Nooca', c.category], ['La diray', soDate(c.created_at)]] : [['Tixraac', c.ref_code], ['Nooca', c.category], ['La diray', soDate(c.created_at)]],
       button: { label: 'Eeg xaaladda codsiga', href: `${SITE}/caawimaad.html?ref=${encodeURIComponent(c.ref_code)}#xaalad` },
       after: 'Xaaladda waxaad ku eegi kartaa tixraaca iyo 4-ta lambar ee ugu dambeeya taleefankaaga. Ha la wadaagin tixraacan cid aadan aqoon.',
       why: `${why} Waxaad heshay sababtoo ah iimaylkan ayaa lagu qoray codsiga ${c.ref_code}.`,
@@ -111,6 +115,7 @@ async function compose(row: { event: string; ref_table: string | null; ref_id: s
     if (!m) return null;
     const to = await staff(['maamule']);
     const { html, text } = layout({
+      tone: 'info', badge: m.reason, kicker: 'Fariimaha', quoteBy: m.full_name,
       preheader: `${m.reason} · ${m.full_name}`,
       title: 'Fariin cusub oo bogga laga soo diray',
       intro: `${m.full_name} ayaa fariin uga soo diray foomka "Nala soo xiriir".`,
@@ -132,10 +137,12 @@ async function compose(row: { event: string; ref_table: string | null; ref_id: s
     ]);
     const to = await staff(['maamule', 'guddi'], e.recorded_by);
     const { html, text } = layout({
+      tone: 'gold', badge: 'Sugaya ansixin', kicker: 'Kharashyada',
+      figure: { label: 'Qiimaha', value: money(e.amount, e.currency), sub: camp?.title || undefined },
       preheader: `${money(e.amount, e.currency)} · ${e.title}`,
-      title: 'Kharash ayaa sugaya ansixintaada',
-      intro: 'Kharash cusub ayaa la gudbiyay. Ma bixi karo ilaa qof kale oo aan diiwaan gelin uu ansixiyo.',
-      rows: [['Kharashka', e.title], ['Qiimaha', money(e.amount, e.currency)], ['Ololaha', camp?.title || '—'], ['Loo bixiyay', e.payee || '—'],
+      title: e.title,
+      intro: 'Kharash cusub ayaa la gudbiyay. Ma bixi karo ilaa qof kale oo aan diiwaan gelin uu ansixiyo — hubi rasiidka iyo haraaga sanduuqa ka hor.',
+      rows: [['Ololaha', camp?.title || '—'], ['Loo bixiyay', e.payee || '—'],
         ['Taariikhda', soDate(e.spent_on)], ['Waxaa gudbiyay', by?.full_name || '—']],
       button: { label: 'Eeg oo go’aami', href: `${PORTAL}#sugaya` },
       why: `${why} Waxaad heshay sababtoo ah waxaad ansixin kartaa kharashyada.`,
@@ -149,6 +156,7 @@ async function compose(row: { event: string; ref_table: string | null; ref_id: s
     if (!x || x.status !== 'sugaya') return null;
     const to = await staff(['maamule']);
     const { html, text } = layout({
+      tone: 'gold', badge: 'Sugaya ansixin', kicker: 'Dadweynaha', quoteBy: isPage ? x.display_name : x.name,
       preheader: isPage ? `${x.display_name} — ${x.title}` : `${x.name}`,
       title: isPage ? 'Bog shakhsi ah ayaa sugaya ansixin' : 'Eray taageero ayaa sugaya ansixin',
       intro: isPage
@@ -167,6 +175,7 @@ async function compose(row: { event: string; ref_table: string | null; ref_id: s
     if (!v) return null;
     const to = await staff(['maamule']);
     const { html, text } = layout({
+      tone: 'ok', badge: 'Mutadawac cusub', kicker: 'Mutadawiciinta', quoteBy: v.full_name,
       preheader: `${v.full_name} · ${(v.skills || []).join(', ')}`,
       title: 'Mutadawac cusub ayaa is diiwaan geliyay',
       intro: `${v.full_name} ayaa doonaya inuu la shaqeeyo Fiqi Group. U wac toddobaadkan gudihiis — mutadawiciinta si dhakhso ah loola xiriiro ayaa sii jira.`,
@@ -183,6 +192,7 @@ async function compose(row: { event: string; ref_table: string | null; ref_id: s
     if (!th) return null;
     const to = await staff(['maamule', 'guddi']);
     const { html, text } = layout({
+      tone: 'info', badge: 'Wada-hadal cusub', kicker: 'Wada-hadal',
       preheader: `${th.name} ayaa wada-hadal bilaabay`,
       title: 'Wada-hadal cusub oo app-ka ka yimid',
       intro: `${th.name} ayaa fariin uga soo diray tabka “Wada-hadal” ee app-ka Fiqi Group. Ujeeddadu waa in saacad gudaheed loo jawaabo inta xafiisku furan yahay.`,
@@ -199,6 +209,7 @@ async function compose(row: { event: string; ref_table: string | null; ref_id: s
     const { data: camp } = f.campaign_id ? await admin.from('campaigns').select('title').eq('id', f.campaign_id).maybeSingle() : { data: null };
     const what = camp?.title ? `ololaha “${camp.title}”` : 'ololayaasha Fiqi Group';
     const { html, text } = layout({
+      tone: 'ok', badge: 'Hal riix', kicker: 'La soco',
       preheader: 'Hal riix ayaa haray',
       title: 'Xaqiiji inaad rabto warka',
       intro: `Waxaa la codsaday in iimaylkan uu helo warka horumarka ee ${what} — marka ceel la qodo, cunto la qaybiyo ama lacag la isticmaalo. Riix badhanka si aad u xaqiijiso.`,
@@ -228,18 +239,20 @@ async function sendUpdate(row: { id: number; ref_id: string | null }) {
   const subject = `${u.campaign_title}: ${u.title}`;
   let sent = 0;
   for (const f of list) {
+    const stop = `${SITE}/raac.html?t=${f.token}&a=jooji`;
     const { html, text } = layout({
+      tone: u.kind === 'dhammays' ? 'ok' : 'info', badge: u.kind === 'dhammays' ? 'Shaqo la dhammeeyay' : 'War cusub', kicker: u.campaign_title,
+      unsubscribe: stop,
       preheader: String(u.body || '').slice(0, 110),
       title: u.title,
       intro: `War cusub oo ka socda ololaha “${u.campaign_title}”${u.location ? ` · ${u.location}` : ''}.`,
       quote: String(u.body || '').slice(0, 1800),
       rows: [['Taariikhda', soDate(u.happened_on || u.created_at)], ['Waxaa qoray', u.author_name || '—'], ['Waxaa xaqiijiyay', u.confirmed_by_name || '—']],
       button: { label: 'Eeg ololaha', href: `${SITE}/o/${u.campaign_slug}` },
-      after: `Ma rabtid email-kan? Jooji halkan: ${SITE}/raac.html?t=${f.token}&a=jooji`,
       why: 'Waxaad heshay sababtoo ah waxaad xaqiijisay inaad raacayso ololahan.',
     });
     try {
-      await sendMail({ to: f.email, subject, html, text });
+      await sendMail({ to: f.email, subject, html, text, tag: 'olole_war', headers: { 'List-Unsubscribe': `<${stop}>` } });
       await admin.from('followers').update({ last_sent_at: new Date().toISOString() }).eq('id', f.id);
       sent++;
     } catch { /* one bad address must not stop the rest */ }
@@ -270,7 +283,11 @@ async function deliver(id: number) {
       await admin.from('email_outbox').update({ status: 'la dhaafay', error: m ? 'Cid loo diro ma jirto (iimayl shaqaale lama helin).' : 'Wax la diro ma jiro.', attempts: row.attempts + 1 }).eq('id', id);
       return;
     }
-    await sendMail(m);
+    if (!m.replyTo) {
+      const { data: s } = await admin.from('org_settings').select('email').eq('id', 1).maybeSingle();
+      if (isEmail(s?.email)) m.replyTo = String(s!.email).trim();
+    }
+    await sendMail({ ...m, tag: row.event });
     await admin.from('email_outbox').update({ status: 'la diray', subject: m.subject, sent_to: m.to.map(mask).join(', '), sent_at: new Date().toISOString(), attempts: row.attempts + 1, error: null }).eq('id', id);
   } catch (e) {
     await admin.from('email_outbox').update({ status: 'khalad', attempts: row.attempts + 1, error: String((e as Error).message || e).slice(0, 500) }).eq('id', id);
@@ -321,29 +338,32 @@ Deno.serve(async (req) => {
   const cfg = mailConfig();
   if (body.action === 'status') {
     const { data: k } = await admin.from('integration_secrets').select('name').eq('name', 'ogeysiis_key').maybeSingle();
-    return reply({ ready: cfg.ready, from: cfg.ready ? cfg.from : null, host: cfg.host, port: cfg.port, hook: Boolean(k) }, 200, origin);
+    return reply({ ready: cfg.ready, provider: cfg.provider, from: cfg.ready ? cfg.from : null, host: cfg.host, port: cfg.port, hook: Boolean(k) }, 200, origin);
   }
   if (body.action === 'test') {
-    if (!cfg.ready) return reply({ error: 'Email weli lama dejin. Geli SMTP_USER iyo SMTP_PASS sirta shaqada “ogeysiis”.' }, 400, origin);
+    if (!cfg.ready) return reply({ error: 'Email weli lama dejin. Geli RESEND_API_KEY sirta Edge Functions.' }, 400, origin);
     const to = who.user.email!;
     const { data: row } = await admin.from('email_outbox').insert({ event: 'tijaabo', detail: caller.full_name }).select('id').single();
     const { html, text } = layout({
+      tone: 'ok', badge: 'Tijaabo', kicker: 'Dejinta',
+      figure: { label: 'Xaaladda', value: 'Wuu shaqaynayaa', sub: cfg.provider === 'resend' ? 'Resend · fiqigroup.org' : 'SMTP' },
       preheader: 'Email-ka Fiqi Group wuu shaqaynayaa',
       title: 'Email-ku wuu shaqaynayaa',
       intro: `Asc ${caller.full_name}. Haddii aad tan akhrinayso, nidaamka email-ka ee Fiqi Group si sax ah ayuu u dejisan yahay.`,
-      rows: [['Ka yimid', cfg.from], ['Server', `${cfg.host}:${cfg.port}`], ['Goorta', new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC']],
+      rows: [['Ka yimid', cfg.from], ['Adeegga', cfg.provider === 'resend' ? 'Resend (api.resend.com)' : `${cfg.host}:${cfg.port}`], ['Goorta', new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC']],
       button: { label: 'Fur portalka', href: `${PORTAL}#dejinta` },
       why: 'Email tijaabo ah oo aad ka dirtay Dejinta portalka.',
     });
     try {
-      await sendMail({ to, subject: 'Tijaabo: email-ka Fiqi Group', html, text });
+      await sendMail({ to, subject: 'Tijaabo: email-ka Fiqi Group', html, text, tag: 'tijaabo' });
       await admin.from('email_outbox').update({ status: 'la diray', subject: 'Tijaabo', sent_to: mask(to), sent_at: new Date().toISOString(), attempts: 1 }).eq('id', row!.id);
       return reply({ ok: true, to: mask(to) }, 200, origin);
     } catch (e) {
       const msg = String((e as Error).message || e).slice(0, 500);
       await admin.from('email_outbox').update({ status: 'khalad', error: msg, attempts: 1 }).eq('id', row!.id);
-      const hint = /535|auth|credentials|Username and Password/i.test(msg)
-        ? 'Gmail ma aqbalin magaca/furaha. Hubi in SMTP_PASS uu yahay “App password” (16 xaraf) oo aan ahayn furaha caadiga ah.'
+      const hint = /Resend 40[13]/.test(msg) ? 'Resend ma aqbalin furaha (RESEND_API_KEY). Hubi inuu sax yahay oo uu leeyahay oggolaansho dirid.'
+        : /Resend 403|domain|verify/i.test(msg) ? 'Resend: domain-ka fiqigroup.org weli lama xaqiijin — hubi DNS-ka Resend dashboard-ka.'
+        : /535|Username and Password/i.test(msg) ? 'Gmail ma aqbalin magaca/furaha. Hubi in SMTP_PASS uu yahay “App password”.'
         : msg;
       return reply({ error: hint }, 502, origin);
     }

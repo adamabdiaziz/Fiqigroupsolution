@@ -20,8 +20,8 @@ port = 54323
 
 [auth]
 enabled = true
-site_url = "https://fiqigroup.vercel.app"
-additional_redirect_urls = ["https://fiqigroup.vercel.app/**", "http://localhost:5173/**", "http://127.0.0.1:5173/**"]
+site_url = "https://fiqigroup.org"
+additional_redirect_urls = ["https://fiqigroup.org/**", "https://www.fiqigroup.org/**", "https://fiqigroup.vercel.app/**", "http://localhost:5173/**", "http://127.0.0.1:5173/**"]
 
 # Invite-only: open sign-ups are off for every method (email and Google).
 # Admins create accounts through the maamul-isticmaale function; Google signs

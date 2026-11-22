@@ -14,7 +14,7 @@ import { getOrg, useLoad } from '@/lib/api';
 import { money, soDate } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { Icon } from '@/ui/icon';
-import { Card, Check, Notice, Screen, tap, Txt, useTheme } from '@/ui/kit';
+import { Check, Notice, Screen, tap, Txt, useTheme } from '@/ui/kit';
 
 const GOLD = 85;
 const RATE = 0.025;
@@ -75,17 +75,17 @@ export default function Zakat() {
         : input('Qiimaha dahabka garaamkii maanta (USD)', `Nisaabku waa ${GOLD} garaam oo dahab ah.`, gold, setGold)}
       <Check label="Hantidani waxay i haysay sannad hijri ah oo buuxa (xawl)" value={hawl} onChange={setHawl} />
 
-      <Card elevated style={{ backgroundColor: t.priDeep, borderColor: t.priDeep }}>
-        <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12.5, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase' }}>Zakadaada</Text>
-        <Animated.Text key={String(r.due)} entering={FadeIn} style={{ color: '#fff', fontFamily: 'Spectral_600SemiBold', fontSize: 44, marginTop: 4, fontVariant: ['tabular-nums'] }}>
+      <View style={{ borderTopWidth: 2, borderTopColor: t.ink, paddingTop: 14 }}>
+        <Txt v="eyebrow">Zakadaada</Txt>
+        <Animated.Text key={String(r.due)} entering={FadeIn.duration(200)} style={{ color: t.ink, fontFamily: 'Spectral_500Medium', fontSize: 46, letterSpacing: -1, marginTop: 4, fontVariant: ['tabular-nums', 'lining-nums'] }}>
           {r.due == null ? '—' : money(r.due)}
         </Animated.Text>
-        <View style={{ flexDirection: 'row', gap: 16, marginTop: 8 }}>
-          <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13 }}>Hantida: <Text style={{ color: '#fff', fontWeight: '700' }}>{money(r.net)}</Text></Text>
-          <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13 }}>Nisaab: <Text style={{ color: '#fff', fontWeight: '700' }}>{r.nisab ? money(r.nisab) : '—'}</Text></Text>
+        <View style={{ flexDirection: 'row', gap: 16, marginTop: 6 }}>
+          <Text style={{ color: t.muted, fontSize: 13.5 }}>Hantida: <Text style={{ color: t.ink, fontWeight: '600' }}>{money(r.net)}</Text></Text>
+          <Text style={{ color: t.muted, fontSize: 13.5 }}>Nisaab: <Text style={{ color: t.ink, fontWeight: '600' }}>{r.nisab ? money(r.nisab) : '—'}</Text></Text>
         </View>
-        <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 14, lineHeight: 20, marginTop: 10 }}>{r.note}</Text>
-      </Card>
+        <Text style={{ color: t.ink2, fontSize: 15, lineHeight: 22, marginTop: 10 }}>{r.note}</Text>
+      </View>
 
       {r.due ? (
         <View style={{ gap: 10 }}>

@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Share, View } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { Space } from '@/constants/theme';
 import { SITE } from '@/lib/config';
@@ -48,7 +48,7 @@ export default function Volunteer() {
   if (done) {
     return (
       <Screen top>
-        <Animated.View entering={ZoomIn.springify()} style={{ alignItems: 'center', gap: 14, paddingTop: 30 }}>
+        <Animated.View entering={FadeIn.duration(260)} style={{ alignItems: 'center', gap: 14, paddingTop: 30 }}>
           <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: t.pri, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="check" size={40} color={t.onPri} width={2.6} />
           </View>

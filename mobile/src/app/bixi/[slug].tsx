@@ -11,7 +11,7 @@ import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, Share, Text, TextInput, View } from 'react-native';
-import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { Radius } from '@/constants/theme';
 import { type Campaign, getCampaign, getOrg, type Org, useLoad } from '@/lib/api';
@@ -133,7 +133,7 @@ function Online({ c, zakat, org, start }: { c: Campaign; zakat: boolean; org: Or
   if (stage === 'done') {
     return (
       <Screen top>
-        <Animated.View entering={ZoomIn.springify()} style={{ alignItems: 'center', gap: 14, paddingTop: 30 }}>
+        <Animated.View entering={FadeIn.duration(260)} style={{ alignItems: 'center', gap: 14, paddingTop: 30 }}>
           <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: t.pri, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="check" size={40} color={t.onPri} width={2.6} />
           </View>

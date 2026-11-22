@@ -28,22 +28,20 @@ export default function Receipt() {
   const url = `${SITE}/rasiid.html?r=${token}`;
   return (
     <Screen top>
-      <Animated.View entering={FadeInDown.duration(450)}>
-        <Card elevated pad={0} style={{ overflow: 'hidden' }}>
-          <View style={{ backgroundColor: t.priDeep, padding: 22, gap: 14 }}>
+      <Animated.View entering={FadeInDown.duration(260)}>
+        <Card pad={0} style={{ overflow: 'hidden' }}>
+          <View style={{ padding: 20, gap: 16, borderBottomWidth: 1, borderBottomColor: t.line2, borderStyle: 'dashed' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-                <Image source={require('@/assets/images/mark.png')} style={{ width: 30, height: 30 }} contentFit="contain" />
-              </View>
+              <Image source={require('@/assets/images/mark.png')} style={{ width: 30, height: 30 }} contentFit="contain" />
               <View style={{ flex: 1 }}>
-                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 }}>{data.org_name}</Text>
-                <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12 }}>Rasiid tabaruc · {data.receipt_no}</Text>
+                <Text style={{ color: t.ink, fontFamily: 'Spectral_500Medium', fontSize: 17 }}>{data.org_name}</Text>
+                <Text style={{ color: t.muted, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>Rasiid tabaruc · {data.receipt_no}</Text>
               </View>
-              <Icon name="shield" size={22} color="#FFC14D" />
+              <Icon name="shield" size={20} color={t.ok} />
             </View>
             <View>
-              <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12.5 }}>La helay</Text>
-              <Text style={{ color: '#fff', fontFamily: 'Spectral_600SemiBold', fontSize: 40, fontVariant: ['tabular-nums'] }}>{money(data.amount, data.currency)}</Text>
+              <Text style={{ color: t.muted, fontSize: 13 }}>La helay</Text>
+              <Text style={{ color: t.ink, fontFamily: 'Spectral_500Medium', fontSize: 42, letterSpacing: -1, fontVariant: ['tabular-nums', 'lining-nums'] }}>{money(data.amount, data.currency)}</Text>
             </View>
           </View>
           <View style={{ padding: 18 }}>

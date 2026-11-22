@@ -7,7 +7,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Linking, Pressable, Share, Text, View } from 'react-native';
-import Animated, { FadeInRight, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 
 import { Radius, Space } from '@/constants/theme';
 import { digits, isEmail, soDate } from '@/lib/format';
@@ -225,7 +225,7 @@ function Receipt({ refCode, s, onAgain }: { refCode: string; s: typeof blank; on
   const last4 = digits(s.phone).slice(-4);
   return (
     <View style={{ gap: Space.lg }}>
-      <Animated.View entering={ZoomIn.springify()} style={{ alignItems: 'center', gap: 12 }}>
+      <Animated.View entering={FadeIn.duration(260)} style={{ alignItems: 'center', gap: 12 }}>
         <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: t.pri, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="check" size={36} color={t.onPri} width={2.6} />
         </View>

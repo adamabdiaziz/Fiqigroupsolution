@@ -6,7 +6,6 @@
  *                                  their gifts and membership
  */
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -17,7 +16,7 @@ import { SITE } from '@/lib/config';
 import { can, useSession } from '@/lib/session';
 import { friendly, supabase } from '@/lib/supabase';
 import { Icon } from '@/ui/icon';
-import { Button, Check, Field, Notice, Screen, tap, Txt, useTheme } from '@/ui/kit';
+import { Button, Check, Field, Notice, Screen, Segmented, tap, Txt, useTheme } from '@/ui/kit';
 import { useToast } from '@/ui/toast';
 
 export default function SignInScreen() {
@@ -32,19 +31,17 @@ export default function SignInScreen() {
   return session && needsCode ? <Code /> : <SignIn />;
 }
 
+/** A plain title block — a sign-in sheet needs no photograph. */
 function Hero({ title, text }: { title: string; text: string }) {
+  const t = useTheme();
   return (
-    <View style={{ borderRadius: Radius.xl, overflow: 'hidden', height: 220 }}>
-      <Image source={require('@/assets/images/photos/about.webp')} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} contentFit="cover" />
-      <LinearGradient colors={['rgba(14,28,23,0.3)', 'rgba(14,28,23,0.94)']} style={{ position: 'absolute', inset: 0 }} />
-      <View style={{ flex: 1, justifyContent: 'flex-end', padding: 20, gap: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Icon name="shield" size={18} color="#FFC14D" />
-          <Text style={{ color: '#FFC14D', fontSize: 11.5, fontWeight: '800', letterSpacing: 1.4, textTransform: 'uppercase' }}>Akoonka Fiqi Group</Text>
-        </View>
-        <Text style={{ color: '#fff', fontFamily: 'Spectral_600SemiBold', fontSize: 28 }}>{title}</Text>
-        <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 14, lineHeight: 20 }}>{text}</Text>
+    <View style={{ gap: 8, paddingTop: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+        <Image source={require('@/assets/images/mark.png')} style={{ width: 24, height: 24 }} contentFit="contain" />
+        <Text style={{ color: t.muted, fontSize: 13.5 }}>Akoonka Fiqi Group</Text>
       </View>
+      <Txt v="h1">{title}</Txt>
+      <Txt v="body">{text}</Txt>
     </View>
   );
 }
@@ -124,12 +121,10 @@ function SignIn() {
   if (mode === 'check') {
     return (
       <Screen>
-        <Animated.View entering={FadeInDown} style={{ alignItems: 'center', gap: 14, paddingTop: 30 }}>
-          <LinearGradient colors={['#12B76A', '#05603F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 84, height: 84, borderRadius: 28, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="mail" size={38} color="#fff" width={1.8} />
-          </LinearGradient>
-          <Txt v="h1" center>Eeg iimaylkaaga</Txt>
-          <Txt center>Xiriir xaqiijin ah ayaan u dirnay {email.trim()}. Riix si akoonkaagu u furmo, kadibna halkan ku soo gal.</Txt>
+        <Animated.View entering={FadeInDown.duration(240)} style={{ gap: 12, paddingTop: 24 }}>
+          <Icon name="mail" size={30} color={t.ink} width={1.5} />
+          <Txt v="h1">Eeg iimaylkaaga</Txt>
+          <Txt>Xiriir xaqiijin ah ayaan u dirnay {email.trim()}. Riix si akoonkaagu u furmo, kadibna halkan ku soo gal.</Txt>
         </Animated.View>
         {ok ? <Notice tone="ok" text={ok} /> : null}
         {err ? <Notice tone="bad" text={err} /> : null}
@@ -149,13 +144,7 @@ function SignIn() {
             : 'Xubnaha: tabarucyadaada iyo xubinnimadaada. Shaqaalaha: ansixinta, codsiyada iyo wada-hadallada.'} />
       </Animated.View>
       {mode !== 'forgot' ? (
-        <View style={{ flexDirection: 'row', backgroundColor: t.surface3, borderRadius: 14, padding: 4, gap: 4 }}>
-          {([['login', 'Soo gal'], ['signup', 'Samee akoon']] as const).map(([m, l]) => (
-            <Pressable key={m} onPress={() => to(m)} style={{ flex: 1, minHeight: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: mode === m ? t.surface : 'transparent' }}>
-              <Text style={{ fontWeight: mode === m ? '800' : '600', color: mode === m ? t.ink : t.muted }}>{l}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <Segmented<'login' | 'signup'> options={[['login', 'Soo gal'], ['signup', 'Samee akoon']]} value={mode === 'signup' ? 'signup' : 'login'} onChange={(m) => to(m)} />
       ) : null}
 
       {mode === 'signup' ? <Field label="Magacaaga oo dhan" value={name} onChangeText={setName} autoComplete="name" textContentType="name" /> : null}

@@ -27,7 +27,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <View pointerEvents="none" style={{ position: 'absolute', top: ins.top + 8, left: 16, right: 16, alignItems: 'center', gap: 8 }}>
         {list.map((x) => (
-          <Animated.View key={x.id} entering={FadeInUp.springify().damping(18)} exiting={FadeOutUp.duration(200)}
+          <Animated.View key={x.id} entering={FadeInUp.duration(200)} exiting={FadeOutUp.duration(200)}
             accessibilityLiveRegion="polite"
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 520, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 16,
               backgroundColor: x.tone === 'ok' ? (t.dark ? '#1E3A30' : '#1C3A30') : t.bad,

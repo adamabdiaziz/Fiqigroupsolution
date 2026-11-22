@@ -1,27 +1,30 @@
-/** Pieces shared by the staff screens: the dark workspace header, a stat tile, a case row, a list row. */
+/**
+ * Pieces shared by the staff screens. The workspace uses the same paper and
+ * type as the public app — it is the same organisation — and marks itself
+ * with a plain "Goobta shaqada" label and a green rule under the header,
+ * not a different colour scheme. Lists are rows; counts are figures.
+ */
 import { router } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MaxWidth, Radius, Space } from '@/constants/theme';
+import { Fonts, MaxWidth, Space } from '@/constants/theme';
 import { ago, soDate } from '@/lib/format';
 import { CASE_STATUS, type Case, needName } from '@/lib/staff';
-import { Aurora } from '@/ui/aurora';
 import { Icon, type IconName } from '@/ui/icon';
-import { Card, Tag, tap, Txt, useTheme } from '@/ui/kit';
+import { hair, Tag, tap, Txt, useTheme } from '@/ui/kit';
 
-/** The workspace header: deep green, gold accents — staff always know which side of the app they are on. */
 export function StaffHeader({ eyebrow, title, sub, right, children }: { eyebrow: string; title: string; sub?: string; right?: React.ReactNode; children?: React.ReactNode }) {
+  const t = useTheme();
   const ins = useSafeAreaInsets();
   return (
-    <View style={{ paddingTop: ins.top + 14, paddingBottom: 22, paddingHorizontal: Space.xl, borderBottomLeftRadius: 30, borderBottomRightRadius: 30, overflow: 'hidden' }}>
-      <Aurora preset="night" />
-      <View style={{ width: '100%', maxWidth: MaxWidth, alignSelf: 'center', gap: 14 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={{ color: '#FFC14D', fontSize: 11.5, fontWeight: '800', letterSpacing: 1.4, textTransform: 'uppercase' }}>{eyebrow}</Text>
-            <Text style={{ color: '#fff', fontFamily: 'Spectral_600SemiBold', fontSize: 28, lineHeight: 33 }}>{title}</Text>
-            {sub ? <Text style={{ color: 'rgba(255,255,255,0.72)', fontSize: 13.5, lineHeight: 19 }}>{sub}</Text> : null}
+    <View style={{ paddingTop: ins.top + 12, paddingHorizontal: Space.xl, backgroundColor: t.bg }}>
+      <View style={{ width: '100%', maxWidth: MaxWidth, alignSelf: 'center', gap: 16, paddingBottom: Space.lg, borderBottomWidth: 2, borderBottomColor: t.pri }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+          <View style={{ flex: 1, gap: 6 }}>
+            <Txt v="eyebrow" color={t.pri}>{eyebrow}</Txt>
+            <Txt v="h1">{title}</Txt>
+            {sub ? <Txt v="small">{sub}</Txt> : null}
           </View>
           {right}
         </View>
@@ -31,70 +34,61 @@ export function StaffHeader({ eyebrow, title, sub, right, children }: { eyebrow:
   );
 }
 
-export function Stat({ icon, n, l, warn, onPress, dark }: { icon: IconName; n: string | number; l: string; warn?: boolean; onPress?: () => void; dark?: boolean }) {
+/** A count: serif figure over a label, separated from its neighbours by a hairline. */
+export function Stat({ n, l, warn, onPress }: { icon?: IconName; n: string | number; l: string; warn?: boolean; onPress?: () => void; dark?: boolean }) {
   const t = useTheme();
   return (
-    <Pressable disabled={!onPress} onPress={() => { tap(); onPress?.(); }}
-      style={({ pressed }) => ({ flex: 1, padding: 13, gap: 6, borderRadius: Radius.lg, borderWidth: 1, transform: [{ scale: pressed ? 0.97 : 1 }],
-        borderColor: dark ? 'rgba(255,255,255,0.1)' : warn ? t.gold : t.line,
-        backgroundColor: dark ? 'rgba(255,255,255,0.07)' : warn ? t.goldSoft : t.surface })}>
-      <Icon name={icon} size={18} color={dark ? (warn ? '#FFC14D' : 'rgba(255,255,255,0.6)') : warn ? t.gold : t.muted} />
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 22, fontWeight: '800', color: dark ? '#fff' : t.ink, fontVariant: ['tabular-nums'] }}>{n}</Text>
-      <Text numberOfLines={1} style={{ fontSize: 11.5, fontWeight: '600', color: dark ? 'rgba(255,255,255,0.65)' : t.ink2 }}>{l}</Text>
+    <Pressable disabled={!onPress} onPress={() => { tap(); onPress?.(); }} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${l}: ${n}`}
+      style={({ pressed }) => ({ flex: 1, paddingTop: 10, gap: 2, borderTopWidth: hair, borderTopColor: t.line2, opacity: pressed ? 0.6 : 1 })}>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: Fonts.serifMed, fontSize: 26, lineHeight: 30, color: warn ? t.bad : t.ink, fontVariant: ['tabular-nums', 'lining-nums'] }}>{n}</Text>
+      <Text numberOfLines={1} style={{ fontSize: 12.5, color: warn ? t.bad : t.muted }}>{l}</Text>
     </Pressable>
   );
 }
 
-export function CaseRow({ c }: { c: Case }) {
+export function CaseRow({ c, first }: { c: Case; first?: boolean }) {
   const t = useTheme();
   const [lbl, tone] = CASE_STATUS[c.status] || [c.status, 'mute'];
+  const urgent = c.urgency === 'degdeg';
   return (
-    <Card onPress={() => router.push({ pathname: '/portal/codsi/[id]', params: { id: c.id } })}
-      style={c.urgency === 'degdeg' ? { borderLeftWidth: 4, borderLeftColor: t.bad } : undefined}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-        <Txt v="eyebrow">{c.category}</Txt>
-        <View style={{ flexDirection: 'row', gap: 6 }}>
-          {c.urgency === 'degdeg' ? <Tag text="Degdeg" tone="bad" /> : null}
-          <Tag text={lbl} tone={tone} />
-        </View>
+    <Pressable onPress={() => { tap(); router.push({ pathname: '/portal/codsi/[id]', params: { id: c.id } }); }} accessibilityRole="button"
+      style={({ pressed }) => ({ paddingVertical: 14, gap: 4, borderTopWidth: first ? 0 : hair, borderTopColor: t.line2, opacity: pressed ? 0.6 : 1 })}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <Text style={{ fontSize: 12, fontWeight: '600', letterSpacing: 0.8, textTransform: 'uppercase', color: urgent ? t.bad : t.muted }}>{urgent ? `Degdeg · ${c.category}` : c.category}</Text>
+        <Tag text={lbl} tone={tone} />
       </View>
-      <Txt v="h3">{needName(c)}</Txt>
+      <Text style={{ fontSize: 16.5, color: t.ink, fontWeight: '500' }}>{needName(c)}</Text>
       <Txt v="small">{[c.for_someone_else ? `codsade: ${c.full_name}` : null, [c.village, c.district].filter(Boolean).join(', ') || null, c.ref_code,
         c.status === 'la caawiyay' && c.follow_up_on ? `dib u eegid ${soDate(c.follow_up_on)}` : ago(c.created_at)].filter(Boolean).join(' · ')}</Txt>
-    </Card>
+    </Pressable>
   );
 }
 
-export function TaskRow({ icon, title, sub, count, onPress, tone }: { icon: IconName; title: string; sub: string; count?: number; onPress: () => void; tone?: 'warn' | 'bad' }) {
+export function TaskRow({ icon, title, sub, count, onPress, tone, first }: { icon: IconName; title: string; sub: string; count?: number; onPress: () => void; tone?: 'warn' | 'bad'; first?: boolean }) {
   const t = useTheme();
-  const c = tone === 'bad' ? t.bad : tone === 'warn' ? t.gold : t.pri;
+  const c = tone === 'bad' ? t.bad : tone === 'warn' ? t.gold : t.ink;
   return (
-    <Pressable onPress={() => { tap(); onPress(); }} accessibilityRole="button"
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: Radius.lg, borderWidth: 1, borderColor: t.line,
-        backgroundColor: pressed ? t.surface2 : t.surface })}>
-      <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: tone ? (tone === 'bad' ? t.badSoft : t.goldSoft) : t.priSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={20} color={c} />
+    <Pressable onPress={() => { tap(); onPress(); }} accessibilityRole="button" accessibilityLabel={count ? `${title}, ${count}` : title}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderTopWidth: first ? 0 : hair, borderTopColor: t.line2, opacity: pressed ? 0.6 : 1 })}>
+      <Icon name={icon} size={20} color={t.ink2} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ fontSize: 16, color: t.ink }}>{title}</Text>
+        <Text numberOfLines={1} style={{ fontSize: 13.5, color: t.muted }}>{sub}</Text>
       </View>
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 15, fontWeight: '700', color: t.ink }}>{title}</Text>
-        <Text numberOfLines={1} style={{ fontSize: 12.5, color: t.muted }}>{sub}</Text>
-      </View>
-      {count ? <View style={{ minWidth: 26, height: 26, borderRadius: 13, paddingHorizontal: 7, backgroundColor: c, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12.5 }}>{count}</Text></View> : null}
+      {count ? <Text style={{ fontFamily: Fonts.serifMed, fontSize: 19, color: c, fontVariant: ['tabular-nums', 'lining-nums'] }}>{count}</Text> : null}
       <Icon name="chevron" size={16} color={t.muted} />
     </Pressable>
   );
 }
 
-/** A staff screen: the dark header, then content on the light surface, pull to refresh. */
+/** A staff screen: the header, then content, pull to refresh. */
 export function StaffScroll({ header, children, refreshing, onRefresh }: { header: React.ReactNode; children: React.ReactNode; refreshing?: boolean; onRefresh?: () => void }) {
   const t = useTheme();
-  const ins = useSafeAreaInsets();
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: ins.bottom + 120 }}
-      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor="#FFC14D" colors={[t.pri]} /> : undefined}>
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: Space.huge }}
+      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={t.muted} colors={[t.pri]} /> : undefined}>
       {header}
-      <View style={{ width: '100%', maxWidth: MaxWidth, alignSelf: 'center', paddingHorizontal: Space.xl, paddingTop: Space.xl, gap: Space.lg }}>{children}</View>
+      <View style={{ width: '100%', maxWidth: MaxWidth, alignSelf: 'center', paddingHorizontal: Space.xl, paddingTop: Space.xl, gap: Space.xl }}>{children}</View>
     </ScrollView>
   );
 }

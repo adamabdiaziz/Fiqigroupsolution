@@ -1,115 +1,143 @@
-/** Campaign card, gift row, count-up figure and the live pulse — shared by several screens. */
+/**
+ * Campaigns, gifts and figures, set like a newspaper's ledger page: a lead
+ * story with a real photograph and a caption, then compact rows with a
+ * thumbnail, a thin progress rule and tabular figures. No badges on photos,
+ * no coloured category chips, no gradient scrims over faces.
+ */
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { Pressable, Text, View } from 'react-native';
 
-import { catColor, Radius, Space } from '@/constants/theme';
+import { Fonts, Space } from '@/constants/theme';
 import { type Campaign, type Gift, publicFile } from '@/lib/api';
 import { ago, money, moneyShort } from '@/lib/format';
-import { Icon } from '@/ui/icon';
-import { Avatar, Card, Progress, Tag, Txt, useTheme } from '@/ui/kit';
+import { hair, Progress, Tag, tap, Txt, useTheme } from '@/ui/kit';
 
-const FALLBACK: Record<string, number> = {
-  Biyo: require('@/assets/images/photos/biyo-qaadid.webp'),
-  Caafimaad: require('@/assets/images/photos/kaalmo-caafimaad.webp'),
-  Hoy: require('@/assets/images/photos/hoy-barakac.webp'),
-};
 export const coverFor = (c: Pick<Campaign, 'cover_url' | 'category'>) =>
-  publicFile(c.cover_url) ? { uri: publicFile(c.cover_url)! } : (FALLBACK[c.category] ?? require('@/assets/images/photos/hero.webp'));
+  publicFile(c.cover_url) ? { uri: publicFile(c.cover_url)! } : null;
 
-/** A cover that falls back to a category photo if the image cannot be loaded. */
+/**
+ * The campaign's own photograph. A campaign without one gets a quiet
+ * typographic plate with its category — never a stock photo, which would
+ * pass an unrelated picture off as this campaign.
+ */
 export function Cover({ c }: { c: Pick<Campaign, 'cover_url' | 'category'> }) {
+  const t = useTheme();
   const [failed, setFailed] = useState(false);
-  const src = failed ? (FALLBACK[c.category] ?? require('@/assets/images/photos/hero.webp')) : coverFor(c);
-  return <Image source={src} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={250} onError={() => setFailed(true)} />;
+  const src = coverFor(c);
+  if (!src || failed) {
+    return (
+      <View style={{ flex: 1, width: '100%', height: '100%', backgroundColor: t.surface2, alignItems: 'center', justifyContent: 'center', padding: 8 }}>
+        <Text numberOfLines={2} adjustsFontSizeToFit style={{ fontFamily: Fonts.serifItalic, fontSize: 20, color: t.muted, textAlign: 'center' }}>{c.category}</Text>
+      </View>
+    );
+  }
+  return <Image source={src} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} onError={() => setFailed(true)} />;
 }
 
-export function CampaignCard({ c, wide }: { c: Campaign; wide?: boolean }) {
+/** Photo credit under an image, the way a paper does it. */
+export function Caption({ children }: { children: string }) {
+  const t = useTheme();
+  return <Text style={{ fontFamily: Fonts.serifItalic, fontSize: 12.5, lineHeight: 17, color: t.muted, marginTop: 7 }}>{children}</Text>;
+}
+
+const open = (c: Campaign) => router.push({ pathname: '/olole/[slug]', params: { slug: c.slug } });
+
+function Figures({ c }: { c: Campaign }) {
   const t = useTheme();
   const goal = Number(c.goal_amount || 0);
   const raised = Number(c.total_raised || 0);
   const pct = goal ? Math.min(100, (raised / goal) * 100) : 0;
-  const closed = c.status !== 'furan';
   return (
-    <Card pad={0} elevated onPress={() => router.push({ pathname: '/olole/[slug]', params: { slug: c.slug } })}
-      style={{ width: wide ? 300 : undefined, overflow: 'hidden' }}>
-      <View style={{ height: wide ? 150 : 170, backgroundColor: t.surface3 }}>
-        <Cover c={c} />
-        <LinearGradient colors={['transparent', 'rgba(8,20,15,0.55)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 80 }} />
-        <View style={{ position: 'absolute', top: 12, left: 12, flexDirection: 'row', gap: 6 }}>
-          <View style={{ backgroundColor: closed ? 'rgba(255,255,255,0.92)' : catColor(c.category).c, paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.pill }}>
-            <Text style={{ fontSize: 12, fontWeight: '800', color: closed ? '#0B1F17' : '#fff' }}>{closed ? 'La xiray' : c.category}</Text>
-          </View>
-        </View>
-        {c.days_left != null && !closed ? (
-          <View style={{ position: 'absolute', bottom: 10, right: 12, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <Icon name="clock" size={13} color="#fff" />
-            <Text style={{ color: '#fff', fontSize: 12.5, fontWeight: '700' }}>{c.days_left} maalmood</Text>
-          </View>
-        ) : null}
+    <View style={{ gap: 8 }}>
+      {goal ? <Progress pct={pct} /> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
+        <Text style={{ fontSize: 16, fontWeight: '600', color: t.ink, fontVariant: ['tabular-nums'] }}>{moneyShort(raised, c.currency)}</Text>
+        <Text style={{ fontSize: 13.5, color: t.muted, fontVariant: ['tabular-nums'] }}>
+          {goal ? `ee ${moneyShort(goal, c.currency)}` : 'la helay'} · {c.contributor_count} tabaruc
+          {c.status === 'furan' && c.days_left != null ? ` · ${c.days_left} maalmood` : ''}
+        </Text>
       </View>
-      <View style={{ padding: Space.lg, gap: 10 }}>
-        <Txt v="h3" numberOfLines={2}>{c.title}</Txt>
-        {c.summary && !wide ? <Txt v="small" numberOfLines={2}>{c.summary}</Txt> : null}
-        {goal ? <Progress pct={pct} height={8} tone={catColor(c.category).c} /> : null}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <Txt v="num" style={{ fontSize: 16 }}>{moneyShort(raised, c.currency)}</Txt>
-          <Txt v="small">{goal ? `${Math.round(pct)}% ee ${moneyShort(goal, c.currency)}` : `${c.contributor_count} tabaruc`}</Txt>
+    </View>
+  );
+}
+
+/**
+ * lead — the top story: full-width photo, caption-free (the campaign's own
+ * cover), serif headline, summary, figures.
+ * default — a compact row with a square thumbnail.
+ */
+export function CampaignCard({ c, lead, first }: { c: Campaign; lead?: boolean; wide?: boolean; first?: boolean }) {
+  const t = useTheme();
+  const closed = c.status !== 'furan';
+  const kicker = [c.category, c.location].filter(Boolean).join(' · ');
+  if (lead) {
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={c.title} onPress={() => { tap(); open(c); }} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1, gap: 12 })}>
+        <View style={{ aspectRatio: 3 / 2, borderRadius: 4, overflow: 'hidden', backgroundColor: t.surface3 }}><Cover c={c} /></View>
+        <View style={{ gap: 6 }}>
+          <Text style={{ fontSize: 12, fontWeight: '600', letterSpacing: 0.9, textTransform: 'uppercase', color: closed ? t.muted : t.pri }}>{closed ? 'La xiray' : kicker}</Text>
+          <Txt v="h1" style={{ fontSize: 27, lineHeight: 31 }}>{c.title}</Txt>
+          {c.summary ? <Txt v="body" numberOfLines={3}>{c.summary}</Txt> : null}
         </View>
+        <Figures c={c} />
+      </Pressable>
+    );
+  }
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={c.title} onPress={() => { tap(); open(c); }}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, flexDirection: 'row', gap: 14, paddingVertical: Space.lg, borderTopWidth: first ? 0 : hair, borderTopColor: t.line2 })}>
+      <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+        <Text numberOfLines={1} style={{ fontSize: 11.5, fontWeight: '600', letterSpacing: 0.8, textTransform: 'uppercase', color: closed ? t.muted : t.pri }}>{closed ? 'La xiray' : kicker}</Text>
+        <Text numberOfLines={2} style={{ fontFamily: Fonts.serifMed, fontSize: 19, lineHeight: 23, color: t.ink, letterSpacing: -0.2 }}>{c.title}</Text>
+        <View style={{ marginTop: 4 }}><Figures c={c} /></View>
       </View>
-    </Card>
+      <View style={{ width: 92, height: 92, borderRadius: 4, overflow: 'hidden', backgroundColor: t.surface3 }}><Cover c={c} /></View>
+    </Pressable>
   );
 }
 
 export const dedLine = (g: Pick<Gift, 'dedication_kind' | 'dedication_name'>) =>
   g.dedication_name ? `${g.dedication_kind === 'xus' ? 'xuska' : 'sharafta'} ${g.dedication_name}` : null;
 
-export function GiftRow({ g, sub }: { g: Gift; sub?: string }) {
+/** One line of the ledger: who, for what, when — and the amount, aligned right. */
+export function GiftRow({ g, sub, first }: { g: Gift; sub?: string; first?: boolean }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 }}>
-      <Avatar name={g.display_name} anon={g.is_anonymous} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '700', color: t.ink }}>{g.display_name}</Text>
-        <Text numberOfLines={1} style={{ fontSize: 12.5, color: t.muted }}>{[sub, dedLine(g), ago(g.created_at)].filter(Boolean).join(' · ')}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12, paddingVertical: 12, borderTopWidth: first ? 0 : hair, borderTopColor: t.line2 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text numberOfLines={1} style={{ fontSize: 15.5, color: t.ink }}>{g.display_name}</Text>
+        <Text numberOfLines={1} style={{ fontSize: 13, color: t.muted }}>{[sub, dedLine(g), ago(g.created_at)].filter(Boolean).join(' · ')}</Text>
       </View>
-      <Text style={{ fontSize: 15, fontWeight: '800', color: t.pri, fontVariant: ['tabular-nums'] }}>{money(g.amount, g.currency)}</Text>
+      <Text style={{ fontSize: 15.5, fontWeight: '600', color: t.ink, fontVariant: ['tabular-nums'] }}>{money(g.amount, g.currency)}</Text>
     </View>
   );
 }
 
-/** A figure that counts up from zero once, easing out. */
+/** A figure that settles from zero once, quickly and without overshoot. */
 export function CountUp({ value, currency = 'USD', style }: { value: number; currency?: string; style?: object }) {
   const [v, setV] = useState(0);
   useEffect(() => {
     let raf = 0;
     const t0 = Date.now();
     const step = () => {
-      const k = Math.min(1, (Date.now() - t0) / 1100);
+      const k = Math.min(1, (Date.now() - t0) / 700);
       setV(value * (1 - Math.pow(1 - k, 3)));
       if (k < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
     // If frames are paused (background tab, low-power mode), still land on the true figure.
-    const done = setTimeout(() => setV(value), 1400);
+    const done = setTimeout(() => setV(value), 900);
     return () => { cancelAnimationFrame(raf); clearTimeout(done); };
   }, [value]);
   return <Text style={style}>{moneyShort(v, currency)}</Text>;
 }
 
+/** A small steady dot for "live" lists — no pulsing ring. */
 export function LiveDot() {
-  const s = useSharedValue(0);
-  useEffect(() => { s.value = withRepeat(withTiming(1, { duration: 1600 }), -1, false); }, [s]);
-  const ring = useAnimatedStyle(() => ({ transform: [{ scale: 1 + s.value * 1.6 }], opacity: 0.5 * (1 - s.value) }));
-  return (
-    <View style={{ width: 10, height: 10, alignItems: 'center', justifyContent: 'center' }}>
-      <Animated.View style={[{ position: 'absolute', width: 10, height: 10, borderRadius: 5, backgroundColor: '#2F8F62' }, ring]} />
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#2F8F62' }} />
-    </View>
-  );
+  const t = useTheme();
+  return <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: t.priBright }} />;
 }
 
 export function StatusTag({ c }: { c: Campaign }) {

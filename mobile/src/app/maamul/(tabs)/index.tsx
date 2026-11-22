@@ -5,7 +5,7 @@
  */
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
-import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 
 import { Stat, StaffHeader, StaffScroll, TaskRow } from '@/components/staff';
 import { Radius } from '@/constants/theme';
@@ -66,7 +66,7 @@ export default function Dashboard() {
           {(desk?.months || []).map((m, i) => (
             <View key={m.month} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
               <Text numberOfLines={1} style={{ fontSize: 10, color: t.muted }}>{m.amount ? moneyShort(m.amount) : ''}</Text>
-              <Animated.View entering={FadeInDown.delay(i * 70).springify()} style={{ width: '100%', height: Math.max(4, (m.amount / maxMonth) * 92), borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomLeftRadius: 3, borderBottomRightRadius: 3,
+              <Animated.View entering={FadeIn.delay(i * 40).duration(260)} style={{ width: '100%', height: Math.max(4, (m.amount / maxMonth) * 92), borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomLeftRadius: 3, borderBottomRightRadius: 3,
                 backgroundColor: i === 5 ? t.pri : t.priSoft }} />
               <Text style={{ fontSize: 11, fontWeight: i === 5 ? '800' : '600', color: i === 5 ? t.ink : t.muted }}>{MONTHS_SO[Number(m.month.slice(5, 7)) - 1]}</Text>
             </View>

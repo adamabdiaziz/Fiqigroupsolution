@@ -13,7 +13,7 @@ export default function StaffLayout() {
   if (!session || needsCode || !can.staff(profile)) return <Redirect href="/soo-gal" />;
   return (
     <DeskProvider>
-      <Stack screenOptions={{ headerTintColor: t.pri, headerTitleStyle: { fontFamily: Fonts.serif, color: t.ink }, headerShadowVisible: false,
+      <Stack screenOptions={{ headerTintColor: t.ink, headerTitleStyle: { fontFamily: Fonts.serifMed, color: t.ink }, headerShadowVisible: false,
         headerStyle: { backgroundColor: t.bg }, contentStyle: { backgroundColor: t.bg }, headerBackButtonDisplayMode: 'minimal' }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="thread/[id]" options={{ title: 'Wada-hadal' }} />

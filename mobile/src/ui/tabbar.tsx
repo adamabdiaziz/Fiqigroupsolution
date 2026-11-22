@@ -22,7 +22,7 @@ export function PillTabBar({ state, emitter, navigateToTab, tabs }: BarProps & {
   const t = useTheme();
   const ins = useSafeAreaInsets();
   return (
-    <View style={{ backgroundColor: t.bg, borderTopWidth: 2, borderTopColor: t.line, paddingBottom: Math.max(ins.bottom, Platform.OS === 'web' ? 8 : 6) }}>
+    <View style={{ backgroundColor: t.bg, borderTopWidth: 1, borderTopColor: t.line, paddingBottom: Math.max(ins.bottom, Platform.OS === 'web' ? 8 : 6) }}>
       <View style={{ flexDirection: 'row', maxWidth: 640, width: '100%', alignSelf: 'center', paddingHorizontal: 6, paddingTop: 6 }} accessibilityRole="tablist">
         {state.routes.map((route, i) => {
           const def = tabs.find((x) => x.name === route.name);
@@ -37,7 +37,7 @@ export function PillTabBar({ state, emitter, navigateToTab, tabs }: BarProps & {
               }}
               style={{ flex: 1, alignItems: 'center', gap: 2 }}>
               <View style={{ width: 54, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
-                backgroundColor: focused ? t.priSoft : 'transparent', borderWidth: focused ? 2 : 0, borderBottomWidth: focused ? 3 : 0, borderColor: focused ? '#A8E3C5' : 'transparent' }}>
+                backgroundColor: focused ? t.priTint : 'transparent' }}>
                 <Icon name={def.icon} size={23} color={focused ? t.pri2 : t.muted} width={focused ? 2.4 : 1.9} />
                 {def.badge ? (
                   <View style={{ position: 'absolute', top: -5, right: 2, minWidth: 19, height: 19, borderRadius: 10, paddingHorizontal: 5, backgroundColor: t.badBright,

@@ -1,6 +1,8 @@
 /**
  * Fiqi Group — design tokens: bright and tactile.
  *
+ * Calmed after review: one green accent, lighter type, thinner edges.
+ *
  * Research behind it (Google's Material 3 Expressive studies, Airbnb's 2025
  * redesign, Duolingo, Monzo): bold colour, bigger key actions and clear
  * shapes are preferred and found faster, as long as familiar patterns and
@@ -59,22 +61,15 @@ export const Gradients = {
   night: ['#05603A', '#05603A'] as const,
 };
 
-/** A solid colour per category, with the darker edge used under tiles. White icons sit on them. */
-export const CategoryColor: Record<string, { c: string; edge: string; soft: string; g: readonly [string, string] }> = {
-  Biyo: { c: '#1A84D4', edge: '#13649F', soft: '#E3F1FC', g: ['#1A84D4', '#1A84D4'] },
-  Caafimaad: { c: '#E0434B', edge: '#B32D35', soft: '#FDE8EA', g: ['#E0434B', '#E0434B'] },
-  Cunto: { c: '#D9650A', edge: '#A94E07', soft: '#FFEEDD', g: ['#D9650A', '#D9650A'] },
-  Abaar: { c: '#D9650A', edge: '#A94E07', soft: '#FFEEDD', g: ['#D9650A', '#D9650A'] },
-  Hoy: { c: '#7C5CE6', edge: '#5B3FC0', soft: '#EEE9FD', g: ['#7C5CE6', '#7C5CE6'] },
-  Waxbarasho: { c: '#0E9384', edge: '#0A6F63', soft: '#DFF6F3', g: ['#0E9384', '#0E9384'] },
-  'Agoon iyo Carmal': { c: '#0E9384', edge: '#0A6F63', soft: '#DFF6F3', g: ['#0E9384', '#0E9384'] },
-  Aas: { c: '#5B6B7F', edge: '#435062', soft: '#ECEFF3', g: ['#5B6B7F', '#5B6B7F'] },
-  Nabad: { c: '#07824A', edge: '#05603A', soft: '#DDF5E8', g: ['#07824A', '#07824A'] },
-  'Mag / Diya': { c: '#07824A', edge: '#05603A', soft: '#DDF5E8', g: ['#07824A', '#07824A'] },
-  Khilaaf: { c: '#07824A', edge: '#05603A', soft: '#DDF5E8', g: ['#07824A', '#07824A'] },
-  Kale: { c: '#07824A', edge: '#05603A', soft: '#DDF5E8', g: ['#07824A', '#07824A'] },
-};
-export const catColor = (cat?: string | null) => CategoryColor[cat || ''] || CategoryColor.Kale;
+/**
+ * Categories share one calm green family: a pale tile with a green line
+ * icon. Colour stays a signal (green = act / money in, red = urgent), not
+ * decoration — a rainbow of category colours is what made the last look
+ * read as machine-made.
+ */
+const GREEN = { c: '#07824A', edge: '#06713F', soft: '#EAF4EE', g: ['#07824A', '#07824A'] as const };
+export const CategoryColor: Record<string, { c: string; edge: string; soft: string; g: readonly [string, string] }> = { Kale: GREEN };
+export const catColor = (_cat?: string | null) => GREEN;
 
 /**
  * Nunito — rounded and friendly — for headings, figures, buttons and labels;
@@ -82,12 +77,12 @@ export const catColor = (cat?: string | null) => CategoryColor[cat || ''] || Cat
  * call sites pick up the new face.
  */
 export const Fonts = {
-  black: 'Nunito_900Black',
-  heavy: 'Nunito_800ExtraBold',
-  bold: 'Nunito_700Bold',
+  black: 'Nunito_800ExtraBold',
+  heavy: 'Nunito_700Bold',
+  bold: 'Nunito_600SemiBold',
   semi: 'Nunito_600SemiBold',
-  serif: 'Nunito_800ExtraBold',
-  serifMed: 'Nunito_800ExtraBold',
+  serif: 'Nunito_700Bold',
+  serifMed: 'Nunito_700Bold',
   serifBook: 'Nunito_600SemiBold',
   serifItalic: 'Nunito_600SemiBold_Italic',
   sans: Platform.select({ ios: 'System', android: 'sans-serif', default: 'system-ui' }) as string,
@@ -97,6 +92,6 @@ export const Fonts = {
 export const Space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28, huge: 44 } as const;
 export const Radius = { sm: 10, md: 14, lg: 20, xl: 26, pill: 999 } as const;
 /** The solid edge under pressable things; pressing closes it. */
-export const Edge = 4;
+export const Edge = 3;
 export const MaxWidth = 640;
 export const Motion = { fast: 120, base: 220, slow: 500 } as const;

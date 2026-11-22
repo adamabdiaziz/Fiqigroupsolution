@@ -53,17 +53,17 @@ export default function Home() {
 
         {/* ---------------- welcome ---------------- */}
         <Animated.View entering={FadeInDown.duration(320)}>
-          <View style={{ backgroundColor: t.pri, borderRadius: Radius.xl, borderBottomWidth: 6, borderBottomColor: t.priDeep, padding: 12, gap: 16 }}>
-            <View style={{ aspectRatio: 16 / 10, borderRadius: Radius.lg, overflow: 'hidden', backgroundColor: t.priDeep }}>
+          <View style={{ backgroundColor: t.surface, borderRadius: Radius.xl, borderWidth: 1.5, borderColor: t.line, borderBottomWidth: 4.5, padding: 10, gap: 14 }}>
+            <View style={{ aspectRatio: 16 / 10, borderRadius: Radius.lg, overflow: 'hidden', backgroundColor: t.surface2 }}>
               <Image source={require('@/assets/images/photos/hero.webp')} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} />
             </View>
             <View style={{ paddingHorizontal: 8, gap: 8 }}>
-              <Text style={{ fontFamily: Fonts.black, fontSize: 30, lineHeight: 34, color: '#FFFFFF', letterSpacing: -0.5 }}>Nabad, dhaqan iyo horumar bulsho.</Text>
-              <Text style={{ fontSize: 16, lineHeight: 23, color: 'rgba(255,255,255,0.92)' }}>Deeq kasta waa la diiwaan geliyaa — qof walba wuu arki karaa halka ay tagto.</Text>
+              <Text style={{ fontFamily: Fonts.black, fontSize: 27, lineHeight: 32, color: t.ink, letterSpacing: -0.4 }}>Nabad, dhaqan iyo horumar bulsho.</Text>
+              <Text style={{ fontSize: 15.5, lineHeight: 22, color: t.ink2 }}>Deeq kasta waa la diiwaan geliyaa — qof walba wuu arki karaa halka ay tagto.</Text>
             </View>
             <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 4, paddingBottom: 6 }}>
-              <Button title="Bixi deeq" kind="gold" icon="heart" haptic="medium" full={false} style={{ flex: 1 }} onPress={() => router.push('/ololeyaasha')} />
-              <Tactile onPress={() => router.push('/caawimaad')} color="#FFFFFF" edge="#BFE6D0" radius={Radius.md} label="Codso caawimaad" style={{ flex: 1 }}>
+              <Button title="Bixi deeq" icon="heart" haptic="medium" full={false} style={{ flex: 1 }} onPress={() => router.push('/ololeyaasha')} />
+              <Tactile onPress={() => router.push('/caawimaad')} color="#FFFFFF" edge={t.line2} border={t.line2} radius={Radius.md} label="Codso caawimaad" style={{ flex: 1 }}>
                 <View style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12 }}>
                   <Icon name="hand" size={19} color={t.pri2} width={2.2} />
                   <Text numberOfLines={1} style={{ fontFamily: Fonts.heavy, fontSize: 16, color: t.pri2 }}>Caawimaad</Text>
@@ -80,9 +80,9 @@ export default function Home() {
           <SectionHead eyebrow="Diiwaanka furan" title={raised ? 'Lacagta bulshada' : 'Waxa aad ku kalsoonaan karto'} />
           {loading ? <Skeleton h={96} /> : raised ? (
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Figure label="La helay" value={raised} sub={`${gifts} tabaruc`} bg={t.priSoft} fg={t.pri2} />
-              <Figure label="La bixiyay" value={spent} sub="la ansixiyay" bg={t.goldSoft} fg={t.gold} />
-              <Figure label="Haraaga" value={raised - spent} sub={`${camps.length} olole`} bg="#E3F1FC" fg="#13649F" />
+              <Figure label="La helay" value={raised} sub={`${gifts} tabaruc`} bg={t.surface2} fg={t.pri2} />
+              <Figure label="La bixiyay" value={spent} sub="la ansixiyay" bg={t.surface2} fg={t.muted} />
+              <Figure label="Haraaga" value={raised - spent} sub={`${camps.length} olole`} bg={t.surface2} fg={t.muted} />
             </View>
           ) : (
             <View style={{ gap: 10 }}>
@@ -115,8 +115,8 @@ export default function Home() {
                   {({ pressed }) => (
                     <>
                       <View style={{ paddingTop: pressed ? 4 : 0 }}>
-                        <View style={{ width: 62, height: 62, borderRadius: 20, backgroundColor: cc.c, borderBottomWidth: pressed ? 0 : 4, borderBottomColor: cc.edge, alignItems: 'center', justifyContent: 'center' }}>
-                          <Icon name={icon} size={28} color="#FFFFFF" width={2.2} />
+                        <View style={{ width: 62, height: 62, borderRadius: 20, backgroundColor: cc.soft, borderWidth: 1.5, borderColor: '#D5E9DC', borderBottomWidth: pressed ? 1.5 : 4, alignItems: 'center', justifyContent: 'center' }}>
+                          <Icon name={icon} size={27} color={cc.edge} width={2} />
                         </View>
                       </View>
                       <Text numberOfLines={1} style={{ fontFamily: Fonts.heavy, fontSize: 12.5, color: t.ink2 }}>{name}</Text>
@@ -181,8 +181,8 @@ export default function Home() {
             {data.updates.map((u) => (
               <Card key={u.id} onPress={() => router.push({ pathname: '/olole/[slug]', params: { slug: u.campaign_slug } })}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                  <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: u.kind === 'dhammays' ? t.priSoft : '#E3F1FC' }}>
-                    <Text style={{ fontFamily: Fonts.heavy, fontSize: 12, color: u.kind === 'dhammays' ? t.pri2 : '#13649F' }}>{u.kind === 'dhammays' ? 'La dhammeeyay' : 'War'}</Text>
+                  <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: u.kind === 'dhammays' ? t.priSoft : t.surface2 }}>
+                    <Text style={{ fontFamily: Fonts.heavy, fontSize: 12, color: u.kind === 'dhammays' ? t.pri2 : t.ink2 }}>{u.kind === 'dhammays' ? 'La dhammeeyay' : 'War'}</Text>
                   </View>
                   <Txt v="small">{soDate(u.happened_on || u.created_at)}</Txt>
                 </View>

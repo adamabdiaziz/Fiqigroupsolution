@@ -6,7 +6,7 @@
  *                                  their gifts and membership
  */
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -62,7 +62,8 @@ function strength(pw: string): [number, string] {
 function SignIn() {
   const t = useTheme();
   const { signIn } = useSession();
-  const [mode, setMode] = useState<Mode>('login');
+  const { mode: start } = useLocalSearchParams<{ mode?: string }>();
+  const [mode, setMode] = useState<Mode>(start === 'signup' ? 'signup' : 'login');
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [name, setName] = useState('');

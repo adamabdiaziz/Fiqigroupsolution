@@ -58,7 +58,7 @@ function Row({ x, last }: { x: Thread; last: boolean }) {
       <Avatar name={x.name} size={44} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-          <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, fontWeight: unread ? '800' : '700', color: t.ink }}>{x.name || 'Qof'}</Text>
+          <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, fontWeight: unread ? '800' : '700', color: t.ink }}>{x.name || 'Qof'}{x.kind === 'xubin' ? ' · Xubin' : ''}</Text>
           <Text style={{ fontSize: 12, color: unread ? t.pri : t.muted, fontWeight: unread ? '700' : '400' }}>{ago(x.last_message_at)}</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>

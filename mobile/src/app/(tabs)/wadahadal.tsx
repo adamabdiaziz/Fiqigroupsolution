@@ -1,22 +1,26 @@
 /**
- * Wada-hadal — talk to Fiqi Group. No account: the conversation is tied to
- * a private key kept on this phone. Following messenger best practice, the
- * screen says who answers, when the office is open and how long a reply
+ * Wada-hadal — talk to Fiqi Group.
+ *   Signed-in member  their own WhatsApp-style conversation with the team:
+ *                     live messages, read ticks, voice and video calls.
+ *   No account        a conversation tied to a private key on this phone,
+ *                     and an invitation to create an account for the rest.
+ * The screen says who answers, when the office is open and how long a reply
  * usually takes, so nobody is left wondering.
  */
 import { Image } from 'expo-image';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ChatView } from '@/components/chat';
-import { Radius, Space } from '@/constants/theme';
-import { chatSeen, forgetChat, type Msg, myChat, readPublic, sendPublic, startChat } from '@/lib/chat';
+import { ChatHeader, ChatView, placeCall } from '@/components/chat';
+import { Fonts, Radius, Space } from '@/constants/theme';
+import { chatSeen, forgetChat, markRead, type Msg, myChat, myThreadId, readPublic, sendMember, sendPublic, startChat, subscribeThread, type Thread, threadMessages } from '@/lib/chat';
 import { digits } from '@/lib/format';
+import { can, useSession } from '@/lib/session';
 import { friendly } from '@/lib/supabase';
 import { Icon } from '@/ui/icon';
-import { Button, Field, Notice, Screen, tap, Txt, useTheme } from '@/ui/kit';
+import { Button, Card, Field, Notice, Screen, Skeleton, tap, Txt, useTheme } from '@/ui/kit';
 
 /** Office hours, East Africa Time: 8:00–20:00, Saturday to Thursday. */
 function officeOpen(now = new Date()) {
@@ -26,8 +30,76 @@ function officeOpen(now = new Date()) {
 }
 
 export default function Chat() {
+  const { session, profile } = useSession();
   const [chat, setChat] = useState(myChat());
+  if (session && profile && !can.staff(profile)) return <MemberChat me={profile.id} />;
   return chat ? <Conversation token={chat.token} name={chat.name} onReset={() => { forgetChat(); setChat(null); }} /> : <Start onStarted={() => setChat(myChat())} />;
+}
+
+/** A member's own conversation with the team. */
+function MemberChat({ me }: { me: string }) {
+  const t = useTheme();
+  const [tid, setTid] = useState<string | null>(null);
+  const [thread, setThread] = useState<Thread | null>(null);
+  const [msgs, setMsgs] = useState<Msg[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async (id: string) => {
+    try {
+      const r = await threadMessages(id);
+      setThread(r.thread); setMsgs(r.messages); setErr(null);
+      if (r.thread?.unread_member) markRead(id).catch(() => {});
+    } catch { setErr('Wada-hadalka lama soo dejin karin. Hubi internetka.'); }
+  }, []);
+
+  useEffect(() => {
+    let off = () => {};
+    let poll: ReturnType<typeof setInterval> | undefined;
+    myThreadId().then((id) => {
+      setTid(id);
+      load(id);
+      off = subscribeThread(id, (m) => {
+        setMsgs((l) => (l && !l.some((x) => x.id === m.id) ? [...l, m] : l));
+        if (m.sender === 'shaqaale') markRead(id).catch(() => {});
+      }, setThread);
+      poll = setInterval(() => load(id), 30_000); // safety net if the live connection drops
+    }).catch((e) => setErr(friendly(e as { code?: string; message?: string }, 'Wada-hadalka lama furi karin.')));
+    return () => { off(); if (poll) clearInterval(poll); };
+  }, [load]);
+
+  const open = officeOpen();
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <ChatHeader
+        title="Kooxda Fiqi Group"
+        sub={open ? 'Furan · inta badan saacad gudaheed' : 'Xafiisku wuu xiran yahay · 8:00 ayaan ku jawaabaynaa'}
+        avatar={<View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>
+          <Image source={require('@/assets/images/mark.png')} style={{ width: 30, height: 30 }} contentFit="contain" /></View>}
+        onVoice={tid ? () => placeCall(tid, 'cod') : undefined}
+        onVideo={tid ? () => placeCall(tid, 'muuqaal') : undefined}
+      />
+      {err ? <View style={{ padding: 10 }}><Notice tone="warn" text={err} /></View> : null}
+      {!msgs ? <View style={{ padding: 16, gap: 10 }}><Skeleton h={46} w="65%" /><Skeleton h={46} w="55%" style={{ alignSelf: 'flex-end' }} /></View> : (
+        <ChatView
+          messages={msgs}
+          mine={(m) => m.sender === 'xubin'}
+          names={() => 'Fiqi Group'}
+          readAt={thread?.staff_read_at}
+          header={msgs.length ? null : (
+            <View style={{ alignSelf: 'center', maxWidth: 320, backgroundColor: '#FFF8E1', borderRadius: 10, padding: 12, marginBottom: 8 }}>
+              <Text style={{ fontSize: 13.5, lineHeight: 19, color: t.ink2, textAlign: 'center' }}>Asc! Halkan ku qor su’aashaada ama codsigaaga. Waxaad sidoo kale wici kartaa kooxda — cod ama muuqaal.</Text>
+            </View>
+          )}
+          onSend={async (body) => {
+            if (!tid) return;
+            try { await sendMember(tid, body, me); await load(tid); } catch (e) { setErr(friendly(e as { code?: string; message?: string }, 'Lama diri karin.')); }
+          }}
+          note="Kooxda iyo adiga oo keliya ayaa arka wada-hadalkan. Ha u dirin furahaaga ama PIN-ka lacagta."
+          bottomInset={1}
+        />
+      )}
+    </View>
+  );
 }
 
 function TeamHeader({ compact }: { compact?: boolean }) {
@@ -83,6 +155,22 @@ function Start({ onStarted }: { onStarted: () => void }) {
   return (
     <Screen top>
       <TeamHeader />
+      <Card style={{ gap: 10 }}>
+        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+          <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: t.priTint, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="phone" size={21} color={t.pri2} width={2} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Txt v="h3">Samee akoon bilaash ah</Txt>
+            <Txt v="small">Wada-hadal joogto ah oo taleefan kasta laga arko, iyo wicitaan cod iyo muuqaal ah oo kooxda ah.</Txt>
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Button title="Samee akoon" small full={false} style={{ flex: 1 }} onPress={() => router.push({ pathname: '/soo-gal', params: { mode: 'signup' } })} />
+          <Button title="Soo gal" kind="secondary" small full={false} style={{ flex: 1 }} onPress={() => router.push('/soo-gal')} />
+        </View>
+      </Card>
+      <Text style={{ fontFamily: Fonts.bold, fontSize: 13, color: t.muted, textAlign: 'center' }}>Ama qor fariin akoon la’aan:</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
         {topics.map((x) => (
           <Pressable key={x} onPress={() => { tap(); setMsg((m) => m || `${x}: `); }}

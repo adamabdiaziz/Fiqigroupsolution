@@ -55,7 +55,7 @@ export default function Community() {
       </View>
 
       <View style={{ gap: 12 }}>
-        <Button title={composer ? 'Xir' : 'Qor erayo taageero'} kind={composer ? 'secondary' : 'gold'} icon={composer ? 'close' : 'edit'} onPress={() => setComposer((v) => !v)} />
+        <Button title={composer ? 'Xir' : 'Qor erayo taageero'} kind="secondary" icon={composer ? 'close' : 'edit'} onPress={() => setComposer((v) => !v)} />
         {composer && data ? <Composer camps={data.camps.filter((c) => c.status === 'furan')} onDone={() => setComposer(false)} /> : null}
       </View>
 
@@ -88,7 +88,7 @@ function FeedItem({ x }: { x: Item; first?: boolean }) {
       <Card onPress={open} pad={0}>
         {x.photos[0] ? <Image source={{ uri: publicFile(x.photos[0])! }} style={{ width: '100%', aspectRatio: 16 / 10 }} contentFit="cover" transition={200} /> : null}
         <View style={{ padding: Space.lg }}>
-          {head(x.done ? 'La dhammeeyay' : 'War cusub', x.done ? t.priSoft : '#E3F1FC', x.done ? t.pri2 : '#13649F')}
+          {head(x.done ? 'La dhammeeyay' : 'War cusub', x.done ? t.priSoft : t.surface2, x.done ? t.pri2 : t.ink2)}
           <Txt v="h3">{x.title}</Txt>
           {x.body ? <Txt numberOfLines={4} style={{ marginTop: 6, fontSize: 15 }}>{x.body}</Txt> : null}
           {x.ok ? <Text style={{ marginTop: 10, fontSize: 13, color: t.pri2, fontFamily: Fonts.heavy }}>Waxaa xaqiijiyay {x.ok}</Text> : null}
@@ -99,7 +99,7 @@ function FeedItem({ x }: { x: Item; first?: boolean }) {
   if (x.kind === 'word') {
     return (
       <Card onPress={open}>
-        {head('Erayo', t.goldSoft, t.gold)}
+        {head('Erayo', t.surface2, t.ink2)}
         <Txt v="quote">“{x.message}”</Txt>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
           <Avatar name={x.name} anon={x.name === 'Qof qarsoodi ah'} size={30} />
@@ -110,15 +110,15 @@ function FeedItem({ x }: { x: Item; first?: boolean }) {
   }
   if (x.kind === 'milestone') {
     return (
-      <Tactile onPress={open} color={t.pri} edge={t.priDeep} radius={Radius.lg} label={x.campaign}>
+      <Tactile onPress={open} color={t.priTint} edge="#D5E9DC" border="#D5E9DC" radius={Radius.lg} label={x.campaign}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: Space.lg }}>
-          <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: t.goldBright, borderBottomWidth: 4, borderBottomColor: t.goldDeep, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontFamily: Fonts.black, fontSize: 19, color: t.ink }}>{x.pct}%</Text>
+          <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontFamily: Fonts.black, fontSize: 19, color: t.pri2 }}>{x.pct}%</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: Fonts.heavy, fontSize: 12.5, color: 'rgba(255,255,255,0.88)' }}>Guul · {ago(x.at)}</Text>
-            <Text style={{ fontFamily: Fonts.black, fontSize: 18, color: '#FFFFFF', marginTop: 2 }}>{x.pct >= 100 ? 'Yoolka waa la gaaray!' : `${x.pct}% yoolka ayaa la gaaray`}</Text>
-            <Text numberOfLines={1} style={{ fontFamily: Fonts.bold, fontSize: 13.5, color: 'rgba(255,255,255,0.88)' }}>{x.campaign} · {x.raised}</Text>
+            <Text style={{ fontFamily: Fonts.heavy, fontSize: 12.5, color: t.pri2 }}>Guul · {ago(x.at)}</Text>
+            <Text style={{ fontFamily: Fonts.black, fontSize: 17, color: t.ink, marginTop: 2 }}>{x.pct >= 100 ? 'Yoolka waa la gaaray!' : `${x.pct}% yoolka ayaa la gaaray`}</Text>
+            <Text numberOfLines={1} style={{ fontFamily: Fonts.bold, fontSize: 13.5, color: t.muted }}>{x.campaign} · {x.raised}</Text>
           </View>
         </View>
       </Tactile>

@@ -30,9 +30,8 @@ export function Cover({ c, iconSize = 44 }: { c: Pick<Campaign, 'cover_url' | 'c
   if (!src || failed) {
     const cc = catColor(c.category);
     return (
-      <View style={{ flex: 1, width: '100%', height: '100%', backgroundColor: cc.c, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ position: 'absolute', width: '70%', aspectRatio: 1, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.10)', right: '-18%', top: '-30%' }} />
-        <Icon name={catIcon(c.category)} size={iconSize} color="#FFFFFF" width={2} />
+      <View style={{ flex: 1, width: '100%', height: '100%', backgroundColor: cc.soft, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={catIcon(c.category)} size={iconSize} color={cc.edge} width={1.8} />
       </View>
     );
   }
@@ -51,9 +50,9 @@ function CatLabel({ c }: { c: Campaign }) {
   const cc = catColor(c.category);
   const closed = c.status !== 'furan';
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.pill, backgroundColor: closed ? '#FFFFFF' : cc.c }}>
-      <Icon name={catIcon(c.category)} size={13} color={closed ? '#34463D' : '#FFFFFF'} width={2.4} />
-      <Text style={{ fontFamily: Fonts.heavy, fontSize: 12.5, color: closed ? '#34463D' : '#FFFFFF' }}>{closed ? 'La xiray' : c.category}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.pill, backgroundColor: '#FFFFFF' }}>
+      <Icon name={catIcon(c.category)} size={13} color={closed ? '#34463D' : cc.edge} width={2.2} />
+      <Text style={{ fontFamily: Fonts.heavy, fontSize: 12.5, color: closed ? '#34463D' : cc.edge }}>{closed ? 'La xiray' : c.category}</Text>
     </View>
   );
 }

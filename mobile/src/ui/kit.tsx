@@ -46,8 +46,8 @@ export function Tactile({ children, onPress, color, edge, border, radius = Radiu
       onPress={() => { tap(haptic); onPress?.(); }} style={[{ opacity: disabled ? 0.5 : 1 }, style as ViewStyle]}>
       {({ pressed }) => (
         <View style={{ paddingTop: pressed ? depth : 0, borderRadius: radius }}>
-          <View style={[{ backgroundColor: color, borderRadius: radius, borderColor: border || edge, borderWidth: border ? 2 : 0,
-            borderBottomWidth: (border ? 2 : 0) + (pressed ? 0 : depth), borderBottomColor: edge, overflow: 'hidden' }, inner]}>
+          <View style={[{ backgroundColor: color, borderRadius: radius, borderColor: border || edge, borderWidth: border ? 1.5 : 0,
+            borderBottomWidth: (border ? 1.5 : 0) + (pressed ? 0 : depth), borderBottomColor: edge, overflow: 'hidden' }, inner]}>
             {children}
           </View>
         </View>
@@ -63,7 +63,7 @@ export function Txt({ v = 'body', color, style, children, numberOfLines, center 
 }) {
   const t = useTheme();
   const base: Record<TxtVariant, TextStyle> = {
-    display: { fontFamily: Fonts.black, fontSize: 34, lineHeight: 39, letterSpacing: -0.6, color: t.ink },
+    display: { fontFamily: Fonts.black, fontSize: 32, lineHeight: 37, letterSpacing: -0.5, color: t.ink },
     h1: { fontFamily: Fonts.heavy, fontSize: 27, lineHeight: 32, letterSpacing: -0.4, color: t.ink },
     h2: { fontFamily: Fonts.heavy, fontSize: 21, lineHeight: 26, letterSpacing: -0.2, color: t.ink },
     h3: { fontFamily: Fonts.heavy, fontSize: 17, lineHeight: 22, color: t.ink },
@@ -73,7 +73,7 @@ export function Txt({ v = 'body', color, style, children, numberOfLines, center 
     bodyStrong: { fontFamily: Fonts.bold, fontSize: 16, lineHeight: 23, color: t.ink },
     small: { fontSize: 13.5, lineHeight: 19, color: t.muted },
     label: { fontFamily: Fonts.bold, fontSize: 14.5, lineHeight: 19, color: t.ink2 },
-    eyebrow: { fontFamily: Fonts.heavy, fontSize: 12.5, lineHeight: 16, letterSpacing: 0.8, textTransform: 'uppercase', color: t.muted },
+    eyebrow: { fontFamily: Fonts.heavy, fontSize: 12.5, lineHeight: 16, letterSpacing: 0.6, textTransform: 'uppercase', color: t.muted },
     num: { fontFamily: Fonts.heavy, fontSize: 16, color: t.ink, fontVariant: ['tabular-nums'] },
     numBig: { fontFamily: Fonts.black, fontSize: 40, lineHeight: 46, letterSpacing: -1, color: t.ink, fontVariant: ['tabular-nums'] },
   };
@@ -133,7 +133,7 @@ export function Button({ title, onPress, kind = 'primary', icon, loading, disabl
 export function Card({ children, style, pad = Space.lg, onPress }: { children: ReactNode; style?: ViewStyle | ViewStyle[]; pad?: number; onPress?: () => void; elevated?: boolean }) {
   const t = useTheme();
   if (!onPress) {
-    return <View style={[{ backgroundColor: t.surface, borderRadius: Radius.lg, borderWidth: 2, borderColor: t.line, borderBottomWidth: 2 + Edge, padding: pad }, style as ViewStyle]}>{children}</View>;
+    return <View style={[{ backgroundColor: t.surface, borderRadius: Radius.lg, borderWidth: 1.5, borderColor: t.line, borderBottomWidth: 1.5 + Edge, padding: pad }, style as ViewStyle]}>{children}</View>;
   }
   return (
     <Tactile onPress={onPress} color={t.surface} edge={t.line} border={t.line} radius={Radius.lg} inner={{ padding: pad, ...(StyleSheet.flatten(style) || {}) }}>
@@ -260,14 +260,12 @@ export function Avatar({ name, anon, size = 40 }: { name?: string | null; anon?:
   );
 }
 
-/** A solid colour tile with a white line icon and its darker edge. */
+/** A pale green tile with a green line icon. */
 export function IconTile({ icon, cat, size = 44, color, edge }: { icon: IconName; cat?: string; size?: number; color?: string; edge?: string }) {
   const cc = catColor(cat);
   return (
-    <View style={{ width: size, height: size + 3, borderRadius: size * 0.32, backgroundColor: edge || cc.edge }}>
-      <View style={{ width: size, height: size, borderRadius: size * 0.32, backgroundColor: color || cc.c, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={size * 0.5} color="#FFFFFF" width={2.2} />
-      </View>
+    <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: color || cc.soft, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={icon} size={size * 0.48} color={edge || cc.edge} width={2} />
     </View>
   );
 }
@@ -379,5 +377,5 @@ export function ListRow({ title, sub, right, onPress, icon, first, tint }: { tit
 const st = StyleSheet.create({
   btn: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, paddingHorizontal: 20 },
   btnSmall: { minHeight: 42, paddingHorizontal: 14 },
-  btnText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 17, letterSpacing: 0.1 },
+  btnText: { fontFamily: 'Nunito_700Bold', fontSize: 16.5, letterSpacing: 0.1 },
 });

@@ -19,12 +19,12 @@ export function StaffHeader({ eyebrow, title, sub, right, children }: { eyebrow:
   const ins = useSafeAreaInsets();
   return (
     <View style={{ paddingTop: ins.top + 10, paddingHorizontal: Space.xl }}>
-      <View style={{ width: '100%', maxWidth: MaxWidth, alignSelf: 'center', backgroundColor: t.pri, borderRadius: Radius.xl, borderBottomWidth: 6, borderBottomColor: t.priDeep, padding: 18, gap: 14 }}>
+      <View style={{ width: '100%', maxWidth: MaxWidth, alignSelf: 'center', backgroundColor: t.priTint, borderRadius: Radius.xl, borderWidth: 1.5, borderColor: '#D5E9DC', padding: 18, gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={{ fontFamily: Fonts.heavy, fontSize: 12.5, letterSpacing: 0.8, textTransform: 'uppercase', color: '#FFD780' }}>{eyebrow}</Text>
-            <Text style={{ fontFamily: Fonts.black, fontSize: 26, lineHeight: 31, color: '#FFFFFF' }}>{title}</Text>
-            {sub ? <Text style={{ fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.9)' }}>{sub}</Text> : null}
+            <Text style={{ fontFamily: Fonts.heavy, fontSize: 12.5, letterSpacing: 0.8, textTransform: 'uppercase', color: t.pri2 }}>{eyebrow}</Text>
+            <Text style={{ fontFamily: Fonts.black, fontSize: 25, lineHeight: 30, color: t.ink }}>{title}</Text>
+            {sub ? <Text style={{ fontSize: 14, lineHeight: 20, color: t.ink2 }}>{sub}</Text> : null}
           </View>
           {right}
         </View>
@@ -38,7 +38,7 @@ export function StaffHeader({ eyebrow, title, sub, right, children }: { eyebrow:
 export function Stat({ icon, n, l, warn, onPress, dark }: { icon?: IconName; n: string | number; l: string; warn?: boolean; onPress?: () => void; dark?: boolean }) {
   const t = useTheme();
   const bg = dark ? '#FFFFFF' : warn ? t.goldSoft : t.surface2;
-  const edge = dark ? '#BFE6D0' : warn ? '#F5DFA8' : t.line;
+  const edge = dark ? '#D5E9DC' : warn ? '#F5DFA8' : t.line;
   const body = (
     <View style={{ padding: 11, gap: 4 }}>
       {icon ? <Icon name={icon} size={17} color={warn ? t.gold : t.pri2} width={2.2} /> : null}
@@ -76,7 +76,7 @@ export function CaseRow({ c }: { c: Case; first?: boolean }) {
 export function TaskRow({ icon, title, sub, count, onPress, tone }: { icon: IconName; title: string; sub: string; count?: number; onPress: () => void; tone?: 'warn' | 'bad'; first?: boolean }) {
   const t = useTheme();
   const cat = tone === 'bad' ? 'Caafimaad' : tone === 'warn' ? 'Cunto' : 'Kale';
-  const badge = tone === 'bad' ? t.badBright : tone === 'warn' ? '#D9650A' : t.pri;
+  const badge = tone === 'bad' ? t.badBright : t.pri;
   return (
     <Tactile onPress={onPress} color={t.surface} edge={t.line} border={t.line} radius={Radius.lg} label={count ? `${title}, ${count}` : title}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12 }}>

@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Colors, Fonts } from '@/constants/theme';
+import { activeCall, callsAvailable, watchIncoming } from '@/lib/calls';
 import { getPref } from '@/lib/prefs';
 import { can, SessionProvider, useSession } from '@/lib/session';
 import { ToastProvider } from '@/ui/toast';
@@ -37,6 +38,20 @@ function LaunchRouter() {
   return null;
 }
 
+/** Rings: when a call for me starts anywhere, open the call screen (only in builds that can take calls). */
+function IncomingCalls() {
+  const { session, profile, needsCode } = useSession();
+  const router = useRouter();
+  useEffect(() => {
+    if (!session || !profile || needsCode || !callsAvailable()) return;
+    return watchIncoming(can.staff(profile) ? 'shaqaale' : 'xubin', (row) => {
+      if (activeCall()) return; // already on a call: the other side sees it as unanswered
+      router.push({ pathname: '/wac/[id]', params: { id: row.id, incoming: '1' } });
+    });
+  }, [session, profile, needsCode, router]);
+  return null;
+}
+
 export default function RootLayout() {
   const t = Colors.light;
   const [loaded, failed] = useFonts({ Nunito_600SemiBold, Nunito_600SemiBold_Italic, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
@@ -51,6 +66,7 @@ export default function RootLayout() {
           <ToastProvider>
             <StatusBar style="dark" />
             <LaunchRouter />
+            <IncomingCalls />
             <Stack screenOptions={{
               headerTintColor: t.ink, headerTitleStyle: { fontFamily: Fonts.serifMed, color: t.ink }, headerShadowVisible: false,
               headerStyle: { backgroundColor: t.bg }, contentStyle: { backgroundColor: t.bg }, headerBackButtonDisplayMode: 'minimal',
@@ -67,6 +83,7 @@ export default function RootLayout() {
               <Stack.Screen name="mutadawac" options={{ title: 'Noqo mutadawac' }} />
               <Stack.Screen name="portal/codsi/[id]" options={{ title: 'Codsi' }} />
               <Stack.Screen name="portal/kharash/[id]" options={{ presentation: 'modal', title: 'Go’aanka kharashka' }} />
+              <Stack.Screen name="wac/[id]" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
             </Stack>
           </ToastProvider>
         </SessionProvider>

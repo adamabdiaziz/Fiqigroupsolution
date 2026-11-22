@@ -102,3 +102,7 @@ verify_jwt = false
 # is authenticated by its Standard Webhooks signature, not a JWT.
 [functions.auth-email]
 verify_jwt = false
+
+# In-app calls: TURN relay credentials (Cloudflare) for signed-in users.
+[functions.wac-ice]
+verify_jwt = true

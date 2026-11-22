@@ -87,3 +87,20 @@ Staff must enter the 6-digit code (2-step verification) before the workspace ope
 ## Wada-hadal (chat)
 
 The public chat is tied to a random key kept only on the phone (the database stores its SHA-256). Staff reply from the workspace inbox with live updates (Supabase Realtime); a new conversation also emails the administrators. Office hours shown to the public: 8:00–20:00 East Africa Time, Saturday–Thursday (`src/app/(tabs)/wadahadal.tsx`).
+
+### Members and calls
+
+Signed-up members get their own conversation with the team (`chat_threads.kind = 'xubin'`): live messages, read ticks (one = sent, two blue = read) and in-app **voice and video calls**. Members only ever see their own conversation; any staff member can answer. When a member calls, every staff member with the app open is rung; the first to answer takes the call. Each call leaves a line in the chat ("Wicitaan cod · 3:12", "Wicitaan aan laga jawaabin").
+
+Calls use WebRTC (`react-native-webrtc`), signalled through the `chat_calls` / `chat_call_ice` tables with Supabase Realtime (`src/lib/calls.ts`, `src/app/wac/[id].tsx`). Two things are needed:
+
+1. **A development (or production) build — not Expo Go.** Expo Go has no WebRTC, so there the call buttons explain this instead of calling. Build once with EAS and install it on the phone:
+
+   ```powershell
+   npx.cmd eas-cli@latest build --profile development --platform android
+   npx.cmd expo start --dev-client
+   ```
+
+2. **A TURN relay**, so calls connect on mobile data (carrier NAT blocks most direct connections). In the Cloudflare dashboard → *Realtime* → *TURN*, create a TURN key, then add its two values in Supabase → *Edge Functions* → *Secrets*: `CF_TURN_KEY_ID` and `CF_TURN_API_TOKEN`. The `wac-ice` Edge Function turns them into short-lived credentials for signed-in users. Without them calls still work on most Wi-Fi, and the call screen says "relay ma jiro".
+
+Calls ring while the app is open. Ringing a phone whose app is closed needs push notifications (not set up yet).

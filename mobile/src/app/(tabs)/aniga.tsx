@@ -22,7 +22,6 @@ import { Icon, type IconName } from '@/ui/icon';
 import { Avatar, Button, Card, Field, ListRow, Notice, Screen, Skeleton, tap, Txt, useTheme } from '@/ui/kit';
 
 export default function Me() {
-  const t = useTheme();
   const { session, profile, signOut } = useSession();
   const [local, setLocal] = useState({ saved: saved.list(), receipts: receipts.list() });
   useFocusEffect(useCallback(() => { setLocal({ saved: saved.list(), receipts: receipts.list() }); }, []));
@@ -35,14 +34,15 @@ export default function Me() {
       <Txt v="display" style={{ paddingTop: 6 }}>Aniga</Txt>
 
       {!session ? (
-        <View style={{ backgroundColor: t.pri, borderRadius: Radius.xl, borderBottomWidth: 6, borderBottomColor: t.priDeep, padding: 18, gap: 14 }}>
+        <Card style={{ gap: 14 }}>
           <View style={{ gap: 4 }}>
-            <Text style={{ fontFamily: Fonts.black, fontSize: 23, color: '#FFFFFF' }}>Xubin ama shaqaale?</Text>
-            <Text style={{ fontSize: 15.5, lineHeight: 22, color: 'rgba(255,255,255,0.92)' }}>Soo gal si aad u aragto tabarucyadaada iyo xubinnimadaada — ama goobta shaqada.</Text>
+            <Txt v="h2">Ku biir Fiqi Group</Txt>
+            <Txt>Akoon bilaash ah: tabarucyadaada iyo rasiidyadaada meel keliya, wada-hadal joogto ah iyo wicitaan kooxda.</Txt>
           </View>
-          <Button title="Soo gal" kind="gold" icon="lock" onPress={() => router.push('/soo-gal')} />
-          <Text style={{ fontFamily: Fonts.bold, fontSize: 13, color: 'rgba(255,255,255,0.85)', textAlign: 'center' }}>Deeq, codsi caawimaad iyo wada-hadal looma baahna akoon.</Text>
-        </View>
+          <Button title="Samee akoon" icon="user" onPress={() => router.push({ pathname: '/soo-gal', params: { mode: 'signup' } })} />
+          <Button title="Horay akoon u leeyahay? Soo gal" kind="secondary" small onPress={() => router.push('/soo-gal')} />
+          <Txt v="small" center>Deeq iyo codsi caawimaad looma baahna akoon.</Txt>
+        </Card>
       ) : staff ? (
         <Card style={{ gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -99,25 +99,25 @@ function Membership({ pid, name }: { pid: string; name: string }) {
   const m = data?.member;
   return (
     <Animated.View entering={FadeInDown.duration(260)} style={{ gap: 16 }}>
-      <View style={{ backgroundColor: t.pri, borderRadius: Radius.xl, borderBottomWidth: 6, borderBottomColor: t.priDeep, padding: 18, gap: 4 }}>
-        <Text style={{ fontFamily: Fonts.heavy, fontSize: 14, color: 'rgba(255,255,255,0.88)' }}>Asc, {name.split(' ')[0]}</Text>
-        <Text style={{ fontFamily: Fonts.black, fontSize: 40, color: '#FFFFFF', fontVariant: ['tabular-nums'] }}>{moneyShort(data?.total || 0)}</Text>
-        <Text style={{ fontFamily: Fonts.bold, fontSize: 14, color: 'rgba(255,255,255,0.88)' }}>wadarta aad bixisay · {data?.gifts.filter((g) => g.status === 'la helay').length || 0} tabaruc</Text>
+      <View style={{ backgroundColor: t.priTint, borderRadius: Radius.xl, borderWidth: 1.5, borderColor: '#D5E9DC', padding: 18, gap: 4 }}>
+        <Text style={{ fontFamily: Fonts.heavy, fontSize: 14, color: t.pri2 }}>Asc, {name.split(' ')[0]}</Text>
+        <Text style={{ fontFamily: Fonts.black, fontSize: 38, color: t.ink, fontVariant: ['tabular-nums'] }}>{moneyShort(data?.total || 0)}</Text>
+        <Text style={{ fontFamily: Fonts.bold, fontSize: 14, color: t.muted }}>wadarta aad bixisay · {data?.gifts.filter((g) => g.status === 'la helay').length || 0} tabaruc</Text>
         {m ? (
           <View style={{ marginTop: 14, gap: 10 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-              <Text style={{ fontFamily: Fonts.heavy, color: '#FFFFFF', fontSize: 14 }}>Xubinnimo · {money(m.monthly_amount, m.currency)}/bil</Text>
-              <Text style={{ fontFamily: Fonts.black, color: data!.owed ? '#FFD780' : '#BFF0D5', fontSize: 14 }}>{data!.owed ? `${money(data!.owed, m.currency)} ka dambeeya` : 'Waad dhammaystirtay'}</Text>
+              <Text style={{ fontFamily: Fonts.heavy, color: t.ink, fontSize: 14 }}>Xubinnimo · {money(m.monthly_amount, m.currency)}/bil</Text>
+              <Text style={{ fontFamily: Fonts.black, color: data!.owed ? t.bad : t.pri2, fontSize: 14 }}>{data!.owed ? `${money(data!.owed, m.currency)} ka dambeeya` : 'Waad dhammaystirtay'}</Text>
             </View>
             <View style={{ flexDirection: 'row', gap: 5 }}>
               {data!.months.map((x) => (
                 <View key={x.month} style={{ flex: 1, alignItems: 'center', gap: 4 }}
                   accessibilityLabel={`${MONTHS_SO[Number(x.month.slice(5, 7)) - 1]}: ${x.before ? 'ka hor xubinnimada' : x.paid ? 'la bixiyay' : 'lama bixin'}`}>
                   <View style={{ width: '100%', height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center',
-                    backgroundColor: x.before ? 'rgba(255,255,255,0.12)' : x.paid ? '#FFFFFF' : t.goldBright, borderBottomWidth: x.before ? 0 : 3, borderBottomColor: x.paid ? '#BFE6D0' : t.goldDeep }}>
-                    {x.paid ? <Icon name="check" size={14} color={t.pri2} width={3} /> : null}
+                    backgroundColor: x.before ? 'transparent' : x.paid ? t.pri : '#FFFFFF', borderWidth: x.paid ? 0 : 1.5, borderColor: x.before ? t.line : '#F2B8BC' }}>
+                    {x.paid ? <Icon name="check" size={14} color="#FFFFFF" width={3} /> : null}
                   </View>
-                  <Text style={{ fontFamily: Fonts.bold, color: 'rgba(255,255,255,0.85)', fontSize: 10.5 }}>{MONTHS_SO[Number(x.month.slice(5, 7)) - 1]}</Text>
+                  <Text style={{ fontFamily: Fonts.bold, color: t.muted, fontSize: 10.5 }}>{MONTHS_SO[Number(x.month.slice(5, 7)) - 1]}</Text>
                 </View>
               ))}
             </View>
@@ -152,7 +152,6 @@ function Row(p: { icon: IconName; tint: string; title: string; sub?: string; onP
 }
 
 function FollowAll() {
-  const t = useTheme();
   const [email, setEmail] = useState('');
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -167,13 +166,13 @@ function FollowAll() {
     setEmail('');
   };
   return (
-    <Card style={{ gap: 12, backgroundColor: t.goldSoft, borderColor: '#F5DFA8' }}>
+    <Card style={{ gap: 12 }}>
       <View style={{ gap: 3 }}>
         <Txt v="h3">Hel warka ololayaasha</Txt>
-        <Txt v="small" color={t.ink2}>Email kooban marka ceel la qodo ama gargaar la qaybiyo. Mar kasta waad joojin kartaa.</Txt>
+        <Txt v="small">Email kooban marka ceel la qodo ama gargaar la qaybiyo. Mar kasta waad joojin kartaa.</Txt>
       </View>
-      <Field label="Iimaylkaaga" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" style={{ backgroundColor: '#FFFFFF' }} />
-      <Button title="La soco" kind="gold" icon="bell" small loading={busy} onPress={go} />
+      <Field label="Iimaylkaaga" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+      <Button title="La soco" kind="secondary" icon="bell" small loading={busy} onPress={go} />
       {msg ? <Notice tone={msg.ok ? 'ok' : 'bad'} text={msg.text} /> : null}
     </Card>
   );

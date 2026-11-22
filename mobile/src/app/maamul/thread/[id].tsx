@@ -1,20 +1,22 @@
 /**
- * One conversation, staff side — a member of the public, or the team room.
+ * One conversation, staff side — a member (with voice/video calls and read
+ * ticks), a member of the public without an account, or the team room.
  * New messages arrive live (Supabase Realtime); opening the thread marks it
- * read; a public thread can be closed and reopens if they write again.
+ * read; a conversation can be closed and reopens if they write again.
  */
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
-import { ChatView } from '@/components/chat';
+import { ChatHeader, ChatView, placeCall } from '@/components/chat';
+import { Fonts } from '@/constants/theme';
 import { type Msg, markRead, sendStaff, subscribeChat, type Thread, threadMessages } from '@/lib/chat';
 import { useDesk } from '@/lib/desk';
 import { intlPhone } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { friendly, supabase } from '@/lib/supabase';
 import { Icon } from '@/ui/icon';
-import { Notice, Skeleton, tap, useTheme } from '@/ui/kit';
+import { Avatar, Notice, Skeleton, tap, useTheme } from '@/ui/kit';
 import { useToast } from '@/ui/toast';
 
 export default function ThreadScreen() {
@@ -50,6 +52,7 @@ export default function ThreadScreen() {
   }, [id, load]);
 
   const team = thread?.kind === 'koox';
+  const member = thread?.kind === 'xubin';
   const person = desk?.person || {};
   const setStatus = async (status: 'furan' | 'xiran') => {
     tap();
@@ -57,26 +60,38 @@ export default function ThreadScreen() {
     if (error) return toast(friendly(error, error.message), 'bad');
     toast(status === 'xiran' ? 'Wada-hadalka waa la xiray' : 'Waa la furay'); load(); refresh();
   };
+  const title = team ? 'Kooxda Fiqi Group' : thread?.name || 'Wada-hadal';
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <Stack.Screen options={{
-        title: team ? 'Kooxda Fiqi Group' : thread?.name || 'Wada-hadal',
-        headerRight: () => thread && !team ? (
-          <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center', paddingRight: 6 }}>
-            {thread.phone ? <Pressable hitSlop={10} accessibilityLabel="Wac" onPress={() => Linking.openURL(`tel:+${intlPhone(thread.phone)}`)}><Icon name="phone" size={20} color={t.pri} /></Pressable> : null}
-            <Pressable hitSlop={10} onPress={() => setStatus(thread.status === 'furan' ? 'xiran' : 'furan')}>
-              <Text style={{ color: t.pri, fontWeight: '700' }}>{thread.status === 'furan' ? 'Xir' : 'Fur'}</Text>
+      <Stack.Screen options={{ headerShown: false }} />
+      <ChatHeader
+        title={title}
+        sub={team ? 'Shaqaalaha oo keliya' : member ? 'Xubin · akoon leh' : thread?.phone ? `Akoon la’aan · ${thread.phone}` : 'Akoon la’aan'}
+        avatar={<Avatar name={title} size={40} />}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/maamul/wadahadal'))}
+        onVoice={member ? () => placeCall(String(id), 'cod') : undefined}
+        onVideo={member ? () => placeCall(String(id), 'muuqaal') : undefined}
+        right={thread && !team ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            {!member && thread.phone ? (
+              <Pressable hitSlop={8} accessibilityLabel="Wac taleefanka" onPress={() => Linking.openURL(`tel:+${intlPhone(thread.phone)}`)} style={{ padding: 9 }}>
+                <Icon name="phone" size={22} color={t.pri2} width={2} />
+              </Pressable>
+            ) : null}
+            <Pressable hitSlop={8} onPress={() => setStatus(thread.status === 'furan' ? 'xiran' : 'furan')} style={{ paddingHorizontal: 8, paddingVertical: 6 }}>
+              <Text style={{ color: t.pri2, fontFamily: Fonts.heavy }}>{thread.status === 'furan' ? 'Xir' : 'Fur'}</Text>
             </Pressable>
           </View>
-        ) : null,
-      }} />
+        ) : null}
+      />
       {err ? <View style={{ padding: 12 }}><Notice tone="warn" text={err} /></View> : null}
-      {!msgs ? <View style={{ padding: 16, gap: 10 }}><Skeleton h={50} w="70%" r={18} /><Skeleton h={50} w="60%" r={18} style={{ alignSelf: 'flex-end' }} /></View> : (
+      {!msgs ? <View style={{ padding: 16, gap: 10 }}><Skeleton h={46} w="65%" /><Skeleton h={46} w="55%" style={{ alignSelf: 'flex-end' }} /></View> : (
         <ChatView
           messages={msgs}
           mine={(m) => m.sender === 'shaqaale' && m.author === profile?.id}
-          names={(m) => (m.sender === 'dadweyne' ? thread?.name || 'Qof' : person[m.author || ''] || 'Shaqaale')}
+          names={(m) => (m.sender === 'dadweyne' || m.sender === 'xubin' ? thread?.name || 'Qof' : person[m.author || ''] || 'Shaqaale')}
+          readAt={member ? thread?.member_read_at : null}
           onSend={async (body) => {
             try {
               await sendStaff(String(id), body, profile!.id);

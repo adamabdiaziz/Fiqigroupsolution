@@ -70,7 +70,7 @@ export default function CampaignScreen() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView style={{ flex: 1 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.pri} progressViewOffset={ins.top + 40} />}
         contentContainerStyle={{ paddingBottom: ins.bottom + (closed ? 40 : 120) }}>
-        <View style={{ height: COVER + ins.top, backgroundColor: cc.c }}><Cover c={c} iconSize={64} /></View>
+        <View style={{ height: COVER + ins.top, backgroundColor: cc.soft }}><Cover c={c} iconSize={64} /></View>
 
         <View style={{ marginTop: -28, backgroundColor: t.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: Space.xl }}>
           <View style={{ width: '100%', maxWidth: MaxWidth, alignSelf: 'center', paddingHorizontal: Space.xl, gap: Space.xl }}>
@@ -105,9 +105,9 @@ export default function CampaignScreen() {
                 </View>
               ) : null}
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
-                <Fact n={String(c.contributor_count || 0)} l="tabaruc" bg={t.priSoft} fg={t.pri2} />
-                <Fact n={moneyShort(spent, c.currency)} l="la bixiyay" bg={t.goldSoft} fg={t.gold} />
-                <Fact n={c.days_left != null ? String(c.days_left) : closed ? '0' : '∞'} l={c.days_left != null ? 'maalmood' : 'muddo'} bg="#E3F1FC" fg="#13649F" />
+                <Fact n={String(c.contributor_count || 0)} l="tabaruc" bg={t.surface2} fg={t.pri2} />
+                <Fact n={moneyShort(spent, c.currency)} l="la bixiyay" bg={t.surface2} fg={t.muted} />
+                <Fact n={c.days_left != null ? String(c.days_left) : closed ? '0' : '∞'} l={c.days_left != null ? 'maalmood' : 'muddo'} bg={t.surface2} fg={t.muted} />
               </View>
               {gifts.length ? <View style={{ marginTop: 10 }}>{gifts.slice(0, 3).map((g, i) => <GiftRow key={g.id} g={g} first={i === 0} />)}</View> : null}
             </Card>
@@ -119,8 +119,8 @@ export default function CampaignScreen() {
                 {impact.map((x) => (
                   <Tactile key={x.amount} onPress={() => give(Number(x.amount))} color={t.surface} edge={t.line} border={t.line} radius={Radius.lg} label={`${moneyShort(x.amount, c.currency)}: ${x.label}`}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12 }}>
-                      <View style={{ minWidth: 70, paddingHorizontal: 10, paddingVertical: 9, borderRadius: 12, backgroundColor: t.goldSoft, alignItems: 'center' }}>
-                        <Text style={{ fontFamily: Fonts.black, fontSize: 17, color: t.gold }}>{moneyShort(x.amount, c.currency)}</Text>
+                      <View style={{ minWidth: 70, paddingHorizontal: 10, paddingVertical: 9, borderRadius: 12, backgroundColor: t.priTint, alignItems: 'center' }}>
+                        <Text style={{ fontFamily: Fonts.black, fontSize: 17, color: t.pri2 }}>{moneyShort(x.amount, c.currency)}</Text>
                       </View>
                       <Text style={{ flex: 1, fontFamily: Fonts.bold, fontSize: 15, lineHeight: 21, color: t.ink }}>{x.label}</Text>
                       <Icon name="chevron" size={17} color={t.line2} width={2.4} />
@@ -279,8 +279,8 @@ function Follow({ slug, onDone }: { slug: string; onDone: (m: string) => void })
   return (
     <Card style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: t.goldSoft, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="bell" size={22} color={t.gold} width={2.2} />
+        <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: t.priTint, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="bell" size={22} color={t.pri2} width={2} />
         </View>
         <View style={{ flex: 1 }}>
           <Txt v="h3">La soco ololahan</Txt>

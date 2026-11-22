@@ -2,10 +2,10 @@
 import { useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, Text, TextInput, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { CampaignCard } from '@/components/campaign';
-import { Radius } from '@/constants/theme';
+import { catColor, Fonts, Radius } from '@/constants/theme';
 import { getCampaigns, useLoad } from '@/lib/api';
 import { moneyShort } from '@/lib/format';
 import { Icon } from '@/ui/icon';
@@ -39,25 +39,25 @@ export default function Campaigns() {
       </View>
 
       <View style={{ gap: 4 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: t.surface2, borderRadius: Radius.md, paddingHorizontal: 12, minHeight: 44 }}>
-          <Icon name="search" size={17} color={t.muted} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: t.surface2, borderWidth: 2, borderColor: t.line, borderRadius: Radius.md, paddingHorizontal: 14, minHeight: 50 }}>
+          <Icon name="search" size={19} color={t.muted} width={2.2} />
           <TextInput value={q} onChangeText={setQ} placeholder="Raadi olole, goob, nooc" placeholderTextColor={t.muted}
             style={{ flex: 1, fontSize: 16, color: t.ink }} returnKeyType="search" accessibilityLabel="Raadi" />
         </View>
         {qayb ? (
           <Pressable onPress={() => { tap(); router.setParams({ qayb: '' }); }} accessibilityRole="button" accessibilityLabel={`Ka saar ${qayb}`} hitSlop={8}
-            style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
-            <Text style={{ color: t.ink, fontWeight: '500', fontSize: 14.5 }}>Qaybta: {qayb}</Text>
-            <Icon name="close" size={14} color={t.muted} width={2} />
+            style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, paddingLeft: 12, paddingRight: 10, paddingVertical: 7, borderRadius: Radius.pill, backgroundColor: catColor(qayb).c }}>
+            <Text style={{ color: '#FFFFFF', fontFamily: Fonts.heavy, fontSize: 14 }}>{qayb}</Text>
+            <Icon name="close" size={14} color="#FFFFFF" width={2.6} />
           </Pressable>
         ) : null}
       </View>
       <Segmented<Filter> options={[['furan', 'Furan'], ['dhow', 'Dhow yoolka'], ['xiran', 'La xiray'], ['all', 'Dhammaan']]} value={f} onChange={setF} />
 
       {error ? <Notice tone="warn" text={error} /> : null}
-      {loading ? <View style={{ gap: 18 }}>{[0, 1, 2].map((i) => <Skeleton key={i} h={92} />)}</View> : list.length ? (
-        <Animated.View key={f + (qayb || '')} entering={FadeIn.duration(220)} style={{ marginTop: -8 }}>
-          {list.map((c, i) => <CampaignCard key={c.campaign_id} c={c} first={i === 0} />)}
+      {loading ? <View style={{ gap: 16 }}>{[0, 1].map((i) => <Skeleton key={i} h={300} r={Radius.xl} />)}</View> : list.length ? (
+        <Animated.View key={f + (qayb || '')} entering={FadeInDown.duration(260)} style={{ gap: 16 }}>
+          {list.map((c) => <CampaignCard key={c.campaign_id} c={c} />)}
         </Animated.View>
       ) : (
         <Empty icon="search" title={q ? 'Waxba lama helin' : 'Halkan weli olole ma jiro'} text={q ? 'Isku day eray kale.' : 'Marka olole la furo, halkan ayuu ka muuqanayaa.'} />

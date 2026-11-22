@@ -1,27 +1,24 @@
 /**
- * Hoyga — the front page. Set like a newspaper's: a masthead, one lead
- * photograph with a plain headline beneath it (never text over a face), the
- * open ledger in three figures, the campaigns as a lead story and rows, the
- * latest gifts as ledger lines, and the ways to take part as a simple list.
- * One green button on the screen; everything else is type and hairlines.
+ * Hoyga — the front door, bright and tactile: a solid Fiqi-green welcome
+ * card with the community photo and the two main actions, the open ledger
+ * as three coloured figure tiles, category keys, campaigns as big photo
+ * cards, the ways to take part as chunky tiles, the latest gifts and news.
  */
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CampaignCard, Caption, CountUp, GiftRow } from '@/components/campaign';
-import { Fonts, MaxWidth, Space } from '@/constants/theme';
+import { catColor, Fonts, MaxWidth, Radius, Space } from '@/constants/theme';
 import { getCampaigns, getRecentGifts, getUpdates, useLoad } from '@/lib/api';
 import { soDate } from '@/lib/format';
 import { can, useSession } from '@/lib/session';
-import { Icon } from '@/ui/icon';
-import { Button, Empty, hair, ListRow, Notice, Screen, SectionHead, Skeleton, tap, Txt, useTheme } from '@/ui/kit';
+import { Icon, type IconName } from '@/ui/icon';
+import { Button, Card, Empty, IconTile, Notice, Screen, SectionHead, Skeleton, Tactile, tap, Txt, useTheme } from '@/ui/kit';
 
-const DAYS = ['Axad', 'Isniin', 'Talaado', 'Arbaco', 'Khamiis', 'Jimco', 'Sabti'];
-const MONTHS = ['Janaayo', 'Febraayo', 'Maarso', 'Abriil', 'Maajo', 'Juun', 'Luulyo', 'Ogosto', 'Sebtembar', 'Oktoobar', 'Nofembar', 'Desembar'];
-const today = () => { const d = new Date(); return `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`; };
+const CATS: [string, IconName][] = [['Biyo', 'water'], ['Caafimaad', 'heart'], ['Cunto', 'inbox'], ['Hoy', 'home'], ['Waxbarasho', 'report'], ['Nabad', 'shield']];
 
 export default function Home() {
   const t = useTheme();
@@ -35,45 +32,44 @@ export default function Home() {
   const raised = camps.reduce((s, c) => s + Number(c.total_raised || 0), 0);
   const spent = camps.reduce((s, c) => s + Number(c.total_spent || 0), 0);
   const gifts = camps.reduce((s, c) => s + Number(c.contributor_count || 0), 0);
-  const ranked = [...camps].sort((a, b) => (a.status === 'furan' ? 0 : 1) - (b.status === 'furan' ? 0 : 1) || Number(b.total_raised) - Number(a.total_raised));
-  const [lead, ...rest] = ranked;
+  const open = [...camps].sort((a, b) => (a.status === 'furan' ? 0 : 1) - (b.status === 'furan' ? 0 : 1) || Number(b.total_raised) - Number(a.total_raised)).slice(0, 6);
   const titles = Object.fromEntries(camps.map((c) => [c.campaign_id, c.title]));
   const staff = can.staff(profile);
-  const who = staff ? 'Goobta shaqada' : profile ? profile.full_name.split(' ')[0] : 'Soo gal';
+  const first = profile?.full_name.split(' ')[0];
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh} pad={false}>
       <View style={{ paddingTop: ins.top + 10, paddingHorizontal: Space.xl, width: '100%', maxWidth: MaxWidth, alignSelf: 'center', gap: Space.xxl }}>
-        {/* ---------------- masthead ---------------- */}
-        <View style={{ gap: 10 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Image source={require('@/assets/images/mark.png')} style={{ width: 28, height: 28 }} contentFit="contain" accessibilityIgnoresInvertColors />
-            <Text style={{ flex: 1, fontFamily: Fonts.serifMed, fontSize: 21, color: t.ink, letterSpacing: -0.3 }}>Fiqi Group</Text>
-            <Pressable onPress={() => { tap(); router.push(staff ? '/maamul' : profile ? '/aniga' : '/soo-gal'); }} accessibilityRole="button" hitSlop={10}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}>
-              <Icon name={staff ? 'grid' : 'user'} size={17} color={t.ink} />
-              <Text style={{ color: t.ink, fontSize: 14.5, fontWeight: '500' }}>{who}</Text>
-            </Pressable>
+        {/* ---------------- header ---------------- */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Image source={require('@/assets/images/mark.png')} style={{ width: 34, height: 34 }} contentFit="contain" />
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontFamily: Fonts.black, fontSize: 20, color: t.ink }}>Fiqi Group</Text>
+            <Text numberOfLines={1} style={{ fontFamily: Fonts.bold, fontSize: 12.5, color: t.muted }}>{first ? `Asc, ${first}` : 'Garasho Dhaqan iyo Guri Nabaddeed'}</Text>
           </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: hair, borderBottomWidth: hair, borderColor: t.line2, paddingVertical: 7 }}>
-            <Text style={{ fontSize: 12.5, color: t.muted }}>{today()}</Text>
-            <Text style={{ fontSize: 12.5, color: t.muted }}>Garasho Dhaqan iyo Guri Nabaddeed</Text>
-          </View>
+          <Button title={staff ? 'Goobta shaqada' : profile ? 'Aniga' : 'Soo gal'} kind="secondary" small full={false}
+            onPress={() => router.push(staff ? '/maamul' : profile ? '/aniga' : '/soo-gal')} />
         </View>
 
-        {/* ---------------- lead ---------------- */}
-        <Animated.View entering={FadeIn.duration(320)} style={{ gap: 16 }}>
-          <View>
-            <View style={{ aspectRatio: 4 / 3, borderRadius: 4, overflow: 'hidden', backgroundColor: t.surface3 }}>
+        {/* ---------------- welcome ---------------- */}
+        <Animated.View entering={FadeInDown.duration(320)}>
+          <View style={{ backgroundColor: t.pri, borderRadius: Radius.xl, borderBottomWidth: 6, borderBottomColor: t.priDeep, padding: 12, gap: 16 }}>
+            <View style={{ aspectRatio: 16 / 10, borderRadius: Radius.lg, overflow: 'hidden', backgroundColor: t.priDeep }}>
               <Image source={require('@/assets/images/photos/hero.webp')} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} />
             </View>
-            <Caption>Odayaasha bulshada oo ku fadhiya kulan wadatashi.</Caption>
-          </View>
-          <Txt v="display">Nabad, dhaqan iyo horumar bulsho.</Txt>
-          <Txt v="lede">Waxaan ururinaa deeqaha bulshada, waxaana si furan u muujinaa halka doolar kasta tago — qof walba wuu arki karaa.</Txt>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, marginTop: 4 }}>
-            <Button title="Bixi deeq" full={false} onPress={() => router.push('/ololeyaasha')} haptic="medium" style={{ minWidth: 150 }} />
-            <Button title="Codso caawimaad" kind="ghost" full={false} onPress={() => router.push('/caawimaad')} />
+            <View style={{ paddingHorizontal: 8, gap: 8 }}>
+              <Text style={{ fontFamily: Fonts.black, fontSize: 30, lineHeight: 34, color: '#FFFFFF', letterSpacing: -0.5 }}>Nabad, dhaqan iyo horumar bulsho.</Text>
+              <Text style={{ fontSize: 16, lineHeight: 23, color: 'rgba(255,255,255,0.92)' }}>Deeq kasta waa la diiwaan geliyaa — qof walba wuu arki karaa halka ay tagto.</Text>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 4, paddingBottom: 6 }}>
+              <Button title="Bixi deeq" kind="gold" icon="heart" haptic="medium" full={false} style={{ flex: 1 }} onPress={() => router.push('/ololeyaasha')} />
+              <Tactile onPress={() => router.push('/caawimaad')} color="#FFFFFF" edge="#BFE6D0" radius={Radius.md} label="Codso caawimaad" style={{ flex: 1 }}>
+                <View style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12 }}>
+                  <Icon name="hand" size={19} color={t.pri2} width={2.2} />
+                  <Text numberOfLines={1} style={{ fontFamily: Fonts.heavy, fontSize: 16, color: t.pri2 }}>Caawimaad</Text>
+                </View>
+              </Tactile>
+            </View>
           </View>
         </Animated.View>
 
@@ -81,104 +77,149 @@ export default function Home() {
 
         {/* ---------------- the open ledger ---------------- */}
         <View style={{ gap: 12 }}>
-          <SectionHead eyebrow="Diiwaanka furan" title={raised ? 'Lacagta bulshada, illaa maanta' : 'Waxa aad ku kalsoonaan karto'} />
-          {loading ? <Skeleton h={64} /> : raised ? (
-            <View style={{ flexDirection: 'row' }}>
-              <Figure label="La helay" value={raised} sub={`${gifts} tabaruc`} />
-              <Figure label="La bixiyay" value={spent} sub="la ansixiyay" rule />
-              <Figure label="Haraaga" value={raised - spent} sub={`${camps.length} olole`} rule />
+          <SectionHead eyebrow="Diiwaanka furan" title={raised ? 'Lacagta bulshada' : 'Waxa aad ku kalsoonaan karto'} />
+          {loading ? <Skeleton h={96} /> : raised ? (
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Figure label="La helay" value={raised} sub={`${gifts} tabaruc`} bg={t.priSoft} fg={t.pri2} />
+              <Figure label="La bixiyay" value={spent} sub="la ansixiyay" bg={t.goldSoft} fg={t.gold} />
+              <Figure label="Haraaga" value={raised - spent} sub={`${camps.length} olole`} bg="#E3F1FC" fg="#13649F" />
             </View>
           ) : (
-            <View>
-              {['Tabaruc kasta wuxuu helaa rasiid lagu xaqiijin karo.', 'Kharash kasta waxaa ansixiya laba qof oo kala duwan.', 'Zakadu waa sanduuq gooni ah, lagama qaato kharash kale.'].map((line, i) => (
-                <View key={line} style={{ flexDirection: 'row', gap: 14, paddingVertical: 11, borderTopWidth: i ? hair : 0, borderTopColor: t.line2 }}>
-                  <Text style={{ fontFamily: Fonts.serifMed, fontSize: 17, color: t.muted, width: 16, fontVariant: ['tabular-nums'] }}>{i + 1}</Text>
-                  <Text style={{ flex: 1, fontSize: 15.5, lineHeight: 22, color: t.ink }}>{line}</Text>
-                </View>
+            <View style={{ gap: 10 }}>
+              {([['receipt', 'Rasiid tabaruc kasta', 'Waad hubin kartaa in lacagtaadu timid.', 'Biyo'],
+                ['checkCircle', 'Laba qof ayaa ansixiya', 'Kharash kasta — qof aan diiwaan gelin ayaa ogolaada.', 'Kale'],
+                ['shield', 'Zakadu waa gooni', 'Sanduuq u gaar ah, siddeedda qaybood oo keliya.', 'Cunto']] as const).map(([ic, title, sub, cat]) => (
+                <Card key={title} pad={14}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                    <IconTile icon={ic} cat={cat} size={42} />
+                    <View style={{ flex: 1 }}>
+                      <Txt v="h3">{title}</Txt>
+                      <Txt v="small">{sub}</Txt>
+                    </View>
+                  </View>
+                </Card>
               ))}
             </View>
           )}
         </View>
 
+        {/* ---------------- categories ---------------- */}
+        <View style={{ gap: 12 }}>
+          <SectionHead eyebrow="Qaybaha" title="Maxaad taageeri lahayd?" />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingRight: Space.xl, paddingVertical: 2 }} style={{ marginRight: -Space.xl }}>
+            {CATS.map(([name, icon]) => {
+              const cc = catColor(name);
+              return (
+                <Pressable key={name} accessibilityRole="button" accessibilityLabel={name} onPress={() => { tap(); router.push({ pathname: '/ololeyaasha', params: { qayb: name } }); }}
+                  style={{ alignItems: 'center', gap: 7, width: 68 }}>
+                  {({ pressed }) => (
+                    <>
+                      <View style={{ paddingTop: pressed ? 4 : 0 }}>
+                        <View style={{ width: 62, height: 62, borderRadius: 20, backgroundColor: cc.c, borderBottomWidth: pressed ? 0 : 4, borderBottomColor: cc.edge, alignItems: 'center', justifyContent: 'center' }}>
+                          <Icon name={icon} size={28} color="#FFFFFF" width={2.2} />
+                        </View>
+                      </View>
+                      <Text numberOfLines={1} style={{ fontFamily: Fonts.heavy, fontSize: 12.5, color: t.ink2 }}>{name}</Text>
+                    </>
+                  )}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+
         {/* ---------------- campaigns ---------------- */}
-        <View style={{ gap: 16 }}>
+        <View style={{ gap: 14 }}>
           <SectionHead eyebrow="Ololeyaasha" title="Mashaariicda hadda" action="Dhammaan" onAction={() => router.push('/ololeyaasha')} />
-          {loading ? <Skeleton h={320} /> : lead ? (
-            <View>
-              <CampaignCard c={lead} lead />
-              <View style={{ marginTop: Space.lg }}>
-                {rest.slice(0, 3).map((c) => <CampaignCard key={c.campaign_id} c={c} />)}
-              </View>
-            </View>
-          ) : <Empty icon="flag" title="Ololaha ugu horreeya ayaa dhawaan furmaya" text="Olole kasta wuxuu muujinayaa inta la ururiyay, bixiyayaasha iyo kharash kasta oo la ansixiyay." />}
+          {loading ? <Skeleton h={300} r={Radius.xl} /> : open.length ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={304} decelerationRate="fast"
+              contentContainerStyle={{ gap: 12, paddingRight: Space.xl, paddingBottom: 4 }} style={{ marginRight: -Space.xl }}>
+              {open.map((c) => <CampaignCard key={c.campaign_id} c={c} wide />)}
+            </ScrollView>
+          ) : <Card><Empty icon="flag" title="Ololaha ugu horreeya ayaa dhawaan furmaya" text="Olole kasta wuxuu muujinayaa inta la ururiyay, bixiyayaasha iyo kharash kasta oo la ansixiyay." /></Card>}
+        </View>
+
+        {/* ---------------- take part ---------------- */}
+        <View style={{ gap: 12 }}>
+          <SectionHead eyebrow="Ka qayb qaado" title="Wax ku tar maanta" />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+            <Way icon="heart" cat="Kale" title="Bixi deeq" sub="Taageer olole" onPress={() => router.push('/ololeyaasha')} />
+            <Way icon="hand" cat="Caafimaad" title="Codso caawimaad" sub="Adiga ama qof kale" onPress={() => router.push('/caawimaad')} />
+            <Way icon="people" cat="Hoy" title="Mutadawac" sub="Waqtigaaga" onPress={() => router.push('/mutadawac')} />
+            <Way icon="calc" cat="Cunto" title="Zakada" sub="Xisaabi 2.5%" onPress={() => router.push('/zakat')} />
+          </View>
         </View>
 
         {/* ---------------- latest gifts ---------------- */}
         {data?.gifts.length ? (
-          <View style={{ gap: 4 }}>
+          <View style={{ gap: 12 }}>
             <SectionHead eyebrow="Hadda" title="Tabarucyadii ugu dambeeyay" />
-            <View style={{ marginTop: 4 }}>
+            <Card pad={14}>
               {data.gifts.map((g, i) => <GiftRow key={g.id} g={g} sub={titles[g.campaign_id]} first={i === 0} />)}
-            </View>
+            </Card>
           </View>
         ) : null}
 
-        {/* ---------------- take part ---------------- */}
-        <View style={{ gap: 4 }}>
-          <SectionHead eyebrow="Ka qayb qaado" title="Siyaabaha aad u caawin karto" />
-          <View style={{ marginTop: 4 }}>
-            <ListRow first icon="heart" title="Bixi deeq" sub="Olole dooro — lacagtaada meesha ay tagto ayaad arkaysaa." onPress={() => router.push('/ololeyaasha')} />
-            <ListRow icon="hand" title="Codso caawimaad" sub="Adiga ama qof aad taqaan — guddigu wuu eegayaa." onPress={() => router.push('/caawimaad')} />
-            <ListRow icon="people" title="Noqo mutadawac" sub="Waqtigaaga iyo xirfaddaada." onPress={() => router.push('/mutadawac')} />
-            <ListRow icon="calc" title="Xisaabi zakada" sub="Nisaabka iyo 2.5% — si fudud." onPress={() => router.push('/zakat')} />
-            <ListRow icon="chat" title="Nala hadal" sub="Su’aal ama talo — waan ku soo jawaabaynaa." onPress={() => router.push('/wadahadal')} />
-          </View>
-        </View>
-
-        {/* ---------------- community story ---------------- */}
-        <Pressable onPress={() => { tap(); router.push('/bulshada'); }} accessibilityRole="button" style={({ pressed }) => ({ gap: 12, opacity: pressed ? 0.85 : 1 })}>
-          <SectionHead eyebrow="Bulshada" title="Waxa ka socda bulshada" />
-          <View>
-            <View style={{ aspectRatio: 16 / 9, borderRadius: 4, overflow: 'hidden', backgroundColor: t.surface3 }}>
+        {/* ---------------- community ---------------- */}
+        <View style={{ gap: 12 }}>
+          <SectionHead eyebrow="Bulshada" title="Waxa ka socda bulshada" action="Fur" onAction={() => router.push('/bulshada')} />
+          <Tactile onPress={() => router.push('/bulshada')} color={t.surface} edge={t.line} border={t.line} radius={Radius.xl} label="Bulshada">
+            <View style={{ aspectRatio: 16 / 9 }}>
               <Image source={require('@/assets/images/photos/geel-juba.webp')} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} />
             </View>
-            <Caption>Geel biyo cabbaya, Yontoy, Jubbada Hoose. Sawir: UN Photo (PD).</Caption>
-          </View>
-          <Txt v="body">Warka mashaariicda, guulaha la gaaray iyo erayada taageerada ee bulshada.</Txt>
-        </Pressable>
+            <View style={{ padding: Space.lg, gap: 4 }}>
+              <Txt v="h3">Warka, guulaha iyo erayada taageerada</Txt>
+              <Caption>Geel biyo cabbaya, Yontoy, Jubbada Hoose. Sawir: UN Photo (PD).</Caption>
+            </View>
+          </Tactile>
+        </View>
 
-        {/* ---------------- updates ---------------- */}
+        {/* ---------------- news ---------------- */}
         {data?.updates.length ? (
-          <View style={{ gap: 4 }}>
+          <View style={{ gap: 12 }}>
             <SectionHead eyebrow="Warka" title="Horumarka ololayaasha" />
-            {data.updates.map((u, i) => (
-              <Pressable key={u.id} onPress={() => { tap(); router.push({ pathname: '/olole/[slug]', params: { slug: u.campaign_slug } }); }}
-                style={({ pressed }) => ({ flexDirection: 'row', gap: 14, paddingVertical: 14, borderTopWidth: i ? hair : 0, borderTopColor: t.line2, opacity: pressed ? 0.7 : 1 })}>
-                <Text style={{ width: 64, fontSize: 12.5, color: t.muted, fontVariant: ['tabular-nums'], paddingTop: 2 }}>{soDate(u.happened_on || u.created_at)}</Text>
-                <View style={{ flex: 1, gap: 3 }}>
-                  <Text style={{ fontSize: 16, lineHeight: 22, color: t.ink, fontWeight: '500' }}>{u.title}</Text>
-                  <Text numberOfLines={1} style={{ fontSize: 13.5, color: u.kind === 'dhammays' ? t.ok : t.muted }}>{u.kind === 'dhammays' ? 'La dhammeeyay · ' : ''}{u.campaign_title}</Text>
+            {data.updates.map((u) => (
+              <Card key={u.id} onPress={() => router.push({ pathname: '/olole/[slug]', params: { slug: u.campaign_slug } })}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: u.kind === 'dhammays' ? t.priSoft : '#E3F1FC' }}>
+                    <Text style={{ fontFamily: Fonts.heavy, fontSize: 12, color: u.kind === 'dhammays' ? t.pri2 : '#13649F' }}>{u.kind === 'dhammays' ? 'La dhammeeyay' : 'War'}</Text>
+                  </View>
+                  <Txt v="small">{soDate(u.happened_on || u.created_at)}</Txt>
                 </View>
-              </Pressable>
+                <Txt v="h3">{u.title}</Txt>
+                <Txt v="small" numberOfLines={2} style={{ marginTop: 3 }}>{u.campaign_title}</Txt>
+              </Card>
             ))}
           </View>
         ) : null}
 
-        <Text style={{ fontSize: 12.5, color: t.muted, borderTopWidth: hair, borderTopColor: t.line2, paddingTop: 12 }}>
-          Tirooyinka waxaa si toos ah looga keenay diiwaanka Fiqi Group.
-        </Text>
+        <Txt v="small" center>Tirooyinka waxaa si toos ah looga keenay diiwaanka Fiqi Group.</Txt>
       </View>
     </Screen>
   );
 }
 
-function Figure({ label, value, sub, rule }: { label: string; value: number; sub: string; rule?: boolean }) {
+function Figure({ label, value, sub, bg, fg }: { label: string; value: number; sub: string; bg: string; fg: string }) {
+  return (
+    <View style={{ flex: 1, backgroundColor: bg, borderRadius: Radius.lg, padding: 12, gap: 2 }}>
+      <Text style={{ fontFamily: Fonts.heavy, fontSize: 12.5, color: fg }}>{label}</Text>
+      <CountUp value={value} style={{ fontFamily: Fonts.black, fontSize: 21, color: '#10231A', fontVariant: ['tabular-nums'] }} />
+      <Text numberOfLines={1} style={{ fontFamily: Fonts.bold, fontSize: 11.5, color: fg }}>{sub}</Text>
+    </View>
+  );
+}
+
+function Way({ icon, cat, title, sub, onPress }: { icon: IconName; cat: string; title: string; sub: string; onPress: () => void }) {
   const t = useTheme();
   return (
-    <View style={{ flex: 1, gap: 2, paddingLeft: rule ? 14 : 0, marginLeft: rule ? 14 : 0, borderLeftWidth: rule ? hair : 0, borderLeftColor: t.line2 }}>
-      <Text style={{ fontSize: 12.5, color: t.muted }}>{label}</Text>
-      <CountUp value={value} style={{ fontFamily: Fonts.serifMed, fontSize: 26, lineHeight: 31, color: t.ink, letterSpacing: -0.5, fontVariant: ['tabular-nums', 'lining-nums'] }} />
-      <Text numberOfLines={1} style={{ fontSize: 12, color: t.muted }}>{sub}</Text>
-    </View>
+    <Tactile onPress={onPress} color={t.surface} edge={t.line} border={t.line} radius={Radius.lg} label={title} style={{ width: '48%', flexGrow: 1 }}>
+      <View style={{ padding: 14, gap: 12, minHeight: 124 }}>
+        <IconTile icon={icon} cat={cat} size={44} />
+        <View>
+          <Txt v="h3">{title}</Txt>
+          <Txt v="small">{sub}</Txt>
+        </View>
+      </View>
+    </Tactile>
   );
 }

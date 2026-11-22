@@ -1,112 +1,102 @@
 /**
- * Fiqi Group — design tokens.
+ * Fiqi Group — design tokens: bright and tactile.
  *
- * The app is a public ledger, so it is designed like a well-made document,
- * not a marketing page: warm paper, near-black ink, one deep green for the
- * single action on a screen, and terracotta kept for what is urgent. Colour
- * never decorates; it means something (green: act / money in, terracotta:
- * urgent / needs attention, ochre: zakat and pledges). Hierarchy comes from
- * type, space and hairline rules rather than cards, glows and gradients.
+ * Research behind it (Google's Material 3 Expressive studies, Airbnb's 2025
+ * redesign, Duolingo, Monzo): bold colour, bigger key actions and clear
+ * shapes are preferred and found faster, as long as familiar patterns and
+ * text labels stay. So: a white page, one confident Fiqi green for action,
+ * a warm gold accent, a solid colour per category, chunky rounded shapes
+ * with a solid "edge" that presses down. Solid colours only — no glows,
+ * gradients or frosted glass. Always light.
  *
- * Reference points: the restraint of Things and Linear, the photography-led
- * storytelling of charity: water, and the editorial type of a newspaper app.
- * Every text colour keeps WCAG AA contrast on bg and surface.
+ * Every text/background pair here meets WCAG AA (checked with a script);
+ * white icons on the category colours meet the 3:1 non-text minimum.
  */
 import { Platform } from 'react-native';
 
 const light = {
-  bg: '#F6F3EC',        // paper
-  surface: '#FFFDF8',   // a sheet laid on the paper
-  surface2: '#F1EDE4',
-  surface3: '#E8E3D8',
-  line: '#E3DDD1',      // hairlines
-  line2: '#D2CBBD',
-  ink: '#17201B',
-  ink2: '#3A4540',
-  muted: '#676C65',
-  pri: '#0F4D3A',       // deep green: the one action, money received
-  pri2: '#14604A',
-  priBright: '#2D7458', // progress fills
-  priDeep: '#0B2E23',
-  priSoft: '#E1EAE2',
-  priTint: '#EDF1EA',
-  gold: '#7A5512',      // ochre: zakat, pledges
-  goldBright: '#A9792A',
-  goldSoft: '#F2E9D4',
-  bad: '#A33A22',       // terracotta: urgent
-  badBright: '#C0502E',
-  badSoft: '#F5E4DB',
-  warn: '#875800',
-  warnSoft: '#F3EAD3',
-  ok: '#2C6A4D',
-  onPri: '#FFFDF8',
-  scrim: 'rgba(23,32,27,0.45)',
-  shadow: '#2A241A',
+  bg: '#FFFFFF',
+  surface: '#FFFFFF',
+  surface2: '#F3F7F4',  // soft green-grey panels
+  surface3: '#E6EEE9',
+  line: '#E4EBE6',      // card borders
+  line2: '#D3DED7',
+  ink: '#10231A',
+  ink2: '#34463D',
+  muted: '#64736B',
+  pri: '#07824A',       // Fiqi green: buttons, active states (white text 4.9:1)
+  pri2: '#06713F',      // green text on light panels
+  priBright: '#13A85F', // progress fills
+  priDeep: '#05603A',   // the pressable edge under green buttons
+  priSoft: '#DDF5E8',
+  priTint: '#EFFAF4',
+  gold: '#8A5A00',      // gold text
+  goldBright: '#FFB020',// gold fills (dark text on top)
+  goldDeep: '#D48A00',
+  goldSoft: '#FFF3D6',
+  bad: '#D92D3A',
+  badBright: '#E0434B',
+  badSoft: '#FDE8EA',
+  warn: '#8A5A00',
+  warnSoft: '#FFF3D6',
+  ok: '#06713F',
+  onPri: '#FFFFFF',
+  scrim: 'rgba(16,35,26,0.45)',
+  shadow: '#10231A',
 };
 
-const dark: typeof light = {
-  bg: '#121412',
-  surface: '#191C19',
-  surface2: '#1E221E',
-  surface3: '#272B27',
-  line: '#2A2E2A',
-  line2: '#383D38',
-  ink: '#ECE8DF',
-  ink2: '#C8C3B8',
-  muted: '#9B978D',
-  pri: '#93CBAE',
-  pri2: '#AAD8BF',
-  priBright: '#5FA884',
-  priDeep: '#0B1A14',
-  priSoft: '#1F2E26',
-  priTint: '#18211C',
-  gold: '#D8B36C',
-  goldBright: '#D8B36C',
-  goldSoft: '#2E2717',
-  bad: '#E79A7E',
-  badBright: '#D5714F',
-  badSoft: '#3A231B',
-  warn: '#E0B866',
-  warnSoft: '#30281A',
-  ok: '#93CBAE',
-  onPri: '#0E1A14',
-  scrim: 'rgba(0,0,0,0.6)',
-  shadow: '#000000',
-};
-
-export const Colors = { light, dark };
+export const Colors = { light, dark: light };
 export type Palette = typeof light;
 
-/**
- * Kept for older call sites: every pair is now a single flat tone, so
- * nothing in the app renders as a gradient.
- */
+/** Kept for older call sites; every pair is one solid tone. */
 export const Gradients = {
-  emerald: ['#0F4D3A', '#0F4D3A'] as const,
-  forest: ['#0F4D3A', '#0F4D3A'] as const,
-  saffron: ['#7A5512', '#7A5512'] as const,
-  coral: ['#A33A22', '#A33A22'] as const,
-  violet: ['#3A4540', '#3A4540'] as const,
-  sky: ['#3A4540', '#3A4540'] as const,
-  night: ['#121412', '#121412'] as const,
+  emerald: ['#07824A', '#07824A'] as const,
+  forest: ['#05603A', '#05603A'] as const,
+  saffron: ['#FFB020', '#FFB020'] as const,
+  coral: ['#E0434B', '#E0434B'] as const,
+  violet: ['#7C5CE6', '#7C5CE6'] as const,
+  sky: ['#1A84D4', '#1A84D4'] as const,
+  night: ['#05603A', '#05603A'] as const,
 };
 
-/** Categories are words, not colours: one ink tone for all of them. */
-export const CategoryColor: Record<string, { c: string; g: readonly [string, string] }> = {};
-export const catColor = (_cat?: string | null) => ({ c: '#0F4D3A', g: ['#0F4D3A', '#0F4D3A'] as const });
+/** A solid colour per category, with the darker edge used under tiles. White icons sit on them. */
+export const CategoryColor: Record<string, { c: string; edge: string; soft: string; g: readonly [string, string] }> = {
+  Biyo: { c: '#1A84D4', edge: '#13649F', soft: '#E3F1FC', g: ['#1A84D4', '#1A84D4'] },
+  Caafimaad: { c: '#E0434B', edge: '#B32D35', soft: '#FDE8EA', g: ['#E0434B', '#E0434B'] },
+  Cunto: { c: '#D9650A', edge: '#A94E07', soft: '#FFEEDD', g: ['#D9650A', '#D9650A'] },
+  Abaar: { c: '#D9650A', edge: '#A94E07', soft: '#FFEEDD', g: ['#D9650A', '#D9650A'] },
+  Hoy: { c: '#7C5CE6', edge: '#5B3FC0', soft: '#EEE9FD', g: ['#7C5CE6', '#7C5CE6'] },
+  Waxbarasho: { c: '#0E9384', edge: '#0A6F63', soft: '#DFF6F3', g: ['#0E9384', '#0E9384'] },
+  'Agoon iyo Carmal': { c: '#0E9384', edge: '#0A6F63', soft: '#DFF6F3', g: ['#0E9384', '#0E9384'] },
+  Aas: { c: '#5B6B7F', edge: '#435062', soft: '#ECEFF3', g: ['#5B6B7F', '#5B6B7F'] },
+  Nabad: { c: '#07824A', edge: '#05603A', soft: '#DDF5E8', g: ['#07824A', '#07824A'] },
+  'Mag / Diya': { c: '#07824A', edge: '#05603A', soft: '#DDF5E8', g: ['#07824A', '#07824A'] },
+  Khilaaf: { c: '#07824A', edge: '#05603A', soft: '#DDF5E8', g: ['#07824A', '#07824A'] },
+  Kale: { c: '#07824A', edge: '#05603A', soft: '#DDF5E8', g: ['#07824A', '#07824A'] },
+};
+export const catColor = (cat?: string | null) => CategoryColor[cat || ''] || CategoryColor.Kale;
 
+/**
+ * Nunito — rounded and friendly — for headings, figures, buttons and labels;
+ * the phone's own font for running text. The serif* names are kept so older
+ * call sites pick up the new face.
+ */
 export const Fonts = {
-  serif: 'Spectral_600SemiBold',
-  serifMed: 'Spectral_500Medium',
-  serifBook: 'Spectral_400Regular',
-  serifItalic: 'Spectral_400Regular_Italic',
+  black: 'Nunito_900Black',
+  heavy: 'Nunito_800ExtraBold',
+  bold: 'Nunito_700Bold',
+  semi: 'Nunito_600SemiBold',
+  serif: 'Nunito_800ExtraBold',
+  serifMed: 'Nunito_800ExtraBold',
+  serifBook: 'Nunito_600SemiBold',
+  serifItalic: 'Nunito_600SemiBold_Italic',
   sans: Platform.select({ ios: 'System', android: 'sans-serif', default: 'system-ui' }) as string,
   mono: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'ui-monospace' }) as string,
 };
 
-/** A 4-pt scale with deliberate jumps: tight inside a block, generous between blocks. */
-export const Space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 32, huge: 48 } as const;
-export const Radius = { sm: 6, md: 10, lg: 12, xl: 14, pill: 999 } as const;
-export const MaxWidth = 680;
-/** Short, ease-out, never bouncy. */
-export const Motion = { fast: 140, base: 220, slow: 420 } as const;
+export const Space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28, huge: 44 } as const;
+export const Radius = { sm: 10, md: 14, lg: 20, xl: 26, pill: 999 } as const;
+/** The solid edge under pressable things; pressing closes it. */
+export const Edge = 4;
+export const MaxWidth = 640;
+export const Motion = { fast: 120, base: 220, slow: 500 } as const;

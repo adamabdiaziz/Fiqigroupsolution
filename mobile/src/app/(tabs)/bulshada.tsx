@@ -7,13 +7,12 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { Fonts, Radius, Space } from '@/constants/theme';
 import { type Campaign, getCampaigns, getUpdates, publicFile, type Support, useLoad } from '@/lib/api';
 import { ago, moneyShort } from '@/lib/format';
 import { friendly, supabase } from '@/lib/supabase';
-import { Button, Card, Check, Empty, Field, hair, Notice, Screen, Segmented, Skeleton, tap, Txt, useTheme } from '@/ui/kit';
+import { Avatar, Button, Card, Check, Empty, Field, Notice, Screen, Segmented, Skeleton, Tactile, tap, Txt, useTheme } from '@/ui/kit';
 import { useToast } from '@/ui/toast';
 
 type Item =
@@ -50,79 +49,88 @@ export default function Community() {
 
   return (
     <Screen top refreshing={refreshing} onRefresh={refresh}>
-      <View style={{ gap: 8, paddingTop: 8 }}>
+      <View style={{ gap: 6, paddingTop: 6 }}>
         <Txt v="display">Bulshada</Txt>
         <Txt>Horumarka mashaariicda, guulaha la gaaray, iyo erayada taageerada ee dadka.</Txt>
       </View>
 
       <View style={{ gap: 12 }}>
-        <Button title={composer ? 'Xir' : 'Qor erayo taageero'} kind="secondary" full={false} small onPress={() => setComposer((v) => !v)} />
+        <Button title={composer ? 'Xir' : 'Qor erayo taageero'} kind={composer ? 'secondary' : 'gold'} icon={composer ? 'close' : 'edit'} onPress={() => setComposer((v) => !v)} />
         {composer && data ? <Composer camps={data.camps.filter((c) => c.status === 'furan')} onDone={() => setComposer(false)} /> : null}
       </View>
 
       <Segmented options={[['all', 'Dhammaan'], ['news', 'Warka'], ['words', 'Erayada']]} value={f} onChange={setF} />
 
-      {loading ? <View style={{ gap: 18 }}>{[0, 1, 2].map((i) => <Skeleton key={i} h={110} />)}</View> : items.length ? (
-        <Animated.View key={f} entering={FadeIn.duration(220)} style={{ marginTop: -8 }}>
-          {items.slice(0, 60).map((x, i) => <FeedItem key={x.id} x={x} first={i === 0} />)}
-        </Animated.View>
+      {loading ? <View style={{ gap: 14 }}>{[0, 1, 2].map((i) => <Skeleton key={i} h={140} r={Radius.lg} />)}</View> : items.length ? (
+        <View key={f} style={{ gap: 14 }}>
+          {items.slice(0, 60).map((x) => <FeedItem key={x.id} x={x} />)}
+        </View>
       ) : (
-        <Empty icon="people" title="Bulshadu way bilaabanaysaa" text="Marka olole la furo, war la daabaco ama qof erayo taageero qoro, halkan ayay ka muuqanayaan. Noqo qofka ugu horreeya." />
+        <Card><Empty icon="people" title="Bulshadu way bilaabanaysaa" text="Marka olole la furo, war la daabaco ama qof erayo taageero qoro, halkan ayay ka muuqanayaan. Noqo qofka ugu horreeya." /></Card>
       )}
     </Screen>
   );
 }
 
-function FeedItem({ x, first }: { x: Item; first?: boolean }) {
+function FeedItem({ x }: { x: Item; first?: boolean }) {
   const t = useTheme();
-  const open = () => { tap(); router.push({ pathname: '/olole/[slug]', params: { slug: x.slug } }); };
-  const kicker = (label: string, tone?: string) => (
-    <Text numberOfLines={1} style={{ fontSize: 12, color: tone || t.muted }}>
-      <Text style={{ fontWeight: '600', letterSpacing: 0.8, textTransform: 'uppercase' }}>{label}</Text>{`  ${x.campaign} · ${ago(x.at)}`}
-    </Text>
-  );
-  const wrap = (children: React.ReactNode) => (
-    <Pressable onPress={open} accessibilityRole="button"
-      style={({ pressed }) => ({ paddingVertical: Space.lg, gap: 8, borderTopWidth: first ? 0 : hair, borderTopColor: t.line2, opacity: pressed ? 0.75 : 1 })}>
-      {children}
-    </Pressable>
+  const open = () => router.push({ pathname: '/olole/[slug]', params: { slug: x.slug } });
+  const head = (label: string, bg: string, fg: string) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+      <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: bg }}>
+        <Text style={{ fontFamily: Fonts.heavy, fontSize: 12, color: fg }}>{label}</Text>
+      </View>
+      <Text numberOfLines={1} style={{ flex: 1, fontSize: 12.5, color: t.muted, fontFamily: Fonts.bold }}>{x.campaign} · {ago(x.at)}</Text>
+    </View>
   );
   if (x.kind === 'update') {
-    return wrap(<>
-      {kicker(x.done ? 'La dhammeeyay' : 'War', x.done ? t.ok : undefined)}
-      <Text style={{ fontFamily: Fonts.serifMed, fontSize: 21, lineHeight: 26, color: t.ink, letterSpacing: -0.2 }}>{x.title}</Text>
-      {x.photos[0] ? (
-        <View style={{ aspectRatio: 3 / 2, borderRadius: 4, overflow: 'hidden', backgroundColor: t.surface3, marginTop: 4 }}>
-          <Image source={{ uri: publicFile(x.photos[0])! }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} />
+    return (
+      <Card onPress={open} pad={0}>
+        {x.photos[0] ? <Image source={{ uri: publicFile(x.photos[0])! }} style={{ width: '100%', aspectRatio: 16 / 10 }} contentFit="cover" transition={200} /> : null}
+        <View style={{ padding: Space.lg }}>
+          {head(x.done ? 'La dhammeeyay' : 'War cusub', x.done ? t.priSoft : '#E3F1FC', x.done ? t.pri2 : '#13649F')}
+          <Txt v="h3">{x.title}</Txt>
+          {x.body ? <Txt numberOfLines={4} style={{ marginTop: 6, fontSize: 15 }}>{x.body}</Txt> : null}
+          {x.ok ? <Text style={{ marginTop: 10, fontSize: 13, color: t.pri2, fontFamily: Fonts.heavy }}>Waxaa xaqiijiyay {x.ok}</Text> : null}
         </View>
-      ) : null}
-      {x.body ? <Txt numberOfLines={4}>{x.body}</Txt> : null}
-      {x.ok ? <Text style={{ fontSize: 13, color: t.ok }}>Waxaa xaqiijiyay {x.ok}</Text> : null}
-    </>);
+      </Card>
+    );
   }
   if (x.kind === 'word') {
-    return wrap(<>
-      {kicker('Erayo')}
-      <View style={{ borderLeftWidth: 2, borderLeftColor: t.line2, paddingLeft: 14, gap: 6, marginTop: 2 }}>
+    return (
+      <Card onPress={open}>
+        {head('Erayo', t.goldSoft, t.gold)}
         <Txt v="quote">“{x.message}”</Txt>
-        <Txt v="small">{x.name}</Txt>
-      </View>
-    </>);
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
+          <Avatar name={x.name} anon={x.name === 'Qof qarsoodi ah'} size={30} />
+          <Text style={{ fontFamily: Fonts.heavy, fontSize: 14, color: t.ink2 }}>{x.name}</Text>
+        </View>
+      </Card>
+    );
   }
   if (x.kind === 'milestone') {
-    return wrap(<>
-      {kicker('Guul', t.pri)}
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
-        <Text style={{ fontFamily: Fonts.serifMed, fontSize: 34, color: t.ink, letterSpacing: -0.8, fontVariant: ['tabular-nums', 'lining-nums'] }}>{x.pct}%</Text>
-        <Text style={{ flex: 1, fontSize: 15.5, lineHeight: 21, color: t.ink2 }}>{x.pct >= 100 ? 'Yoolka waa la gaaray' : 'yoolka ayaa la gaaray'} — {x.raised} la ururiyay.</Text>
-      </View>
-    </>);
+    return (
+      <Tactile onPress={open} color={t.pri} edge={t.priDeep} radius={Radius.lg} label={x.campaign}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: Space.lg }}>
+          <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: t.goldBright, borderBottomWidth: 4, borderBottomColor: t.goldDeep, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontFamily: Fonts.black, fontSize: 19, color: t.ink }}>{x.pct}%</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontFamily: Fonts.heavy, fontSize: 12.5, color: 'rgba(255,255,255,0.88)' }}>Guul · {ago(x.at)}</Text>
+            <Text style={{ fontFamily: Fonts.black, fontSize: 18, color: '#FFFFFF', marginTop: 2 }}>{x.pct >= 100 ? 'Yoolka waa la gaaray!' : `${x.pct}% yoolka ayaa la gaaray`}</Text>
+            <Text numberOfLines={1} style={{ fontFamily: Fonts.bold, fontSize: 13.5, color: 'rgba(255,255,255,0.88)' }}>{x.campaign} · {x.raised}</Text>
+          </View>
+        </View>
+      </Tactile>
+    );
   }
-  return wrap(<>
-    {kicker('Olole cusub')}
-    <Text style={{ fontFamily: Fonts.serifMed, fontSize: 21, lineHeight: 26, color: t.ink, letterSpacing: -0.2 }}>{x.campaign}</Text>
-    {x.summary ? <Txt v="small" numberOfLines={2}>{x.summary}</Txt> : null}
-  </>);
+  return (
+    <Card onPress={open}>
+      {head('Olole cusub', t.priSoft, t.pri2)}
+      <Txt v="h3">{x.campaign}</Txt>
+      {x.summary ? <Txt v="small" numberOfLines={2} style={{ marginTop: 4 }}>{x.summary}</Txt> : null}
+    </Card>
+  );
 }
 
 function Composer({ camps, onDone }: { camps: Campaign[]; onDone: () => void }) {

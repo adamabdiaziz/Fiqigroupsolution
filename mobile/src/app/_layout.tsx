@@ -1,9 +1,9 @@
-import { Spectral_400Regular, Spectral_400Regular_Italic, Spectral_500Medium, Spectral_600SemiBold, useFonts } from '@expo-google-fonts/spectral';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
+import { Nunito_600SemiBold, Nunito_600SemiBold_Italic, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black, useFonts } from '@expo-google-fonts/nunito';
+import { DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
-import { useColorScheme } from 'react-native';
+
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Colors, Fonts } from '@/constants/theme';
@@ -38,19 +38,18 @@ function LaunchRouter() {
 }
 
 export default function RootLayout() {
-  const scheme = useColorScheme();
-  const t = Colors[scheme === 'dark' ? 'dark' : 'light'];
-  const [loaded, failed] = useFonts({ Spectral_400Regular, Spectral_400Regular_Italic, Spectral_500Medium, Spectral_600SemiBold });
+  const t = Colors.light;
+  const [loaded, failed] = useFonts({ Nunito_600SemiBold, Nunito_600SemiBold_Italic, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
   useEffect(() => { if (loaded || failed) SplashScreen.hideAsync().catch(() => {}); }, [loaded, failed]);
   if (!loaded && !failed) return null;
 
-  const nav = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const nav = DefaultTheme;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider value={{ ...nav, colors: { ...nav.colors, background: t.bg, card: t.bg, text: t.ink, border: t.line2, primary: t.pri } }}>
         <SessionProvider>
           <ToastProvider>
-            <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+            <StatusBar style="dark" />
             <LaunchRouter />
             <Stack screenOptions={{
               headerTintColor: t.ink, headerTitleStyle: { fontFamily: Fonts.serifMed, color: t.ink }, headerShadowVisible: false,

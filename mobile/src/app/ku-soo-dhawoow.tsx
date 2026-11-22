@@ -1,13 +1,11 @@
 /**
- * First launch: four pages, read like the opening spread of a magazine.
+ * First launch, bright and tactile — four pages, one swipe:
  *   1  Who we are     acacia at dusk
  *   2  Community      camels at the river, Lower Juba
- *   3  Accountability Tooxin from above, three promises as a numbered list
- *   4  You            a checklist of what brought you here
- *
- * Each page is a photograph with its caption, a page number, a serif
- * statement and a sentence. The text fades with the swipe; nothing zooms,
- * glows or springs. Paper in light mode, warm charcoal in dark.
+ *   3  Accountability three promises as colour-tile cards
+ *   4  You            pick what brought you here (pressable cards)
+ * Each page: a big rounded photo with its caption, a bold headline, one
+ * sentence. Thick green progress pills at the bottom, one green button.
  */
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -17,37 +15,37 @@ import Animated, { Extrapolation, interpolate, type SharedValue, useAnimatedScro
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Caption } from '@/components/campaign';
-import { Fonts } from '@/constants/theme';
+import { catColor, Fonts, Radius } from '@/constants/theme';
 import { setPref } from '@/lib/prefs';
-import { Button, Check, hair, tap, Txt, useTheme } from '@/ui/kit';
+import { Icon, type IconName } from '@/ui/icon';
+import { Button, IconTile, Tactile, tap, Txt, useTheme } from '@/ui/kit';
 
-/** photo: share of the page height the photograph takes; pos: its focal point. */
 type Page = { img: number; title: string; text: string; credit: string; photo: number; pos?: 'left' | 'center' | 'right' };
 const PAGES: Page[] = [
-  { img: require('@/assets/images/photos/acacia-dusk.webp'), photo: 0.5,
-    title: 'Garasho dhaqan iyo guri nabaddeed.', text: 'Fiqi Group waa bulsho ku dhisan wadatashi, kalsooni iyo wax-wada-qabsi.',
+  { img: require('@/assets/images/photos/acacia-dusk.webp'), photo: 0.46,
+    title: 'Ku soo dhawoow Fiqi Group', text: 'Garasho dhaqan iyo guri nabaddeed — bulsho ku dhisan wadatashi, kalsooni iyo wax-wada-qabsi.',
     credit: 'Geed qudhac ah oo qorrax-dhac ah, Tanzania. Sawir: John Storr (PD).' },
-  { img: require('@/assets/images/photos/geel-juba.webp'), photo: 0.46,
-    title: 'Waxaan wada daryeelnaa kuwa u baahan.', text: 'Odayaal, culimo iyo dhallinyaro — waxaan wada dhisnaa nabad, waxaanna isku garab taagnaa marka dhibi timaado.',
+  { img: require('@/assets/images/photos/geel-juba.webp'), photo: 0.42,
+    title: 'Waxaan wada daryeelnaa kuwa u baahan', text: 'Odayaal, culimo iyo dhallinyaro — waxaan wada dhisnaa nabad, waxaanna isku garab taagnaa marka dhibi timaado.',
     credit: 'Geel biyo cabbaya, Yontoy, Jubbada Hoose. Sawir: UN Photo (PD).' },
-  { img: require('@/assets/images/photos/tooxin-xeeb.webp'), photo: 0.34,
-    title: 'Lacag kasta waa la xisaabtamaa.', text: 'Qof walba wuu arki karaa waxa la helay iyo halka ay tagtay.',
+  { img: require('@/assets/images/photos/tooxin-xeeb.webp'), photo: 0.24,
+    title: 'Lacag kasta waa la xisaabtamaa', text: 'Qof walba wuu arki karaa waxa la helay iyo halka ay tagtay.',
     credit: 'Tooxin, Bari, Puntland. Sawir: Abdirahman Shire (PD).' },
-  { img: require('@/assets/images/photos/haweeney.webp'), photo: 0.28, pos: 'right',
-    title: 'Maxaa ku keenay?', text: 'Dooro inta ku habboon. App-ka ayaa sidaas kuu habaynaya; waad bedeli kartaa goor walba.',
+  { img: require('@/assets/images/photos/haweeney.webp'), photo: 0.2, pos: 'right',
+    title: 'Maxaa ku keenay?', text: 'Dooro inta ku habboon — app-ka ayaa sidaas kuu habaynaya.',
     credit: 'Sawir tusaale ah, Muqdisho 2013. AMISOM (CC0).' },
 ];
-const PROMISES = [
-  ['Rasiid tabaruc kasta', 'Waad hubin kartaa in lacagtaadu timid.'],
-  ['Laba qof ayaa ansixiya kharash kasta', 'Qofka diiwaan geliya ma ansixin karo.'],
-  ['Zakadu waa sanduuq gooni ah', 'Waxaa loo qaybiyaa siddeedda qaybood oo keliya.'],
-] as const;
-const WANTS = [
-  ['deeq', 'Inaan deeq bixiyo', 'Taageer olole, rasiidna hel.'],
-  ['caawimaad', 'Inaan caawimaad codsado', 'Adiga ama qof aad taqaan.'],
-  ['mutadawac', 'Inaan mutadawac noqdo', 'Waqtigaaga iyo xirfaddaada.'],
-  ['war', 'Inaan la socdo warka', 'Horumarka mashaariicda.'],
-] as const;
+const PROMISES: [IconName, string, string, string][] = [
+  ['receipt', 'Rasiid tabaruc kasta', 'Waad hubin kartaa in lacagtaadu timid.', 'Biyo'],
+  ['checkCircle', 'Laba qof ayaa ansixiya', 'Kharash kasta — qof aan diiwaan gelin.', 'Kale'],
+  ['shield', 'Zakadu waa gooni', 'Sanduuq u gaar ah, siddeedda qaybood.', 'Cunto'],
+];
+const WANTS: [string, IconName, string, string][] = [
+  ['deeq', 'heart', 'Bixi deeq', 'Kale'],
+  ['caawimaad', 'hand', 'Codso caawimaad', 'Caafimaad'],
+  ['mutadawac', 'people', 'Noqo mutadawac', 'Hoy'],
+  ['war', 'bell', 'La soco warka', 'Biyo'],
+];
 
 export default function Welcome() {
   const t = useTheme();
@@ -74,15 +72,15 @@ export default function Welcome() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      {/* masthead: page count + skip */}
-      <View style={{ paddingTop: ins.top + 8, paddingHorizontal: 22, height: ins.top + 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={{ paddingTop: ins.top + 8, paddingHorizontal: 20, height: ins.top + 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-          <Image source={require('@/assets/images/mark.png')} style={{ width: 24, height: 24 }} contentFit="contain" />
-          <Text style={{ fontFamily: Fonts.serifMed, fontSize: 17, color: t.ink }}>Fiqi Group</Text>
+          <Image source={require('@/assets/images/mark.png')} style={{ width: 30, height: 30 }} contentFit="contain" />
+          <Text style={{ fontFamily: Fonts.black, fontSize: 18, color: t.ink }}>Fiqi Group</Text>
         </View>
         {i < last ? (
-          <Pressable onPress={() => finish(true)} hitSlop={12} accessibilityRole="button" style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
-            <Text style={{ color: t.muted, fontSize: 15 }}>Ka bood</Text>
+          <Pressable onPress={() => finish(true)} hitSlop={12} accessibilityRole="button"
+            style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 7, borderRadius: Radius.pill, backgroundColor: pressed ? t.surface3 : t.surface2 })}>
+            <Text style={{ fontFamily: Fonts.heavy, color: t.muted, fontSize: 14 }}>Ka bood</Text>
           </Pressable>
         ) : null}
       </View>
@@ -92,27 +90,37 @@ export default function Welcome() {
         {PAGES.map((p, k) => (
           <PageView key={p.title} p={p} k={k} x={x} width={width} photoH={Math.round(usable * p.photo)}>
             {k === 2 ? (
-              <View style={{ marginTop: 6 }}>
-                {PROMISES.map(([title, sub], n) => (
-                  <View key={title} style={{ flexDirection: 'row', gap: 14, paddingVertical: 11, borderTopWidth: hair, borderTopColor: t.line2 }}>
-                    <Text style={{ fontFamily: Fonts.serifMed, fontSize: 17, color: t.muted, width: 14, fontVariant: ['tabular-nums', 'lining-nums'] }}>{n + 1}</Text>
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={{ fontSize: 15.5, color: t.ink, fontWeight: '500' }}>{title}</Text>
-                      <Text style={{ fontSize: 13.5, color: t.muted, lineHeight: 19 }}>{sub}</Text>
+              <View style={{ gap: 10, marginTop: 4 }}>
+                {PROMISES.map(([ic, title, sub, cat]) => (
+                  <View key={title} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderRadius: Radius.lg, borderWidth: 2, borderBottomWidth: 5, borderColor: t.line }}>
+                    <IconTile icon={ic} cat={cat} size={42} />
+                    <View style={{ flex: 1 }}>
+                      <Txt v="h3">{title}</Txt>
+                      <Txt v="small">{sub}</Txt>
                     </View>
+                    <Icon name="check" size={20} color={t.pri} width={3} />
                   </View>
                 ))}
               </View>
             ) : null}
             {k === 3 ? (
-              <View style={{ marginTop: 2 }}>
-                {WANTS.map(([key, label, sub]) => {
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 }}>
+                {WANTS.map(([key, icon, label, cat]) => {
                   const on = wants.includes(key);
+                  const cc = catColor(cat);
                   return (
-                    <View key={key} style={{ paddingVertical: 8, borderTopWidth: hair, borderTopColor: t.line2 }}>
-                      <Check value={on} onChange={() => setWants((l) => (on ? l.filter((v) => v !== key) : [...l, key]))}
-                        label={<Text><Text style={{ color: t.ink, fontWeight: '500' }}>{label}</Text>{'\n'}<Text style={{ color: t.muted, fontSize: 13.5 }}>{sub}</Text></Text>} />
-                    </View>
+                    <Tactile key={key} role="checkbox" label={label} color={on ? cc.soft : t.surface} edge={on ? cc.c : t.line} border={on ? cc.c : t.line} radius={Radius.lg}
+                      onPress={() => setWants((l) => (on ? l.filter((v) => v !== key) : [...l, key]))} style={{ width: '48%', flexGrow: 1 }}>
+                      <View style={{ padding: 12, gap: 10, minHeight: 104 }}>
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                          <IconTile icon={icon} cat={cat} size={40} />
+                          <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: on ? cc.c : t.line2, backgroundColor: on ? cc.c : t.surface, alignItems: 'center', justifyContent: 'center' }}>
+                            {on ? <Icon name="check" size={14} color="#FFFFFF" width={3} /> : null}
+                          </View>
+                        </View>
+                        <Txt v="h3" style={{ fontSize: 16 }}>{label}</Txt>
+                      </View>
+                    </Tactile>
                   );
                 })}
               </View>
@@ -121,20 +129,17 @@ export default function Welcome() {
         ))}
       </Animated.ScrollView>
 
-      {/* progress + action */}
-      <View style={{ paddingHorizontal: 22, paddingBottom: ins.bottom + 16, paddingTop: 10, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
-        <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`Bogga ${i + 1} ee ${PAGES.length}`}>
-          {PAGES.map((p, k) => <Segment key={p.title} k={k} x={x} width={width} />)}
+      <View style={{ paddingHorizontal: 20, paddingBottom: ins.bottom + 14, paddingTop: 10, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
+        <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }} accessibilityLabel={`Bogga ${i + 1} ee ${PAGES.length}`}>
+          {PAGES.map((p, k) => <Dot key={p.title} k={k} x={x} width={width} />)}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
-          {i === last ? (
-            <Pressable onPress={() => { setPref('onboarded', true); router.replace('/soo-gal'); }} hitSlop={8} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.5 : 1 })}>
-              <Text style={{ color: t.ink2, fontSize: 15 }}>Akoon ma leedahay? <Text style={{ color: t.ink, fontWeight: '600', textDecorationLine: 'underline' }}>Soo gal</Text></Text>
-            </Pressable>
-          ) : <View style={{ flex: 1 }} />}
-          <Button title={i < last ? 'Sii wad' : 'Bilow'} full={false} haptic="medium" style={{ minWidth: 140 }}
-            onPress={() => (i < last ? goTo(i + 1) : finish())} />
-        </View>
+        <Button title={i < last ? 'Sii wad' : wants.length ? 'Bilow' : 'Bilow — waan eegayaa'} icon={i < last ? 'arrow' : 'check'} haptic="medium"
+          onPress={() => (i < last ? goTo(i + 1) : finish())} />
+        {i === last ? (
+          <Pressable onPress={() => { setPref('onboarded', true); router.replace('/soo-gal'); }} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'center' }}>
+            <Text style={{ color: t.ink2, fontSize: 15, fontFamily: Fonts.bold }}>Akoon ma leedahay? <Text style={{ color: t.pri2, fontFamily: Fonts.black }}>Soo gal</Text></Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -144,15 +149,18 @@ function PageView({ p, k, x, width, photoH, children }: {
   p: Page; k: number; x: SharedValue<number>; width: number; photoH: number; children?: React.ReactNode;
 }) {
   const range = [(k - 1) * width, k * width, (k + 1) * width];
-  const copy = useAnimatedStyle(() => ({ opacity: interpolate(x.get(), range, [0, 1, 0], Extrapolation.CLAMP) }));
+  const copy = useAnimatedStyle(() => ({
+    opacity: interpolate(x.get(), range, [0, 1, 0], Extrapolation.CLAMP),
+    transform: [{ translateY: interpolate(x.get(), range, [16, 0, 16], Extrapolation.CLAMP) }],
+  }));
   return (
-    <ScrollView style={{ width }} contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 12, width: '100%', maxWidth: 560, alignSelf: 'center' }} showsVerticalScrollIndicator={false}>
-      <View style={{ height: photoH, borderRadius: 4, overflow: 'hidden' }}>
+    <ScrollView style={{ width }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12, width: '100%', maxWidth: 560, alignSelf: 'center' }} showsVerticalScrollIndicator={false}>
+      <View style={{ height: photoH, borderRadius: Radius.xl, overflow: 'hidden', borderBottomWidth: 5, borderBottomColor: '#D3DED7' }}>
         <Image source={p.img} style={{ width: '100%', height: '100%' }} contentFit="cover" contentPosition={p.pos ?? 'center'} transition={200} />
       </View>
       <Caption>{p.credit}</Caption>
-      <Animated.View style={[{ gap: 10, marginTop: 22 }, copy]}>
-        <Txt v="h1" style={{ fontSize: 31, lineHeight: 35 }}>{p.title}</Txt>
+      <Animated.View style={[{ gap: 10, marginTop: 16 }, copy]}>
+        <Txt v="h1" style={{ fontSize: 29, lineHeight: 33 }}>{p.title}</Txt>
         <Txt v="body">{p.text}</Txt>
         {children}
       </Animated.View>
@@ -160,12 +168,11 @@ function PageView({ p, k, x, width, photoH, children }: {
   );
 }
 
-function Segment({ k, x, width }: { k: number; x: SharedValue<number>; width: number }) {
+function Dot({ k, x, width }: { k: number; x: SharedValue<number>; width: number }) {
   const t = useTheme();
-  const fill = useAnimatedStyle(() => ({ width: `${interpolate(x.get(), [(k - 1) * width, k * width], [0, 100], Extrapolation.CLAMP)}%` }));
-  return (
-    <View style={{ flex: 1, height: 2, backgroundColor: t.line2, overflow: 'hidden' }}>
-      <Animated.View style={[{ height: '100%', backgroundColor: t.ink }, fill]} />
-    </View>
-  );
+  const st = useAnimatedStyle(() => {
+    const on = interpolate(x.get(), [(k - 1) * width, k * width, (k + 1) * width], [0, 1, 0], Extrapolation.CLAMP);
+    return { width: 10 + on * 22, opacity: 0.35 + on * 0.65 };
+  });
+  return <Animated.View style={[{ height: 10, borderRadius: 5, backgroundColor: t.pri }, st]} />;
 }

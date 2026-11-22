@@ -1,29 +1,30 @@
 /**
- * One campaign, set as a long-read with the ledger built in: headline and
- * byline, the photograph with its caption, the money as plain figures, what
- * each gift does, then the story, news, every gift and every approved
- * expense. One button — give — lives in the bar at the bottom.
+ * One campaign, bright and tactile: the cover photo full width with round
+ * white buttons, then a sheet with the title, a money card (big figure,
+ * thick progress bar, three coloured facts), what each gift does as
+ * pressable amounts, the story / news / gifts / spending, and following by
+ * email. The green "give" button stays at the bottom.
  */
 import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Share, Text, TextInput, View } from 'react-native';
-
+import { RefreshControl, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Cover, GiftRow } from '@/components/campaign';
-import { Fonts, MaxWidth, Radius, Space } from '@/constants/theme';
+import { catIcon, Cover, GiftRow } from '@/components/campaign';
+import { catColor, Fonts, MaxWidth, Radius, Space } from '@/constants/theme';
 import { getCampaign, getOrg, publicFile, useLoad } from '@/lib/api';
 import { SITE } from '@/lib/config';
 import { isEmail, money, moneyShort, soDate } from '@/lib/format';
 import { saved } from '@/lib/prefs';
 import { friendly, supabase } from '@/lib/supabase';
 import { Icon, type IconName } from '@/ui/icon';
-import { Button, Empty, hair, KV, Notice, Progress, Segmented, Skeleton, tap, Txt, useTheme } from '@/ui/kit';
+import { Button, Card, Empty, KV, Notice, Progress, Segmented, Skeleton, Tactile, Tag, Txt, useTheme } from '@/ui/kit';
 import { useToast } from '@/ui/toast';
 
 type TabKey = 'story' | 'news' | 'gifts' | 'spend';
+const COVER = 300;
 
 export default function CampaignScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -36,23 +37,23 @@ export default function CampaignScreen() {
   }, [slug]);
   const [tab, setTab] = useState<TabKey>('story');
   const [isSaved, setIsSaved] = useState(() => saved.has(String(slug)));
-
-  const bar = (actions?: React.ReactNode) => (
-    <View style={{ paddingTop: ins.top + 4, paddingHorizontal: 12, paddingBottom: 6, backgroundColor: t.bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <IconBtn icon="back" label="Dib u noqo" onPress={() => (router.canGoBack() ? router.back() : router.replace('/ololeyaasha'))} />
-      <View style={{ flexDirection: 'row', gap: 4 }}>{actions}</View>
-    </View>
-  );
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/ololeyaasha'));
 
   if (loading) {
-    return <View style={{ flex: 1, backgroundColor: t.bg }}>{bar()}<View style={{ padding: Space.xl, gap: 14 }}><Skeleton h={14} w="40%" /><Skeleton h={34} w="85%" /><Skeleton h={230} /><Skeleton h={60} /></View></View>;
+    return <View style={{ flex: 1, backgroundColor: t.bg, padding: Space.xl, paddingTop: ins.top + 60, gap: 16 }}><Skeleton h={220} r={Radius.xl} /><Skeleton h={30} w="75%" /><Skeleton h={170} r={Radius.lg} /></View>;
   }
   if (!data) {
-    return <View style={{ flex: 1, backgroundColor: t.bg }}>{bar()}<View style={{ padding: Space.xl }}><Empty icon="flag" title={error || 'Ololahan lama helin'} text="Waxaa laga yaabaa in la xiray ama aan weli la daabicin.">
-      <Button title="Dib u noqo" kind="secondary" full={false} onPress={() => router.back()} /></Empty></View></View>;
+    return (
+      <View style={{ flex: 1, backgroundColor: t.bg, padding: Space.xl, paddingTop: ins.top + 60 }}>
+        <Empty icon="flag" title={error || 'Ololahan lama helin'} text="Waxaa laga yaabaa in la xiray ama aan weli la daabicin.">
+          <Button title="Dib u noqo" kind="secondary" full={false} onPress={back} />
+        </Empty>
+      </View>
+    );
   }
 
   const { campaign: c, gifts, spends, updates, support, org } = data;
+  const cc = catColor(c.category);
   const goal = Number(c.goal_amount || 0);
   const raised = Number(c.total_raised || 0);
   const spent = Number(c.total_spent || 0);
@@ -62,165 +63,166 @@ export default function CampaignScreen() {
   const impact = (c.impact || []).filter((x) => Number(x.amount) > 0 && x.label);
   const give = (amount?: number) => router.push({ pathname: '/bixi/[slug]', params: { slug: c.slug, ...(amount ? { lacag: String(amount) } : {}) } });
   const share = async () => {
-    tap();
     try { await Share.share({ message: `${c.title} — ${moneyShort(raised, c.currency)} ayaa la ururiyay. Ka qayb qaado: ${url}`, url }); } catch { /* cancelled */ }
   };
-  const byline = [c.organiser, c.starts_on ? `laga bilaabay ${soDate(c.starts_on)}` : null].filter(Boolean).join(' · ');
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      {bar(<>
-        <IconBtn icon="bookmark" label={isSaved ? 'Ka saar kaydka' : 'Keydi'} active={isSaved}
-          onPress={() => { const on = saved.toggle(c.slug, c.title); setIsSaved(on); toast(on ? 'Waa la keydiyay — ka eeg “Aniga”' : 'Kaydka waa laga saaray'); }} />
-        <IconBtn icon="share" label="Wadaag" onPress={share} />
-      </>)}
-
-      <ScrollView style={{ flex: 1 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.muted} />}
+      <ScrollView style={{ flex: 1 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.pri} progressViewOffset={ins.top + 40} />}
         contentContainerStyle={{ paddingBottom: ins.bottom + (closed ? 40 : 120) }}>
-        <View style={{ width: '100%', maxWidth: MaxWidth, alignSelf: 'center', paddingHorizontal: Space.xl, gap: Space.xxl }}>
-          {/* headline */}
-          <View style={{ gap: 18, paddingTop: 6 }}>
-            <View style={{ gap: 8 }}>
-              <Text style={{ fontSize: 12, fontWeight: '600', letterSpacing: 0.9, textTransform: 'uppercase', color: closed ? t.muted : t.pri }}>
-                {[closed ? 'La xiray' : null, c.category, c.location].filter(Boolean).join(' · ')}
-              </Text>
-              <Txt v="h1">{c.title}</Txt>
-              {byline ? <Txt v="small">{byline}</Txt> : null}
-            </View>
-            <View style={{ aspectRatio: 3 / 2, borderRadius: 4, overflow: 'hidden', backgroundColor: t.surface3, marginHorizontal: -4 }}><Cover c={c} /></View>
-            {c.summary ? <Txt v="lede">{c.summary}</Txt> : null}
-          </View>
+        <View style={{ height: COVER + ins.top, backgroundColor: cc.c }}><Cover c={c} iconSize={64} /></View>
 
-          {/* the ledger */}
-          <View style={{ gap: 14 }}>
-            <View>
-              <Txt v="numBig">{moneyShort(raised, c.currency)}</Txt>
-              <Txt v="small">{goal ? `laga ururiyay yoolka ${money(goal, c.currency)}` : 'la ururiyay'}</Txt>
-            </View>
-            {goal ? (
-              <View style={{ gap: 8 }}>
-                <Progress pct={pct} />
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Txt v="small">{Math.round(pct)}% la gaaray</Txt>
-                  <Txt v="small">{pct >= 100 ? 'Yoolka waa la gaaray' : `${money(Math.max(0, goal - raised), c.currency)} ka maqan`}</Txt>
+        <View style={{ marginTop: -28, backgroundColor: t.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: Space.xl }}>
+          <View style={{ width: '100%', maxWidth: MaxWidth, alignSelf: 'center', paddingHorizontal: Space.xl, gap: Space.xl }}>
+            {/* title */}
+            <View style={{ gap: 10 }}>
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.pill, backgroundColor: cc.soft }}>
+                  <Icon name={catIcon(c.category)} size={14} color={cc.edge} width={2.4} />
+                  <Text style={{ fontFamily: Fonts.heavy, fontSize: 13, color: cc.edge }}>{c.category}</Text>
                 </View>
+                {closed ? <Tag text="La xiray" tone="mute" /> : <Tag text="Furan" tone="ok" />}
+              </View>
+              <Txt v="h1">{c.title}</Txt>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+                {c.location ? <Meta icon="pin" text={c.location} /> : null}
+                {c.organiser ? <Meta icon="user" text={c.organiser} /> : null}
+                {c.starts_on ? <Meta icon="calendar" text={soDate(c.starts_on)} /> : null}
+              </View>
+            </View>
+
+            {/* money */}
+            <Card>
+              <Txt v="numBig">{moneyShort(raised, c.currency)}</Txt>
+              <Txt v="small" style={{ fontFamily: Fonts.bold }}>{goal ? `laga ururiyay yoolka ${money(goal, c.currency)}` : 'la ururiyay'}</Txt>
+              {goal ? (
+                <View style={{ marginTop: 14, gap: 8 }}>
+                  <Progress pct={pct} height={16} />
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ fontFamily: Fonts.heavy, fontSize: 14, color: t.pri2 }}>{Math.round(pct)}% la gaaray</Text>
+                    <Text style={{ fontFamily: Fonts.bold, fontSize: 13.5, color: t.muted }}>{pct >= 100 ? 'Yoolka waa la gaaray' : `${money(Math.max(0, goal - raised), c.currency)} ka maqan`}</Text>
+                  </View>
+                </View>
+              ) : null}
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
+                <Fact n={String(c.contributor_count || 0)} l="tabaruc" bg={t.priSoft} fg={t.pri2} />
+                <Fact n={moneyShort(spent, c.currency)} l="la bixiyay" bg={t.goldSoft} fg={t.gold} />
+                <Fact n={c.days_left != null ? String(c.days_left) : closed ? '0' : '∞'} l={c.days_left != null ? 'maalmood' : 'muddo'} bg="#E3F1FC" fg="#13649F" />
+              </View>
+              {gifts.length ? <View style={{ marginTop: 10 }}>{gifts.slice(0, 3).map((g, i) => <GiftRow key={g.id} g={g} first={i === 0} />)}</View> : null}
+            </Card>
+
+            {/* what a gift does */}
+            {impact.length && !closed ? (
+              <View style={{ gap: 10 }}>
+                <Txt v="h2">Waxa tabarucaagu qabto</Txt>
+                {impact.map((x) => (
+                  <Tactile key={x.amount} onPress={() => give(Number(x.amount))} color={t.surface} edge={t.line} border={t.line} radius={Radius.lg} label={`${moneyShort(x.amount, c.currency)}: ${x.label}`}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12 }}>
+                      <View style={{ minWidth: 70, paddingHorizontal: 10, paddingVertical: 9, borderRadius: 12, backgroundColor: t.goldSoft, alignItems: 'center' }}>
+                        <Text style={{ fontFamily: Fonts.black, fontSize: 17, color: t.gold }}>{moneyShort(x.amount, c.currency)}</Text>
+                      </View>
+                      <Text style={{ flex: 1, fontFamily: Fonts.bold, fontSize: 15, lineHeight: 21, color: t.ink }}>{x.label}</Text>
+                      <Icon name="chevron" size={17} color={t.line2} width={2.4} />
+                    </View>
+                  </Tactile>
+                ))}
               </View>
             ) : null}
-            <View style={{ flexDirection: 'row', borderTopWidth: hair, borderBottomWidth: hair, borderColor: t.line2, paddingVertical: 12 }}>
-              <Fact n={String(c.contributor_count || 0)} l="tabaruc" />
-              <Fact n={moneyShort(spent, c.currency)} l="la bixiyay" rule />
-              <Fact n={c.days_left != null ? String(c.days_left) : closed ? 'Xiran' : 'Furan'} l={c.days_left != null ? 'maalmood hadhay' : 'muddo'} rule />
+
+            {closed ? <Notice text={`Ololahan waa la xiray. ${c.closed_note || 'Mahadsanid cid kasta oo ka qayb qaadatay.'}`} /> : null}
+
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Button title="Wadaag" kind="secondary" icon="share" style={{ flex: 1 }} full={false} onPress={share} />
+              <Button title="Koobi" kind="secondary" icon="link" style={{ flex: 1 }} full={false} onPress={async () => { await Clipboard.setStringAsync(url); toast('Xiriirka waa la koobiyeeyay'); }} />
             </View>
-          </View>
 
-          {/* what a gift does */}
-          {impact.length && !closed ? (
-            <View>
-              <Txt v="eyebrow" style={{ marginBottom: 4 }}>Waxa tabarucaagu qabto</Txt>
-              {impact.map((x, i) => (
-                <Pressable key={x.amount} onPress={() => { tap(); give(Number(x.amount)); }} accessibilityRole="button" accessibilityLabel={`${moneyShort(x.amount, c.currency)}: ${x.label}`}
-                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14, borderTopWidth: i ? hair : 0, borderTopColor: t.line2, opacity: pressed ? 0.6 : 1 })}>
-                  <Text style={{ width: 62, fontFamily: Fonts.serifMed, fontSize: 21, color: t.ink, fontVariant: ['tabular-nums', 'lining-nums'] }}>{moneyShort(x.amount, c.currency)}</Text>
-                  <Text style={{ flex: 1, fontSize: 15.5, lineHeight: 21, color: t.ink2 }}>{x.label}</Text>
-                  <Icon name="chevron" size={16} color={t.muted} />
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-
-          {closed ? <Notice text={`Ololahan waa la xiray. ${c.closed_note || 'Mahadsanid cid kasta oo ka qayb qaadatay.'}`} /> : null}
-
-          {/* the record */}
-          <View style={{ gap: Space.lg }}>
+            {/* the record */}
             <Segmented<TabKey> value={tab} onChange={setTab} options={[
-              ['story', 'Sheekada'], ['news', `War${updates.length ? ` ${updates.length}` : ''}`], ['gifts', `Bixiyayaal${gifts.length ? ` ${gifts.length}` : ''}`], ['spend', 'Kharash'],
+              ['story', 'Sheekada'], ['news', `War${updates.length ? ` ${updates.length}` : ''}`], ['gifts', `Bixiye${gifts.length ? ` ${gifts.length}` : ''}`], ['spend', 'Kharash'],
             ]} />
             {tab === 'story' ? (
-              <View style={{ gap: 14 }}>
+              <View style={{ gap: 12 }}>
                 {(c.description || c.summary || 'Faahfaahin dheeraad ah weli lama qorin.').split(/\n{2,}/).map((p, i) => <Txt key={i}>{p.trim()}</Txt>)}
                 {support.length ? (
-                  <View style={{ gap: 18, marginTop: 10 }}>
-                    <Txt v="eyebrow">Erayada taageerada</Txt>
-                    {support.slice(0, 6).map((s) => (
-                      <View key={s.id} style={{ borderLeftWidth: 2, borderLeftColor: t.line2, paddingLeft: 14, gap: 6 }}>
+                  <View style={{ gap: 10, marginTop: 6 }}>
+                    <Txt v="h3">Erayada taageerada</Txt>
+                    {support.slice(0, 8).map((s) => (
+                      <View key={s.id} style={{ padding: 14, borderRadius: Radius.lg, backgroundColor: t.surface2, gap: 6 }}>
                         <Txt v="quote">“{s.message}”</Txt>
-                        <Txt v="small">{s.name}</Txt>
+                        <Text style={{ fontFamily: Fonts.heavy, fontSize: 13, color: t.muted }}>{s.name}</Text>
                       </View>
                     ))}
                   </View>
                 ) : null}
               </View>
             ) : tab === 'news' ? (
-              updates.length ? (
-                <View>
-                  {updates.map((u, i) => (
-                    <View key={u.id} style={{ paddingVertical: 16, borderTopWidth: i ? hair : 0, borderTopColor: t.line2, gap: 6 }}>
-                      <Text style={{ fontSize: 12.5, color: u.kind === 'dhammays' ? t.ok : t.muted }}>
-                        {soDate(u.happened_on || u.created_at)}{u.kind === 'dhammays' ? ' · Caddayn: la dhammeeyay' : ''}
-                      </Text>
-                      <Text style={{ fontFamily: Fonts.serifMed, fontSize: 19, lineHeight: 24, color: t.ink }}>{u.title}</Text>
-                      {u.body ? <Txt>{u.body}</Txt> : null}
-                      {u.photos?.length ? (
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-                          {u.photos.slice(0, 4).map((p) => <Image key={p} source={{ uri: publicFile(p)! }} style={{ width: '49%', aspectRatio: 4 / 3, borderRadius: 3 }} contentFit="cover" />)}
-                        </View>
-                      ) : null}
-                      <Txt v="small">{[u.author_name ? `Waxaa qoray ${u.author_name}` : null, u.confirmed_by_name ? `waxaa xaqiijiyay ${u.confirmed_by_name}` : null].filter(Boolean).join(' · ')}</Txt>
+              updates.length ? updates.map((u) => (
+                <Card key={u.id}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+                    {u.kind === 'dhammays' ? <Tag text="Caddayn: la dhammeeyay" tone="ok" /> : <Tag text="War" tone="info" />}
+                    <Txt v="small">{soDate(u.happened_on || u.created_at)}</Txt>
+                  </View>
+                  <Txt v="h3">{u.title}</Txt>
+                  {u.body ? <Txt style={{ marginTop: 6 }}>{u.body}</Txt> : null}
+                  {u.photos?.length ? (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
+                      {u.photos.slice(0, 4).map((p) => <Image key={p} source={{ uri: publicFile(p)! }} style={{ width: '48%', aspectRatio: 4 / 3, borderRadius: 14 }} contentFit="cover" />)}
                     </View>
-                  ))}
-                </View>
-              ) : <Empty icon="report" title="Weli war lama daabicin" text="Raac ololaha si aad email u hesho marka war la daabaco." />
+                  ) : null}
+                  <Txt v="small" style={{ marginTop: 8 }}>{[u.author_name ? `Waxaa qoray ${u.author_name}` : null, u.confirmed_by_name ? `waxaa xaqiijiyay ${u.confirmed_by_name}` : null].filter(Boolean).join(' · ')}</Txt>
+                </Card>
+              )) : <Empty icon="report" title="Weli war lama daabicin" text="Raac ololaha si aad email u hesho marka war la daabaco." />
             ) : tab === 'gifts' ? (
-              gifts.length ? <View>{gifts.map((g, i) => <GiftRow key={g.id} g={g} first={i === 0} sub={g.fund !== 'Guud' ? g.fund : undefined} />)}</View>
+              gifts.length ? <Card pad={14}>{gifts.map((g, i) => <GiftRow key={g.id} g={g} first={i === 0} sub={g.fund !== 'Guud' ? g.fund : undefined} />)}</Card>
                 : <Empty icon="heart" title="Noqo kii ugu horreeyay" text="Weli tabaruc lama diiwaan gelin." />
             ) : (
-              spends.length ? (
-                <View>
-                  {spends.map((s, i) => (
-                    <View key={s.id} style={{ paddingVertical: 14, borderTopWidth: i ? hair : 0, borderTopColor: t.line2, gap: 4 }}>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
-                        <Text style={{ flex: 1, fontSize: 16, color: t.ink, fontWeight: '500' }}>{s.title}</Text>
-                        <Text style={{ fontSize: 15.5, fontWeight: '600', color: t.ink, fontVariant: ['tabular-nums'] }}>{money(s.amount, s.currency)}</Text>
-                      </View>
-                      <Txt v="small">{[soDate(s.spent_on), s.payee, s.fund === 'Zakada' ? `Zakat: ${s.zakat_category}` : null].filter(Boolean).join(' · ')}</Txt>
-                      {s.description ? <Txt>{s.description}</Txt> : null}
-                      {s.approved_by_name ? (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                          <Icon name="shield" size={14} color={t.ok} />
-                          <Text style={{ color: t.ok, fontSize: 13 }}>Waxaa ansixiyay {s.approved_by_name}</Text>
-                        </View>
-                      ) : null}
+              spends.length ? spends.map((s) => (
+                <Card key={s.id} pad={14}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
+                    <Txt v="h3" style={{ flex: 1 }}>{s.title}</Txt>
+                    <Txt v="num">{money(s.amount, s.currency)}</Txt>
+                  </View>
+                  <Txt v="small" style={{ marginTop: 4 }}>{[soDate(s.spent_on), s.payee, s.fund === 'Zakada' ? `Zakat: ${s.zakat_category}` : null].filter(Boolean).join(' · ')}</Txt>
+                  {s.description ? <Txt style={{ marginTop: 6 }}>{s.description}</Txt> : null}
+                  {s.approved_by_name ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: t.priSoft }}>
+                      <Icon name="shield" size={14} color={t.pri2} width={2.2} />
+                      <Text style={{ color: t.pri2, fontSize: 13, fontFamily: Fonts.heavy }}>Ansixiyay {s.approved_by_name}</Text>
                     </View>
-                  ))}
-                </View>
-              ) : <Empty icon="receipt" title="Weli kharash lama ansixin" text="Kharash kasta waxaa ansixiya xubin guddi oo aan ahayn qofka diiwaan geliyay." />
+                  ) : null}
+                </Card>
+              )) : <Empty icon="receipt" title="Weli kharash lama ansixin" text="Kharash kasta waxaa ansixiya xubin guddi oo aan ahayn qofka diiwaan geliyay." />
             )}
-          </View>
 
-          <Follow slug={c.slug} onDone={(m) => toast(m)} />
+            <Follow slug={c.slug} onDone={(m) => toast(m)} />
 
-          <View style={{ flexDirection: 'row', gap: 22 }}>
-            <Button title="Wadaag ololaha" kind="ghost" full={false} onPress={share} />
-            <Button title="Koobi xiriirka" kind="ghost" full={false} onPress={async () => { await Clipboard.setStringAsync(url); toast('Xiriirka waa la koobiyeeyay'); }} />
-          </View>
-
-          <View>
             {org?.org_name ? <KV k="Ururka" v={`${org.org_name}${org.phone ? ' · ' + org.phone : ''}`} /> : null}
-            <Txt v="small" style={{ borderTopWidth: hair, borderTopColor: t.line2, paddingTop: 12 }}>Kharash kasta waxaa ansixiya xubin guddi oo aan ahayn qofka diiwaan geliyay.</Txt>
+            <Txt v="small" center>Kharash kasta waxaa ansixiya xubin guddi oo aan ahayn qofka diiwaan geliyay.</Txt>
           </View>
         </View>
       </ScrollView>
 
-      {/* the one action */}
+      {/* round white buttons over the photo */}
+      <View pointerEvents="box-none" style={{ position: 'absolute', top: ins.top + 8, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <RoundBtn icon="back" label="Dib u noqo" onPress={back} />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <RoundBtn icon="bookmark" label={isSaved ? 'Ka saar kaydka' : 'Keydi'} active={isSaved}
+            onPress={() => { const on = saved.toggle(c.slug, c.title); setIsSaved(on); toast(on ? 'Waa la keydiyay — ka eeg “Aniga”' : 'Kaydka waa laga saaray'); }} />
+          <RoundBtn icon="share" label="Wadaag" onPress={share} />
+        </View>
+      </View>
+
+      {/* sticky give bar */}
       {!closed ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: Math.max(ins.bottom, 10) + 4, paddingTop: 10, paddingHorizontal: Space.xl,
-          borderTopWidth: hair, borderTopColor: t.line2, backgroundColor: t.bg }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: Math.max(ins.bottom, 10) + 4, paddingTop: 12, paddingHorizontal: Space.xl,
+          borderTopWidth: 2, borderTopColor: t.line, backgroundColor: t.bg }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, maxWidth: MaxWidth, width: '100%', alignSelf: 'center' }}>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 16.5, fontWeight: '600', color: t.ink, fontVariant: ['tabular-nums'] }}>{moneyShort(raised, c.currency)}</Text>
-              <Txt v="small">{goal ? `${Math.round(pct)}% ee yoolka` : `${c.contributor_count} tabaruc`}</Txt>
+              <Text style={{ fontFamily: Fonts.black, fontSize: 18, color: t.ink, fontVariant: ['tabular-nums'] }}>{moneyShort(raised, c.currency)}</Text>
+              <Txt v="small" style={{ fontFamily: Fonts.bold }}>{goal ? `${Math.round(pct)}% ee yoolka` : `${c.contributor_count} tabaruc`}</Txt>
             </View>
-            <Button title={org?.online_payments_enabled ? 'Bixi hadda' : 'Deeq bixi'} full={false} haptic="medium" onPress={() => give()} style={{ minWidth: 150 }} />
+            <Button title={org?.online_payments_enabled ? 'Bixi hadda' : 'Deeq bixi'} icon="heart" full={false} haptic="medium" onPress={() => give()} style={{ minWidth: 160 }} />
           </View>
         </View>
       ) : null}
@@ -228,23 +230,33 @@ export default function CampaignScreen() {
   );
 }
 
-function Fact({ n, l, rule }: { n: string; l: string; rule?: boolean }) {
+function Meta({ icon, text }: { icon: IconName; text: string }) {
   const t = useTheme();
   return (
-    <View style={{ flex: 1, paddingLeft: rule ? 14 : 0, marginLeft: rule ? 14 : 0, borderLeftWidth: rule ? hair : 0, borderLeftColor: t.line2 }}>
-      <Text style={{ fontFamily: Fonts.serifMed, fontSize: 20, color: t.ink, fontVariant: ['tabular-nums', 'lining-nums'] }}>{n}</Text>
-      <Text style={{ fontSize: 12.5, color: t.muted }}>{l}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+      <Icon name={icon} size={15} color={t.muted} width={2.2} />
+      <Text style={{ color: t.muted, fontSize: 13.5, fontFamily: Fonts.bold }}>{text}</Text>
     </View>
   );
 }
 
-function IconBtn({ icon, label, onPress, active }: { icon: IconName; label: string; onPress: () => void; active?: boolean }) {
+function Fact({ n, l, bg, fg }: { n: string; l: string; bg: string; fg: string }) {
+  return (
+    <View style={{ flex: 1, paddingVertical: 10, paddingHorizontal: 10, borderRadius: 14, backgroundColor: bg }}>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: Fonts.black, fontSize: 18, color: '#10231A', fontVariant: ['tabular-nums'] }}>{n}</Text>
+      <Text style={{ fontFamily: Fonts.heavy, fontSize: 12, color: fg }}>{l}</Text>
+    </View>
+  );
+}
+
+function RoundBtn({ icon, label, onPress, active }: { icon: IconName; label: string; onPress: () => void; active?: boolean }) {
   const t = useTheme();
   return (
-    <Pressable onPress={() => { tap(); onPress(); }} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }} hitSlop={6}
-      style={({ pressed }) => ({ width: 42, height: 42, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}>
-      <Icon name={icon} size={21} color={active ? t.pri : t.ink} width={active ? 2.3 : 1.7} />
-    </Pressable>
+    <Tactile onPress={onPress} color="#FFFFFF" edge="#D3DED7" radius={22} label={label} depth={3}>
+      <View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={21} color={active ? t.pri : t.ink} width={active ? 2.8 : 2.2} />
+      </View>
+    </Tactile>
   );
 }
 
@@ -265,20 +277,25 @@ function Follow({ slug, onDone }: { slug: string; onDone: (m: string) => void })
     setMsg(m); onDone(m);
   };
   return (
-    <View style={{ gap: 12, borderTopWidth: hair, borderTopColor: t.line2, paddingTop: Space.lg }}>
-      <View style={{ gap: 4 }}>
-        <Txt v="h3">La soco ololahan</Txt>
-        <Txt v="small">Email marka ceel la qodo, cunto la qaybiyo ama lacag la isticmaalo. Ma jiro spam.</Txt>
+    <Card style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+        <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: t.goldSoft, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="bell" size={22} color={t.gold} width={2.2} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Txt v="h3">La soco ololahan</Txt>
+          <Txt v="small">Email marka ceel la qodo ama lacag la isticmaalo. Ma jiro spam.</Txt>
+        </View>
       </View>
       {!done ? (
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ gap: 10 }}>
           <TextInput value={email} onChangeText={(v) => { setEmail(v); setMsg(null); }} placeholder="Iimaylkaaga" placeholderTextColor={t.muted}
             keyboardType="email-address" autoCapitalize="none" autoComplete="email" accessibilityLabel="Iimaylkaaga"
-            style={{ flex: 1, minHeight: 46, borderRadius: Radius.md, borderWidth: 1, borderColor: t.line2, paddingHorizontal: 14, fontSize: 16, color: t.ink, backgroundColor: t.surface }} />
-          <Button title="La soco" kind="secondary" full={false} small loading={busy} onPress={submit} style={{ justifyContent: 'center' }} />
+            style={{ minHeight: 50, borderRadius: Radius.md, borderWidth: 2, borderColor: t.line, paddingHorizontal: 14, fontSize: 16, color: t.ink, backgroundColor: t.surface2 }} />
+          <Button title="La soco" kind="secondary" icon="bell" small loading={busy} onPress={submit} />
         </View>
       ) : null}
-      {msg ? <Txt v="small" color={done ? t.pri : t.bad}>{msg}</Txt> : null}
-    </View>
+      {msg ? <Txt v="small" color={done ? t.pri2 : t.bad}>{msg}</Txt> : null}
+    </Card>
   );
 }

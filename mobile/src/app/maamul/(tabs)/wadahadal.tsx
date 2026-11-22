@@ -28,8 +28,8 @@ export default function Inbox() {
       {team ? (
         <Pressable onPress={() => { tap(); router.push({ pathname: '/maamul/thread/[id]', params: { id: team.id } }); }} accessibilityRole="button"
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: Radius.lg, backgroundColor: t.priDeep, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
-          <View style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: 'rgba(255,193,77,0.18)', alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="team" size={22} color="#FFC14D" />
+          <View style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: "rgba(255,176,32,0.2)", alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="team" size={22} color={t.goldBright} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15.5 }}>Kooxda Fiqi Group</Text>

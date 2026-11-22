@@ -34,14 +34,14 @@ export default function Receipt() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Image source={require('@/assets/images/mark.png')} style={{ width: 30, height: 30 }} contentFit="contain" />
               <View style={{ flex: 1 }}>
-                <Text style={{ color: t.ink, fontFamily: 'Spectral_500Medium', fontSize: 17 }}>{data.org_name}</Text>
+                <Text style={{ color: t.ink, fontFamily: 'Nunito_900Black', fontSize: 17 }}>{data.org_name}</Text>
                 <Text style={{ color: t.muted, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>Rasiid tabaruc · {data.receipt_no}</Text>
               </View>
               <Icon name="shield" size={20} color={t.ok} />
             </View>
             <View>
               <Text style={{ color: t.muted, fontSize: 13 }}>La helay</Text>
-              <Text style={{ color: t.ink, fontFamily: 'Spectral_500Medium', fontSize: 42, letterSpacing: -1, fontVariant: ['tabular-nums', 'lining-nums'] }}>{money(data.amount, data.currency)}</Text>
+              <Text style={{ color: t.ink, fontFamily: 'Nunito_900Black', fontSize: 42, letterSpacing: -1, fontVariant: ['tabular-nums', 'lining-nums'] }}>{money(data.amount, data.currency)}</Text>
             </View>
           </View>
           <View style={{ padding: 18 }}>

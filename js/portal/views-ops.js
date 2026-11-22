@@ -4,7 +4,7 @@
  */
 import {
   h, icon, btn, tag, fld, inp, ta, sel, chk, empty, searchBox, seg,
-  money, soDate, ago, today, toast, initials, openDrawer, confirmStep, closeDrawer, dbMessage,
+  money, soDate, ago, today, toast, initials, openDrawer, confirmStep, dbMessage,
 } from './ui.js';
 import {
   supabase, store, me, can, write, ROLE, FUND_LABEL, WELL_TYPES, WELL_STATUS,
@@ -471,106 +471,6 @@ export function activity(ctx) {
             seg([['all', 'Dhammaan', all.length], ...ents.map((e) => [e, e, all.filter((a) => a.entity === e).length])], f.entity, (v) => { f.entity = v; ctx.rerender(); }),
             searchBox('Qof, ficil, faahfaahin…', (e) => { f.q = e.target.value; ctx.rerenderSoft(); })),
           h('div', { class: 'panel' }, h('div', { class: 'panel-b' }, list.length ? list.map(activityRow) : h('p', { style: 'padding:22px 0;color:var(--app-mute)', text: 'Wax lama helin.' })))),
-  };
-}
-
-/* =================================================================== */
-/* USERS                                                               */
-/* =================================================================== */
-
-/** Call the account-administration Edge Function. */
-async function adminFn(payload) {
-  const { data, error } = await supabase.functions.invoke('maamul-isticmaale', {
-    body: { ...payload, redirect_to: `${location.origin}${location.pathname.replace(/maamulka\.html$/, '')}furaha.html` },
-  });
-  if (error) {
-    const status = error.context?.status;
-    if (status === 404) throw new Error('Adeegga akoonnada weli laguma daabicin Supabase. Maamulaha farsamada ha daabaco shaqada "maamul-isticmaale".');
-    let msg = '';
-    try { msg = (await error.context.json()).error; } catch { /* body not JSON */ }
-    throw new Error(msg || dbMessage(error));
-  }
-  if (data?.error) throw new Error(data.error);
-  return data;
-}
-
-function linkResult(title, intro, link, phone, name) {
-  const text = `Asc ${name || ''}, waa kan xiriirkaaga portalka ${orgName()}. Fur oo dooro furahaaga: ${link}`;
-  openDrawer({
-    title, submit: 'Xir', hideSubmit: true, cancel: 'Dhammaatay',
-    body: h('div', { style: 'display:grid;gap:16px' },
-      h('p', { class: 'note note-plain', text: intro }),
-      fld('Xiriirka (hal mar oo keliya ayuu shaqeeyaa)', inp({ value: link, readonly: true, on: { focus: (e) => e.target.select() } })),
-      h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
-        btn('Koobi', 'sec', async () => { try { await navigator.clipboard.writeText(link); toast('Waa la koobiyeeyay'); } catch { toast('Ka koobi sanduuqa kore'); } }, { icon: 'link' }),
-        h('a', { class: 'b b-pri', target: '_blank', rel: 'noopener', href: waLink(phone, text) }, icon('send', 16), 'U dir WhatsApp')),
-      h('p', { class: 'note', text: 'U dir qofka oo keliya. Qof kasta oo xiriirkan haysta wuxuu dooran karaa furaha akoonkan ilaa la isticmaalo ama uu dhaco.' })),
-  });
-}
-
-export function users(ctx) {
-  const list = store.profiles;
-  const invite = () => {
-    const name = inp({ maxlength: 120, placeholder: 'Magaca oo dhan' });
-    const email = inp({ type: 'email', maxlength: 160, autocomplete: 'off', placeholder: 'magac@tusaale.com' });
-    const phone = inp({ type: 'tel', maxlength: 32, placeholder: '+252… (si xiriirka loogu diro WhatsApp)' });
-    const role = sel(Object.entries(ROLE).map(([k, v]) => [k, `${v.label} — ${v.blurb}`]), 'guddi');
-    openDrawer({
-      title: 'Casuun qof', sub: 'Waxaa la samaynayaa akoon iyo xiriir hal-mar ah oo uu ku doorto furihiisa.', submit: 'Samee xiriirka',
-      body: h('div', { style: 'display:grid;gap:16px' },
-        fld('Magaca', name), fld('Iimaylka', email, 'Wuxuu ku soo gelayaa iimaylkan. Marka email-ku xiran yahay (Dejinta → Email), xiriirka waa loo diraa; haddii kale adigaa u diraya.'),
-        fld('Taleefanka', phone), fld('Doorka', role),
-        h('p', { class: 'note note-plain', text: 'Doorka waxaa dejinaya server-ka, maaha qofka. Qofna ma dooran karo doorkiisa.' })),
-      async onSubmit() {
-        const r = await adminFn({ action: 'invite', email: email.value, full_name: name.value, role: role.value, send_email: true });
-        await ctx.refresh();
-        setTimeout(() => linkResult('Xiriirka waa diyaar', (r.existed ? 'Akoonkan horay ayuu u jiray — doorka waa la cusboonaysiiyay, waxaana la sameeyay xiriir furaha.' : 'Akoonka waa la sameeyay.') + (r.emailed ? ` Xiriirka waxaa loo diray ${email.value.trim()} — sidoo kale WhatsApp ugu dir haddii aad rabto.` : ' U dir xiriirkan si uu u doorto furihiisa.'), r.link, phone.value, name.value), 280);
-      },
-    });
-  };
-
-  const row = (p) => {
-    const self = p.id === me.profile.id;
-    const r = sel(Object.entries(ROLE).map(([k, v]) => [k, v.label]), p.role, { class: 'sel', disabled: self, style: 'min-width:140px' });
-    r.addEventListener('change', async () => {
-      try { await write(supabase.from('profiles').update({ role: r.value }).eq('id', p.id)); toast(`${p.full_name} → ${ROLE[r.value].label}`); await ctx.refresh(); }
-      catch (e) { toast(dbMessage(e)); r.value = p.role; }
-    });
-    return h('tr', {},
-      h('td', {}, h('b', { text: p.full_name }), self ? h('span', { class: 'sub', text: 'Adiga' }) : h('span', { class: 'sub', text: ROLE[p.role]?.blurb || '' })),
-      h('td', { text: p.phone || '—' }),
-      h('td', {}, r),
-      h('td', {}, p.is_active ? tag('Firfircoon', 'ok') : tag('La joojiyay', 'bad')),
-      h('td', { text: soDate(p.created_at) }),
-      h('td', { class: 'acts' },
-        self ? null : btn('Xiriir furaha', 'sec', async () => {
-          try { const res = await adminFn({ action: 'reset_link', user_id: p.id, send_email: true }); linkResult('Xiriirka furaha', `${p.full_name} wuxuu ku dooran karaa furo cusub.${res.emailed ? ' Xiriirka waxaa loo diray iimaylkiisa.' : ''}`, res.link, p.phone, p.full_name); }
-          catch (e) { toast(e.message); }
-        }, { sm: true, icon: 'lock' }),
-        self ? null : btn(p.is_active ? 'Jooji' : 'Dib u fur', p.is_active ? 'bad' : 'ok', () => confirmStep({
-          title: p.is_active ? `Jooji ${p.full_name}?` : `Dib u fur ${p.full_name}?`, danger: p.is_active, submit: p.is_active ? 'Jooji' : 'Dib u fur',
-          text: p.is_active ? 'Wuu soo gali karaa, laakiin wax xog ah ma arki doono mana bedeli karo. Taariikhdiisu way haraysaa.' : 'Wuxuu dib u helayaa ogolaanshaha doorkiisa.',
-          async onConfirm() { await write(supabase.from('profiles').update({ is_active: !p.is_active }).eq('id', p.id)); toast('Waa la cusboonaysiiyay'); await ctx.refresh(); },
-        }), { sm: true })));
-  };
-
-  const pendingInv = store.invites.filter((i) => !i.used_at);
-  return {
-    title: 'Isticmaalayaasha',
-    sub: 'Cidda portalka gasha iyo waxa ay samayn karaan. Qofna ma bedeli karo doorkiisa — xitaa maamulaha.',
-    actions: [btn('Casuun qof', 'pri', invite, { icon: 'plus' })],
-    body: h('div', {},
-      h('div', { class: 'kpis', style: 'margin-bottom:18px' }, Object.entries(ROLE).map(([k, v]) =>
-        h('div', { class: 'kpi' }, h('div', { class: 'kpi-k' }, h('i'), v.label), h('div', { class: 'kpi-v', text: String(list.filter((p) => p.role === k && p.is_active).length) }), h('div', { class: 'kpi-s', text: v.blurb })))),
-      h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
-        h('thead', {}, h('tr', {}, h('th', { text: 'Magaca' }), h('th', { text: 'Taleefan' }), h('th', { text: 'Doorka' }), h('th', { text: 'Xaalad' }), h('th', { text: 'Ku biiray' }), h('th', { text: '' }))),
-        h('tbody', {}, list.map(row)))),
-      pendingInv.length ? h('div', { class: 'panel', style: 'margin-top:18px' },
-        h('div', { class: 'panel-h' }, h('div', {}, h('h2', { text: 'Casuumado aan weli la aqbalin' }), h('p', { text: 'Akoonka waa la sameeyay; qofku weli ma dooran furihiisa' }))),
-        h('div', { class: 'panel-b' }, pendingInv.map((i) => h('div', { class: 'todo' },
-          h('span', { class: 'todo-n', text: ago(i.created_at) }),
-          h('span', { style: 'flex:1' }, h('b', { text: i.full_name || i.email }), h('small', { text: `${i.email} · ${ROLE[i.role]?.label || i.role}` })))))) : null,
-      h('p', { class: 'note note-plain', style: 'margin-top:16px', text: 'Kharash wuxuu u baahan yahay laba qof: mid diiwaan geliya (xisaabiye) iyo mid ansixiya (guddi). Hubi in uu jiro ugu yaraan hal xubin guddi oo firfircoon.' })),
   };
 }
 

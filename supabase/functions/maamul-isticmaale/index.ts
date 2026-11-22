@@ -15,6 +15,17 @@
  *          that lets the person set their own password.
  *   { action: 'reset_link', user_id, redirect_to }
  *       -> returns a one-time link to choose a new password.
+ *   { action: 'list' }                           -> every account, with sign-in facts
+ *   { action: 'set_role', user_id, role }        -> change a role
+ *   { action: 'set_active', user_id, active }    -> block / unblock (also blocks sign-in)
+ *   { action: 'resend_confirm', user_id }        -> confirmation or invitation again
+ *   { action: 'confirm_email', user_id }         -> mark the address as confirmed
+ *   { action: 'reset_2fa', user_id }             -> remove authenticator apps (lost phone)
+ *   { action: 'delete', user_id, confirm_email } -> delete the account; records are kept
+ *
+ * Changes need a two-step (aal2) session, never act on the caller, and never
+ * leave the organisation without an active administrator (the database
+ * enforces that too: guard_last_admin).
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { layout, mailConfig, mask, sendMail } from '../_shared/mail.ts';
@@ -168,6 +179,157 @@ Deno.serve(async (req) => {
     await log('sameeyay xiriir furaha', p?.full_name || target.user.email, userId);
     const emailed = await emailLink('furaha', target.user.email, p?.full_name || '', link.data.properties.action_link);
     return reply({ link: link.data.properties.action_link, emailed }, 200, origin);
+  }
+
+  // ---- the account directory and its actions ---------------------------
+  // Everything below changes someone's access, so it needs the same
+  // two-step session the portal asks of administrators for money.
+  const aal = (() => {
+    try { return JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal; } catch { return null; }
+  })();
+  const targetId = String(body.user_id || '');
+  const MUTATING = ['set_role', 'set_active', 'resend_confirm', 'confirm_email', 'reset_2fa', 'delete'];
+  if (MUTATING.includes(String(body.action))) {
+    if (aal !== 'aal2') {
+      return reply({ error: 'Tallaabadan waxay u baahan tahay koodka laba-tallaabo. Ka bax oo dib u soo gal adigoo geliya koodka.' }, 403, origin);
+    }
+    if (!/^[0-9a-f-]{36}$/i.test(targetId)) return reply({ error: 'Isticmaale aan la aqoon.' }, 400, origin);
+    if (targetId === caller.id) {
+      return reply({ error: 'Akoonkaaga halkan kama bedeli kartid — maamule kale ha sameeyo, ama isticmaal Dejinta → Akoonkayga.' }, 400, origin);
+    }
+  }
+
+  const getTarget = async () => {
+    const [{ data: u }, { data: p }] = await Promise.all([
+      admin.auth.admin.getUserById(targetId),
+      admin.from('profiles').select('id, full_name, role, is_active').eq('id', targetId).maybeSingle(),
+    ]);
+    return u?.user ? { user: u.user, profile: p, name: p?.full_name || u.user.email || '' } : null;
+  };
+  /** Would this change leave the organisation without an active administrator? */
+  const lastAdmin = async (p: { id: string; role: string; is_active: boolean } | null) => {
+    if (!p || p.role !== 'maamule' || !p.is_active) return false;
+    const { count } = await admin.from('profiles').select('id', { count: 'exact', head: true })
+      .eq('role', 'maamule').eq('is_active', true).neq('id', p.id);
+    return (count ?? 0) === 0;
+  };
+  const LAST = 'Kani waa maamulaha keliya ee firfircoon. Marka hore maamule kale samee.';
+  const friendly = (m: string) => /maamulaha keliya/.test(m) ? LAST : 'Lama samayn karin: ' + m;
+
+  if (body.action === 'list') {
+    const users: Record<string, unknown>[] = [];
+    for (let page = 1; page <= 50; page++) {
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) return reply({ error: 'Liiska lama heli karin: ' + error.message }, 500, origin);
+      for (const u of data.users) {
+        users.push({
+          id: u.id, email: u.email ?? null,
+          created_at: u.created_at,
+          confirmed_at: u.email_confirmed_at ?? null,
+          invited_at: u.invited_at ?? null,
+          last_sign_in_at: u.last_sign_in_at ?? null,
+          banned_until: (u as { banned_until?: string }).banned_until ?? null,
+          providers: (u.app_metadata?.providers as string[] | undefined) ?? (u.app_metadata?.provider ? [u.app_metadata.provider] : []),
+        });
+      }
+      if (data.users.length < 1000) break;
+    }
+    const { data: mfa } = await admin.rpc('admin_mfa_counts');
+    const two = new Map((mfa || []).map((r: { user_id: string; verified: number }) => [r.user_id, r.verified]));
+    for (const u of users) u.factors = two.get(u.id as string) ?? 0;
+    return reply({ users }, 200, origin);
+  }
+
+  if (body.action === 'set_role') {
+    const role = String(body.role || '');
+    if (!ROLES.includes(role)) return reply({ error: 'Door aan la aqoon.' }, 400, origin);
+    const t = await getTarget();
+    if (!t?.profile) return reply({ error: 'Isticmaalaha lama helin.' }, 404, origin);
+    if (t.profile.role === role) return reply({ ok: true, unchanged: true }, 200, origin);
+    if (role !== 'maamule' && await lastAdmin(t.profile)) return reply({ error: LAST }, 409, origin);
+    const { error } = await admin.from('profiles').update({ role }).eq('id', targetId);
+    if (error) return reply({ error: friendly(error.message) }, 409, origin);
+    await log('bedelay doorka', `${t.name}: ${t.profile.role} → ${role}`, targetId);
+    return reply({ ok: true }, 200, origin);
+  }
+
+  if (body.action === 'set_active') {
+    const active = body.active === true;
+    const t = await getTarget();
+    if (!t?.profile) return reply({ error: 'Isticmaalaha lama helin.' }, 404, origin);
+    if (!active && await lastAdmin(t.profile)) return reply({ error: LAST }, 409, origin);
+    const { error } = await admin.from('profiles').update({ is_active: active }).eq('id', targetId);
+    if (error) return reply({ error: friendly(error.message) }, 409, origin);
+    // A blocked account can't sign in or refresh its session at all, rather
+    // than only seeing nothing. ~100 years; 'none' lifts it.
+    const ban = await admin.auth.admin.updateUserById(targetId, { ban_duration: active ? 'none' : '876000h' });
+    await log(active ? 'dib u furay akoonka' : 'joojiyay akoonka', t.name, targetId);
+    return reply({ ok: true, signin_blocked: !active && !ban.error }, 200, origin);
+  }
+
+  if (body.action === 'resend_confirm') {
+    const t = await getTarget();
+    if (!t?.user.email) return reply({ error: 'Isticmaalaha lama helin.' }, 404, origin);
+    if (t.user.email_confirmed_at) return reply({ error: 'Iimaylkan horay ayaa loo xaqiijiyay.' }, 400, origin);
+    // An invited person never chose a password: send a fresh link to choose
+    // one. Someone who signed up gets their confirmation email again.
+    if (t.user.invited_at) {
+      const link = await admin.auth.admin.generateLink({ type: 'recovery', email: t.user.email, options: { redirectTo } });
+      if (link.error) return reply({ error: 'Xiriirka lama samayn karin: ' + link.error.message }, 500, origin);
+      body.send_email = true;
+      const emailed = await emailLink('casuumaad', t.user.email, t.name, link.data.properties.action_link, t.profile?.role);
+      await log('mar kale u diray casuumaad', t.name, targetId);
+      return reply({ ok: true, link: link.data.properties.action_link, emailed }, 200, origin);
+    }
+    const anon = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
+    const back = redirectTo ? new URL('maamulka.html', redirectTo).toString() : undefined;
+    const { error } = await anon.auth.resend({ type: 'signup', email: t.user.email, options: { emailRedirectTo: back } });
+    if (error) {
+      const slow = error.status === 429;
+      return reply({ error: slow ? 'Hal daqiiqo sug ka hor intaadan mar kale dirin.' : 'Lama diri karin: ' + error.message }, slow ? 429 : 500, origin);
+    }
+    await log('mar kale u diray xaqiijinta', t.name, targetId);
+    return reply({ ok: true, emailed: true }, 200, origin);
+  }
+
+  if (body.action === 'confirm_email') {
+    const t = await getTarget();
+    if (!t) return reply({ error: 'Isticmaalaha lama helin.' }, 404, origin);
+    if (t.user.email_confirmed_at) return reply({ ok: true, unchanged: true }, 200, origin);
+    const { error } = await admin.auth.admin.updateUserById(targetId, { email_confirm: true });
+    if (error) return reply({ error: 'Lama xaqiijin karin: ' + error.message }, 500, origin);
+    await log('xaqiijiyay iimaylka', t.name, targetId);
+    return reply({ ok: true }, 200, origin);
+  }
+
+  if (body.action === 'reset_2fa') {
+    const t = await getTarget();
+    if (!t) return reply({ error: 'Isticmaalaha lama helin.' }, 404, origin);
+    const { data, error } = await admin.auth.admin.mfa.listFactors({ userId: targetId });
+    if (error) return reply({ error: 'Lama akhrin karin: ' + error.message }, 500, origin);
+    let removed = 0;
+    for (const f of data.factors) {
+      const d = await admin.auth.admin.mfa.deleteFactor({ id: f.id, userId: targetId });
+      if (!d.error) removed++;
+    }
+    await log('dib u dejiyay laba-tallaabada', `${t.name} (${removed})`, targetId);
+    return reply({ ok: true, removed }, 200, origin);
+  }
+
+  if (body.action === 'delete') {
+    const t = await getTarget();
+    if (!t?.user.email) return reply({ error: 'Isticmaalaha lama helin.' }, 404, origin);
+    // The administrator types the address, so a slip of the mouse deletes no one.
+    if (String(body.confirm_email || '').trim().toLowerCase() !== t.user.email.toLowerCase()) {
+      return reply({ error: 'Qor iimaylka qofka si sax ah si aad u xaqiijiso.' }, 400, origin);
+    }
+    if (await lastAdmin(t.profile)) return reply({ error: LAST }, 409, origin);
+    const { error } = await admin.auth.admin.deleteUser(targetId);
+    if (error) return reply({ error: friendly(error.message) }, 409, origin);
+    await admin.from('user_invites').delete().eq('email', t.user.email.toLowerCase());
+    // Their records stay (who-did-it fields become empty); the log keeps who it was.
+    await log('tirtiray akoonka', `${t.name} (${mask(t.user.email)})`, targetId);
+    return reply({ ok: true }, 200, origin);
   }
 
   return reply({ error: 'Hawl aan la aqoon.' }, 400, origin);

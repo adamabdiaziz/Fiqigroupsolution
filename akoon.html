@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="so"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Akoonkaaga — Fiqi Group</title>
+<meta name="theme-color" content="#1c3a30">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/png" href="assets/img/mark.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/portal.css">
+<link rel="stylesheet" href="css/auth.css">
+<!-- Read the confirmation link before the auth library consumes and clears it. -->
+<script>window.__authHash = location.hash; window.__authQuery = location.search;</script>
+</head>
+<body>
+
+<div class="auth-wrap">
+  <aside class="auth-aside">
+    <div class="auth-photo" role="img" aria-label="Haween Soomaaliyeed oo ku heesaya munaasabad lagu wareejinayo ceel cusub"></div>
+    <a href="index.html" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit">
+      <img src="assets/img/mark.png" alt="" style="height:44px;border-radius:9px;background:#fff;padding:3px">
+      <span><b style="display:block;font-size:19px;line-height:1.2;font-family:Spectral,Georgia,serif">Fiqi <em style="font-style:normal;color:#e8c97a">Group</em></b>
+        <span style="font-size:12px;color:rgba(255,255,255,.72)">Garasho Dhaqan iyo Guri Nabaddeed</span></span>
+    </a>
+    <div>
+      <span class="p-eyebrow" style="color:#e8c97a">Ku soo dhawoow</span>
+      <h2>Hal meel: tabarucyadaada, rasiidyadaada iyo bulshada.</h2>
+      <p>Akoonkaagu wuxuu kuu furayaa kooxaha wada-hadalka, khadka caawimaadda iyo wicitaannada kooxda Fiqi Group.</p>
+    </div>
+    <p style="font-size:12.5px;color:rgba(255,255,255,.58)">Sawirka: munaasabad wareejinta ceel bulsho · AMISOM, CC0</p>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <a class="auth-logo" href="index.html"><img src="assets/img/mark-wide.png" alt="" width="58" height="36"><b>Fiqi <em>Group</em></b></a>
+
+      <section id="s-loading">
+        <h1>Waa la xaqiijinayaa…</h1>
+        <p class="auth-lead">Fadlan sug daqiiqad.</p>
+      </section>
+
+      <section id="s-done" hidden>
+        <h1 id="doneTitle">Akoonkaaga waa diyaar</h1>
+        <p class="auth-lead" id="doneLead">Iimaylkaaga waa la xaqiijiyay.</p>
+        <div class="af" style="margin-top:22px;display:grid;gap:10px">
+          <a class="af-btn" id="openApp" href="fiqigroup://" style="text-decoration:none">Fur app-ka Fiqi Group</a>
+          <a class="af-btn af-btn-sec" id="onWeb" href="index.html" style="text-decoration:none">Ku sii wad website-ka</a>
+        </div>
+        <p class="pw-hint" style="margin-top:14px">App-ka kuma jiro taleefankaaga? Ku soo gal iimaylkaaga iyo furahaaga marka aad rakibto.</p>
+      </section>
+
+      <section id="s-bad" hidden>
+        <h1>Xiriirkan ma shaqaynayo</h1>
+        <p class="auth-lead" id="badLead">Xiriirka xaqiijinta hal mar ayaa la isticmaali karaa, waqti go’anna wuu dhacaa. Soo gal — haddii akoonku weli xaqiijin u baahan yahay, waxaa kuu muuqanaya badhan aad ku codsan karto xiriir cusub.</p>
+        <div class="af" style="margin-top:22px">
+          <a class="af-btn" href="soo-gal.html" style="text-decoration:none">Soo gal</a>
+        </div>
+      </section>
+
+      <div class="af-foot"><a href="index.html">&larr; Bogga hore</a><a href="siyaasadda.html">Asturnaanta</a></div>
+    </div>
+  </main>
+</div>
+
+<script type="module" src="js/akoon.js"></script>
+</body></html>

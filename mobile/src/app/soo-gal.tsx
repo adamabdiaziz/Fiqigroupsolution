@@ -14,6 +14,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Radius } from '@/constants/theme';
 import { SITE } from '@/lib/config';
 import { can, useSession } from '@/lib/session';
+import { signInWithGoogle } from '@/lib/google';
 import { friendly, supabase } from '@/lib/supabase';
 import { Icon } from '@/ui/icon';
 import { Button, Check, Field, Notice, Screen, Segmented, tap, Txt, useTheme } from '@/ui/kit';
@@ -64,6 +65,7 @@ function SignIn() {
   const { signIn } = useSession();
   const { mode: start } = useLocalSearchParams<{ mode?: string }>();
   const [mode, setMode] = useState<Mode>(start === 'signup' ? 'signup' : 'login');
+  const [gBusy, setGBusy] = useState(false);
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [name, setName] = useState('');
@@ -94,7 +96,7 @@ function SignIn() {
     setBusy(true); setErr(null);
     const { data, error } = await supabase.auth.signUp({
       email: email.trim().toLowerCase(), password: pw,
-      options: { data: { full_name: name.trim(), phone: phone.trim() || null }, emailRedirectTo: `${SITE}/maamulka.html` },
+      options: { data: { full_name: name.trim(), phone: phone.trim() || null }, emailRedirectTo: `${SITE}/akoon.html` },
     });
     setBusy(false);
     if (error) { tap('warning'); return setErr(/rate|many/i.test(error.message) ? 'Codsiyo badan. Sug dhowr daqiiqo.' : /password/i.test(error.message) ? 'Furahan lama aqbalin — dooro mid dheer.' : friendly(error, 'Akoonka lama samayn karin. Isku day mar kale.')); }
@@ -113,7 +115,7 @@ function SignIn() {
   };
   const resend = async () => {
     setBusy(true);
-    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${SITE}/maamulka.html` } });
+    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${SITE}/akoon.html` } });
     setBusy(false);
     if (error) setErr(/rate|many|seconds/i.test(error.message) ? 'Sug hal daqiiqo ka hor intaadan mar kale codsan.' : 'Lama diri karin.');
     else setOk('Waa la diray. Eeg sanduuqaaga (iyo Spam).');
@@ -177,6 +179,21 @@ function SignIn() {
       {ok ? <Notice tone="ok" text={ok} /> : null}
       {mode === 'login' ? <Button title="Soo gal" icon="lock" loading={busy} onPress={login} /> : null}
       {mode === 'signup' ? <Button title="Samee akoon" icon="user" loading={busy} onPress={signup} haptic="medium" /> : null}
+      {mode !== 'forgot' ? (
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ flex: 1, height: 1, backgroundColor: t.line }} />
+            <Text style={{ color: t.muted, fontSize: 13 }}>ama</Text>
+            <View style={{ flex: 1, height: 1, backgroundColor: t.line }} />
+          </View>
+          <Button title="Ku sii wad Google" kind="secondary" icon="globe" loading={gBusy} onPress={async () => {
+            setErr(null); setGBusy(true);
+            const e = await signInWithGoogle();
+            setGBusy(false);
+            if (e) setErr(e);
+          }} />
+        </>
+      ) : null}
       {mode === 'forgot' ? (
         <>
           <Button title="Ii soo dir xiriirka" icon="send" loading={busy} onPress={forgot} />

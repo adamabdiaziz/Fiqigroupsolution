@@ -252,7 +252,7 @@ $('suForm').addEventListener('submit', async (e) => {
   busy($('suBtn'), true);
   const { data, error } = await supabase.auth.signUp({
     email, password: pw,
-    options: { data: { full_name: name, phone: phone || null }, emailRedirectTo: back('maamulka.html') },
+    options: { data: { full_name: name, phone: phone || null }, emailRedirectTo: back('akoon.html') },
   });
   busy($('suBtn'), false, 'Samee akoon');
   if (error) {
@@ -275,7 +275,7 @@ $('suForm').addEventListener('submit', async (e) => {
 $('resendBtn').addEventListener('click', async () => {
   if (!pending) { show('pw'); return; }
   busy($('resendBtn'), true);
-  const { error } = await supabase.auth.resend({ type: 'signup', email: pending, options: { emailRedirectTo: back('maamulka.html') } });
+  const { error } = await supabase.auth.resend({ type: 'signup', email: pending, options: { emailRedirectTo: back('akoon.html') } });
   busy($('resendBtn'), false, 'Mar kale ii soo dir');
   $('checkMsg').className = error ? 'af-msg bad' : 'af-msg ok';
   say('checkMsg', error ? (error.status === 429 ? 'Sug hal daqiiqo ka hor intaadan mar kale codsan.' : 'Lama diri karin. Isku day mar kale.') : 'Waa la diray. Eeg sanduuqaaga (iyo Spam).');

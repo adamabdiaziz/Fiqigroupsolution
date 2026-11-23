@@ -73,15 +73,15 @@ text is preserved in the header comment of
 ## mobile/assets/images/photos/ (the Expo app)
 
 The app reuses the website photos above, plus these. All are public domain
-or CC0, and each one is captioned where it appears (onboarding pages and the
-home screen) with place and source.
+or CC0, and each one is captioned where it appears in the onboarding pages
+with place and source (the page-2 photo fan carries one line crediting all three).
 
 | File | Shows | Source | Licence | Used in |
 |---|---|---|---|---|
 | `acacia-dusk.webp` | An acacia tree silhouetted at dusk — taken in **Tanzania**, used for the brand tree, captioned as such | [John Storr](https://commons.wikimedia.org/wiki/File:Acacia_At_Dusk.jpg) | Public domain | Onboarding page 1 |
-| `geel-juba.webp` | Camels drinking at the river, Yontoy, Lower Juba, 2021 | [UNSOM / UN Photo](https://commons.wikimedia.org/wiki/File:Lower_Juba_region_camels_caravan.jpg) | Public domain | Onboarding page 2, home "Bulshada" card |
-| `tooxin-xeeb.webp` | The coastal town of Tooxin, Bari, Puntland, from above | [Abdirahman Shire](https://commons.wikimedia.org/wiki/File:Somalia,_Puntland,_Bari,_Tooxin_(01).jpg) | Public domain | Onboarding page 3 |
-| `haweeney.webp` | A woman listening at a community meeting, Mogadishu, 2013 | [AMISOM Public Information](https://commons.wikimedia.org/wiki/File:2013_06_06_SRSG_Kay_Somali_Women-17_(8976114709).jpg) | CC0 | Onboarding page 4 |
+| `geel-juba.webp` | Camels drinking at the river, Yontoy, Lower Juba, 2021 | [UNSOM / UN Photo](https://commons.wikimedia.org/wiki/File:Lower_Juba_region_camels_caravan.jpg) | Public domain | Onboarding page 2 (photo fan) |
+| `tooxin-xeeb.webp` | The coastal town of Tooxin, Bari, Puntland, from above | [Abdirahman Shire](https://commons.wikimedia.org/wiki/File:Somalia,_Puntland,_Bari,_Tooxin_(01).jpg) | Public domain | Onboarding page 2 (photo fan) |
+| `haweeney.webp` | A woman listening at a community meeting, Mogadishu, 2013 | [AMISOM Public Information](https://commons.wikimedia.org/wiki/File:2013_06_06_SRSG_Kay_Somali_Women-17_(8976114709).jpg) | CC0 | Not used at present (kept for later) |
 
 The three landscapes were given a light colour lift (+10–12% saturation) when
 resized; the portrait is unedited. **Considered and not used:** close-up

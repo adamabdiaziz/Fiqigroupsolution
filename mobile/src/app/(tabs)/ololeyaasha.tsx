@@ -1,17 +1,18 @@
 /** Ololeyaasha — every published campaign, open first, with search and filters, as a ledger list. */
 import { useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { CampaignCard } from '@/components/campaign';
-import { catColor, Radius } from '@/constants/theme';
+import { Radius } from '@/constants/theme';
 import { getCampaigns, useLoad } from '@/lib/api';
-import { moneyShort } from '@/lib/format';
-import { Icon } from '@/ui/icon';
-import { Empty, Notice, Screen, Segmented, Skeleton, tap, Txt, useTheme } from '@/ui/kit';
+import { Icon, type IconName } from '@/ui/icon';
+import { Empty, hair, Notice, Screen, Skeleton, tap, useTheme } from '@/ui/kit';
 
 type Filter = 'furan' | 'dhow' | 'xiran' | 'all';
+const STATUS: [Filter, string][] = [['furan', 'Furan'], ['dhow', 'Dhow yoolka'], ['xiran', 'La xiray'], ['all', 'Dhammaan']];
+const CATS: [string, IconName][] = [['Biyo', 'water'], ['Caafimaad', 'heart'], ['Cunto', 'inbox'], ['Hoy', 'home'], ['Waxbarasho', 'report'], ['Nabad', 'shield']];
 
 export default function Campaigns() {
   const t = useTheme();
@@ -29,30 +30,23 @@ export default function Campaigns() {
       .filter((c) => !s || [c.title, c.category, c.location, c.summary].some((x) => String(x || '').toLowerCase().includes(s)))
       .sort((a, b) => f === 'dhow' ? Number(b.percent_funded) - Number(a.percent_funded) : (a.status === 'furan' ? 0 : 1) - (b.status === 'furan' ? 0 : 1));
   }, [data, f, q, qayb]);
-  const raised = (data || []).reduce((s, c) => s + Number(c.total_raised || 0), 0);
 
   return (
     <Screen top refreshing={refreshing} onRefresh={refresh}>
-      <View style={{ gap: 8, paddingTop: 8 }}>
-        <Txt v="display">Ololeyaasha</Txt>
-        <Txt v="body">{data ? `${data.length} olole · ${moneyShort(raised)} la ururiyay. Lacag kasta iyo kharash kasta waa muuqdaan.` : 'Lacag kasta iyo kharash kasta waa muuqdaan.'}</Txt>
-      </View>
-
-      <View style={{ gap: 4 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: t.surface2, borderWidth: 2, borderColor: t.line, borderRadius: Radius.md, paddingHorizontal: 14, minHeight: 50 }}>
-          <Icon name="search" size={19} color={t.muted} width={2.2} />
+      <View style={{ gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: t.surface2, borderRadius: Radius.pill, paddingHorizontal: 15, height: 44 }}>
+          <Icon name="search" size={19} color={t.muted} width={1.9} />
           <TextInput value={q} onChangeText={setQ} placeholder="Raadi olole, goob, nooc" placeholderTextColor={t.muted}
             style={{ flex: 1, fontSize: 16, color: t.ink }} returnKeyType="search" accessibilityLabel="Raadi" />
         </View>
-        {qayb ? (
-          <Pressable onPress={() => { tap(); router.setParams({ qayb: '' }); }} accessibilityRole="button" accessibilityLabel={`Ka saar ${qayb}`} hitSlop={8}
-            style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, paddingLeft: 12, paddingRight: 10, paddingVertical: 7, borderRadius: Radius.pill, backgroundColor: catColor(qayb).c }}>
-            <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14 }}>{qayb}</Text>
-            <Icon name="close" size={14} color="#FFFFFF" width={2.6} />
-          </Pressable>
-        ) : null}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: 'center', paddingRight: 20 }} style={{ marginRight: -20 }}>
+          {STATUS.map(([v, l]) => <FilterChip key={v} label={l} on={f === v} onPress={() => setF(v)} role="tab" />)}
+          <View style={{ width: hair * 2, height: 22, backgroundColor: t.line2, marginHorizontal: 4 }} />
+          {CATS.map(([name, icon]) => (
+            <FilterChip key={name} label={name} icon={icon} on={qayb === name} onPress={() => router.setParams({ qayb: qayb === name ? '' : name })} />
+          ))}
+        </ScrollView>
       </View>
-      <Segmented<Filter> options={[['furan', 'Furan'], ['dhow', 'Dhow yoolka'], ['xiran', 'La xiray'], ['all', 'Dhammaan']]} value={f} onChange={setF} />
 
       {error ? <Notice tone="warn" text={error} /> : null}
       {loading ? <View style={{ gap: 16 }}>{[0, 1].map((i) => <Skeleton key={i} h={300} r={Radius.xl} />)}</View> : list.length ? (
@@ -63,5 +57,17 @@ export default function Campaigns() {
         <Empty icon="search" title={q ? 'Waxba lama helin' : 'Halkan weli olole ma jiro'} text={q ? 'Isku day eray kale.' : 'Marka olole la furo, halkan ayuu ka muuqanayaa.'} />
       )}
     </Screen>
+  );
+}
+
+function FilterChip({ label, on, onPress, icon, role = 'checkbox' }: { label: string; on: boolean; onPress: () => void; icon?: IconName; role?: 'tab' | 'checkbox' }) {
+  const t = useTheme();
+  return (
+    <Pressable onPress={() => { tap(); onPress(); }} accessibilityRole={role} accessibilityState={role === 'tab' ? { selected: on } : { checked: on }} accessibilityLabel={label}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, height: 36, paddingHorizontal: icon ? 13 : 15, borderRadius: Radius.pill,
+        backgroundColor: on ? t.ink : t.surface2, opacity: pressed ? 0.75 : 1 })}>
+      {icon ? <Icon name={on ? 'check' : icon} size={15} color={on ? '#FFFFFF' : t.ink2} width={1.9} /> : null}
+      <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: on ? '600' : '500', color: on ? '#FFFFFF' : t.ink2 }}>{label}</Text>
+    </Pressable>
   );
 }

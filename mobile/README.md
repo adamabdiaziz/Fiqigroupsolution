@@ -60,6 +60,28 @@ same ones the website ships. They can be overridden with
 `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY`. Never put the
 service-role key or any secret in the app.
 
+## Google sign-in
+
+In app builds (not Expo Go) "Continue with Google" opens the phone's own
+Google account picker — no browser — using
+`@react-native-google-signin/google-signin`. Google returns an ID token for the
+**Web** client in `GOOGLE_WEB_CLIENT_ID` (`src/lib/config.ts`, public), and
+Supabase signs the person in with it.
+
+- **Android:** Google Cloud → Credentials → *Create OAuth client ID* →
+  Android, package `org.fiqigroup.app`, and the SHA-1 of the signing key.
+  Get it with `npx eas-cli@latest credentials -p android` (one client per
+  key: development/preview build key, and the Play App Signing key from the
+  Play Console once published). Without it Google answers `DEVELOPER_ERROR`.
+  No Firebase and no `google-services.json` are needed.
+- **iOS** (when an iOS build is made): create an iOS OAuth client for bundle
+  id `org.fiqigroup.app`, add its client ID to Supabase → Auth → Google
+  (*Client IDs*, comma-separated after the web one), and add the plugin to
+  `app.json` with the reversed client ID:
+  `["@react-native-google-signin/google-signin", { "iosUrlScheme": "com.googleusercontent.apps.…" }]`.
+- **Expo Go** can't contain the native module, so there it falls back to a
+  secure in-app browser that returns to the app.
+
 ## Layout
 
 ```

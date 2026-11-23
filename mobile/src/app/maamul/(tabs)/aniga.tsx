@@ -24,7 +24,7 @@ export default function StaffMe() {
   const vols = desk?.volunteers || [];
   return (
     <StaffScroll header={
-      <StaffHeader eyebrow="Akoonkayga" title={profile!.full_name} right={<Avatar name={profile!.full_name} size={54} />}>
+      <StaffHeader title={profile!.full_name} sub={ROLE_LABEL[profile!.role]} right={<Avatar name={profile!.full_name} size={54} />}>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Stat dark icon="shield" n={ROLE_LABEL[profile!.role]} l="Doorka" />
           <Stat dark icon="lock" n={factorId ? 'Shidan' : 'Dami'} l="Xaqiijin labaad" warn={!factorId} />

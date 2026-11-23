@@ -12,6 +12,7 @@ import { Radius } from '@/constants/theme';
 import { type Campaign, getCampaigns, getUpdates, publicFile, type Support, useLoad } from '@/lib/api';
 import { ago, moneyShort } from '@/lib/format';
 import { friendly, supabase } from '@/lib/supabase';
+import { Icon } from '@/ui/icon';
 import { Avatar, Button, Card, Check, Empty, Field, hair, Notice, Screen, Segmented, Skeleton, Tactile, tap, Txt, useTheme } from '@/ui/kit';
 import { useToast } from '@/ui/toast';
 
@@ -22,6 +23,7 @@ type Item =
   | { kind: 'new'; at: string; id: string; slug: string; campaign: string; summary: string | null; category: string };
 
 export default function Community() {
+  const t = useTheme();
   const [f, setF] = useState<'all' | 'news' | 'words'>('all');
   const [composer, setComposer] = useState(false);
   const { data, loading, refreshing, refresh } = useLoad(async () => {
@@ -49,17 +51,17 @@ export default function Community() {
 
   return (
     <Screen top refreshing={refreshing} onRefresh={refresh}>
-      <View style={{ gap: 6, paddingTop: 6 }}>
-        <Txt v="display">Bulshada</Txt>
-        <Txt>Horumarka mashaariicda, guulaha la gaaray, iyo erayada taageerada ee dadka.</Txt>
-      </View>
-
-      <View style={{ gap: 12 }}>
-        <Button title={composer ? 'Xir' : 'Qor erayo taageero'} kind="secondary" icon={composer ? 'close' : 'edit'} onPress={() => setComposer((v) => !v)} />
+      <View style={{ gap: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1 }}><Segmented options={[['all', 'Dhammaan'], ['news', 'Warka'], ['words', 'Erayada']]} value={f} onChange={setF} /></View>
+          <Pressable onPress={() => { tap(); setComposer((v) => !v); }} accessibilityRole="button" accessibilityLabel={composer ? 'Xir' : 'Qor erayo taageero'}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 13, borderRadius: Radius.pill, backgroundColor: composer ? t.surface2 : t.ink }}>
+            <Icon name={composer ? 'close' : 'edit'} size={15} color={composer ? t.ink : '#FFFFFF'} width={2} />
+            <Text style={{ fontSize: 14, fontWeight: '600', color: composer ? t.ink : '#FFFFFF' }}>{composer ? 'Xir' : 'Qor'}</Text>
+          </Pressable>
+        </View>
         {composer && data ? <Composer camps={data.camps.filter((c) => c.status === 'furan')} onDone={() => setComposer(false)} /> : null}
       </View>
-
-      <Segmented options={[['all', 'Dhammaan'], ['news', 'Warka'], ['words', 'Erayada']]} value={f} onChange={setF} />
 
       {loading ? <View style={{ gap: 14 }}>{[0, 1, 2].map((i) => <Skeleton key={i} h={140} r={Radius.lg} />)}</View> : items.length ? (
         <View key={f} style={{ gap: 14 }}>

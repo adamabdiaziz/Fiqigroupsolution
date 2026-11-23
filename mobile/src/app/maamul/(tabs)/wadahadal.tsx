@@ -40,7 +40,7 @@ export default function Inbox() {
 
   return (
     <StaffScroll refreshing={refreshing} onRefresh={() => { refresh(); loadReports(); }} header={
-      <StaffHeader eyebrow="Wada-hadal" title="Fariimaha" sub={waiting ? `${waiting} qof ayaa sugaya jawaab. Ujeeddadu waa saacad gudaheed.` : 'Qof jawaab sugaya ma jiro.'} />
+      <StaffHeader sub={waiting ? `${waiting} qof ayaa sugaya jawaab. Ujeeddadu waa saacad gudaheed.` : 'Qof jawaab sugaya ma jiro.'} />
     }>
       <Segmented<Tab> options={[['caawimaad', `Caawimaad${waiting ? ` · ${waiting}` : ''}`], ['kooxaha', 'Kooxaha'], ['warbixinno', `Warbixinno${newReports ? ` · ${newReports}` : ''}`]]} value={tab} onChange={setTab} />
 

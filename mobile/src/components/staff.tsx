@@ -12,19 +12,21 @@ import { CASE_STATUS, type Case, needName } from '@/lib/staff';
 import { Icon, type IconName } from '@/ui/icon';
 import { hair, Tag, tap, Txt, useTheme } from '@/ui/kit';
 
-export function StaffHeader({ eyebrow, title, sub, right, children }: { eyebrow: string; title: string; sub?: string; right?: React.ReactNode; children?: React.ReactNode }) {
+export function StaffHeader({ eyebrow, title, sub, right, children }: { eyebrow?: string; title?: string; sub?: string; right?: React.ReactNode; children?: React.ReactNode }) {
   const ins = useSafeAreaInsets();
   return (
     <View style={{ paddingTop: ins.top + 12, paddingHorizontal: Space.xl }}>
       <View style={{ width: '100%', maxWidth: MaxWidth, alignSelf: 'center', gap: 16 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-          <View style={{ flex: 1, gap: 3 }}>
-            <Txt v="eyebrow">{eyebrow}</Txt>
-            <Txt v="display">{title}</Txt>
-            {sub ? <Txt v="small" style={{ marginTop: 2 }}>{sub}</Txt> : null}
+        {eyebrow || title || sub || right ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flex: 1, gap: 3 }}>
+              {eyebrow ? <Txt v="eyebrow">{eyebrow}</Txt> : null}
+              {title ? <Txt v="h1">{title}</Txt> : null}
+              {sub ? <Txt v="small" style={{ marginTop: 2 }}>{sub}</Txt> : null}
+            </View>
+            {right}
           </View>
-          {right}
-        </View>
+        ) : null}
         {children}
       </View>
     </View>

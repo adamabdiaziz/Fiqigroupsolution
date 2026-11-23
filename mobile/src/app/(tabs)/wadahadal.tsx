@@ -27,13 +27,11 @@ function ChatsHome({ staff }: { staff: boolean }) {
   const ins = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <View style={{ paddingTop: ins.top + 8, paddingLeft: 16, paddingRight: 6, paddingBottom: 6, flexDirection: 'row', alignItems: 'center' }}>
-        <Text style={{ flex: 1, fontSize: 26, fontWeight: '700', color: '#111B21', letterSpacing: -0.4 }}>Wada-hadal</Text>
-        <TopIcon icon="phone" label="Wicitaannada" onPress={() => router.push('/wicitaannada')} />
-        <TopIcon icon="people" label="Kooxaha" onPress={() => router.push('/kooxo')} />
-      </View>
-      <ScrollView contentContainerStyle={{ paddingBottom: 110 }}>
-        <ChatList staff={staff} />
+      <ScrollView contentContainerStyle={{ paddingTop: ins.top + 10, paddingBottom: 110 }} keyboardShouldPersistTaps="handled">
+        <ChatList staff={staff} actions={<>
+          <TopIcon icon="phone" label="Wicitaannada" onPress={() => router.push('/wicitaannada')} />
+          <TopIcon icon="people" label="Kooxaha" onPress={() => router.push('/kooxo')} />
+        </>} />
       </ScrollView>
       <Pressable onPress={() => { tap('medium'); router.push('/fariin-cusub'); }} accessibilityRole="button" accessibilityLabel="Fariin cusub"
         style={({ pressed }) => ({ position: 'absolute', right: 16, bottom: 18, width: 56, height: 56, borderRadius: 16, backgroundColor: WA.accent,

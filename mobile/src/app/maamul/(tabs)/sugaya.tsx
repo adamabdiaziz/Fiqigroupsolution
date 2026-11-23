@@ -39,7 +39,7 @@ export default function Waiting() {
   };
 
   return (
-    <StaffScroll refreshing={refreshing} onRefresh={refresh} header={<StaffHeader eyebrow="Go’aanno" title="Sugaya" sub="Kuwa ugu da’da weyn ayaa kor ka jira." />}>
+    <StaffScroll refreshing={refreshing} onRefresh={refresh} header={<StaffHeader sub="Kuwa ugu da’da weyn ayaa kor ka jira." />}>
       {approver ? (
         <View style={{ gap: 10 }}>
           <Txt v="eyebrow">Kharash sugaya ansixin · {toApprove.length}</Txt>

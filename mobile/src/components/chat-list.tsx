@@ -28,7 +28,7 @@ const when = (iso: string) => {
 
 type Filter = 'all' | 'unread' | 'groups';
 
-export function ChatList({ staff, onCount }: { staff: boolean; onCount?: (unread: number) => void }) {
+export function ChatList({ staff, onCount, actions }: { staff: boolean; onCount?: (unread: number) => void; actions?: React.ReactNode }) {
   const t = useTheme();
   const toast = useToast();
   const [items, setItems] = useState<ChatItem[] | null>(null);
@@ -63,10 +63,13 @@ export function ChatList({ staff, onCount }: { staff: boolean; onCount?: (unread
 
   return (
     <View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, paddingHorizontal: 14, height: 44, borderRadius: 22, backgroundColor: '#F0F2F5' }}>
-        <Icon name="search" size={19} color={WA.meta} width={1.9} />
-        <TextInput value={q} onChangeText={setQ} placeholder="Raadi" placeholderTextColor={WA.meta} accessibilityLabel="Raadi wada-hadal"
-          style={{ flex: 1, fontSize: 16.5, color: '#111B21' }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: actions ? 6 : 16, gap: 2 }}>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, height: 44, borderRadius: 22, backgroundColor: '#F0F2F5' }}>
+          <Icon name="search" size={19} color={WA.meta} width={1.9} />
+          <TextInput value={q} onChangeText={setQ} placeholder="Raadi" placeholderTextColor={WA.meta} accessibilityLabel="Raadi wada-hadal"
+            style={{ flex: 1, fontSize: 16.5, color: '#111B21' }} />
+        </View>
+        {actions}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
         {([['all', 'Dhammaan'], ['unread', unreadCount ? `Aan la akhrin ${unreadCount}` : 'Aan la akhrin'], ['groups', 'Kooxo']] as [Filter, string][]).map(([k, l]) => {

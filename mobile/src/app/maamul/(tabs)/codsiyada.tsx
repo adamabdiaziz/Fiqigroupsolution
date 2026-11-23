@@ -29,7 +29,7 @@ export default function Cases() {
 
   return (
     <StaffScroll refreshing={refreshing} onRefresh={refresh} header={
-      <StaffHeader eyebrow="Adeegga bulshada" title="Codsiyada" sub="Xog qarsoodi ah. Go’aan kasta waxaa la qoraa sababtiisa.">
+      <StaffHeader>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Stat dark icon="inbox" n={all.filter((c) => c.status === 'cusub').length} l="Cusub" warn={all.some((c) => c.status === 'cusub')} />
           <Stat dark icon="alert" n={all.filter((c) => c.urgency === 'degdeg' && ['cusub', 'la eegayaa'].includes(c.status)).length} l="Degdeg" />
@@ -37,7 +37,7 @@ export default function Cases() {
         </View>
       </StaffHeader>
     }>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: t.surface, borderWidth: 1, borderColor: t.line2, borderRadius: Radius.md, paddingHorizontal: 14, minHeight: 48 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: t.surface2, borderRadius: Radius.pill, paddingHorizontal: 15, height: 44 }}>
         <Icon name="search" size={18} color={t.muted} />
         <TextInput value={q} onChangeText={setQ} placeholder="Magac, tuulo, tixraac…" placeholderTextColor={t.muted} style={{ flex: 1, fontSize: 16, color: t.ink }} accessibilityLabel="Raadi codsi" />
       </View>

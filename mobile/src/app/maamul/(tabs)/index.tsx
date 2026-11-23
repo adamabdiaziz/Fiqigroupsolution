@@ -12,7 +12,7 @@ import { Radius } from '@/constants/theme';
 import { useDesk } from '@/lib/desk';
 import { ago, moneyCompact, moneyShort } from '@/lib/format';
 import { MONTHS_SO } from '@/lib/member';
-import { ROLE_LABEL, useSession } from '@/lib/session';
+import { useSession } from '@/lib/session';
 import { Card, Empty, Skeleton, Txt, useTheme } from '@/ui/kit';
 
 export default function Dashboard() {
@@ -31,7 +31,7 @@ export default function Dashboard() {
 
   return (
     <StaffScroll refreshing={refreshing} onRefresh={refresh} header={
-      <StaffHeader eyebrow={`${ROLE_LABEL[role]} · Goobta shaqada`} title={`${hour < 12 ? 'Subax wanaagsan' : hour < 17 ? 'Galab wanaagsan' : 'Fiid wanaagsan'}, ${profile!.full_name.split(' ')[0]}`}
+      <StaffHeader title={`${hour < 12 ? 'Subax wanaagsan' : hour < 17 ? 'Galab wanaagsan' : 'Fiid wanaagsan'}, ${profile!.full_name.split(' ')[0]}`}
         sub={counts.approve + counts.cases + counts.chat ? `${counts.approve + counts.cases + counts.chat} shay ayaa ku sugaya maanta.` : 'Wax kuu sugaya ma jiro — mahadsanid.'}>
         {loading ? <Skeleton h={80} r={18} /> : (
           <Animated.View entering={FadeInUp.duration(400)} style={{ flexDirection: 'row', gap: 8 }}>

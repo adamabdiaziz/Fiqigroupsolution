@@ -1,9 +1,9 @@
 /**
  * Aniga — "me". What it shows depends on who is signed in:
- *   nobody   a green sign-in card, then services, saved items, contact
- *   xubin    their membership card (total given, months paid), their gifts
- *   staff    a card that opens their workspace
- * Rows sit in white cards with coloured icon tiles, grouped by purpose.
+ *   nobody   a short invitation to join, then the same services
+ *   xubin    total given, months paid, their gifts
+ *   staff    their name and a button to their workspace
+ * Then plain rows grouped by purpose: services, saved, contact, about.
  */
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -19,9 +19,10 @@ import { receipts, saved } from '@/lib/prefs';
 import { can, ROLE_LABEL, useSession } from '@/lib/session';
 import { friendly, supabase } from '@/lib/supabase';
 import { Icon, type IconName } from '@/ui/icon';
-import { Avatar, Button, Card, Field, ListRow, Notice, Screen, Skeleton, tap, Txt, useTheme } from '@/ui/kit';
+import { Avatar, Button, Field, ListRow, Notice, Screen, Skeleton, tap, Txt, useTheme } from '@/ui/kit';
 
 export default function Me() {
+  const t = useTheme();
   const { session, profile, signOut } = useSession();
   const [local, setLocal] = useState({ saved: saved.list(), receipts: receipts.list() });
   useFocusEffect(useCallback(() => { setLocal({ saved: saved.list(), receipts: receipts.list() }); }, []));
@@ -31,62 +32,65 @@ export default function Me() {
 
   return (
     <Screen top>
-      <Txt v="display" style={{ paddingTop: 6 }}>Aniga</Txt>
-
       {!session ? (
-        <Card style={{ gap: 14 }}>
-          <View style={{ gap: 4 }}>
-            <Txt v="h2">Ku biir Fiqi Group</Txt>
-            <Txt>Akoon bilaash ah: tabarucyadaada iyo rasiidyadaada meel keliya, wada-hadal joogto ah iyo wicitaan kooxda.</Txt>
+        <View style={{ gap: 16, paddingTop: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: t.surface2, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="user" size={26} color={t.ink2} width={1.7} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt v="h2">Ku biir Fiqi Group</Txt>
+              <Txt v="small">Tabarucyadaada, rasiidyada iyo wada-hadalka — meel keliya.</Txt>
+            </View>
           </View>
-          <Button title="Samee akoon" icon="user" onPress={() => router.push({ pathname: '/soo-gal', params: { mode: 'signup' } })} />
-          <Button title="Horay akoon u leeyahay? Soo gal" kind="secondary" small onPress={() => router.push('/soo-gal')} />
-          <Txt v="small" center>Deeq iyo codsi caawimaad looma baahna akoon.</Txt>
-        </Card>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button title="Samee akoon" full={false} style={{ flex: 1 }} onPress={() => router.push({ pathname: '/soo-gal', params: { mode: 'signup' } })} />
+            <Button title="Soo gal" kind="secondary" full={false} style={{ flex: 1 }} onPress={() => router.push('/soo-gal')} />
+          </View>
+        </View>
       ) : staff ? (
-        <Card style={{ gap: 14 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Avatar name={profile?.full_name} size={52} />
+        <View style={{ gap: 16, paddingTop: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <Avatar name={profile?.full_name} size={56} />
             <View style={{ flex: 1, gap: 2 }}>
               <Txt v="h2">{profile?.full_name}</Txt>
-              <Txt v="small" style={{ fontWeight: '600' }}>{ROLE_LABEL[profile!.role]}</Txt>
+              <Txt v="small">{ROLE_LABEL[profile!.role]}</Txt>
             </View>
           </View>
           <Button title="Fur goobta shaqada" icon="grid" onPress={() => router.replace('/maamul')} />
-        </Card>
+        </View>
       ) : member ? <Membership pid={profile!.id} name={profile!.full_name} /> : null}
 
       <Group title="Adeegyada">
-        <Row first icon="hand" tint="Caafimaad" title="Codso caawimaad" sub="Caafimaad, aas, cunto, hoy, biyo" onPress={() => router.push('/caawimaad')} />
-        <Row icon="people" tint="Hoy" title="Noqo mutadawac" sub="Waqtigaaga iyo xirfaddaada" onPress={() => router.push('/mutadawac')} />
-        <Row icon="calc" tint="Cunto" title="Xisaabi zakada" sub="2.5% · nisaabka dahabka" onPress={() => router.push('/zakat')} />
+        <Row first icon="hand" title="Codso caawimaad" sub="Caafimaad, aas, cunto, hoy, biyo" onPress={() => router.push('/caawimaad')} />
+        <Row icon="people" title="Noqo mutadawac" onPress={() => router.push('/mutadawac')} />
+        <Row icon="calc" title="Xisaabi zakada" onPress={() => router.push('/zakat')} />
       </Group>
 
-      <Group title="Kaydkayga" note="Waxa ku kaydsan taleefankan oo keliya.">
+      <Group title="Kaydkayga">
         {local.saved.length ? local.saved.slice(0, 5).map((s, i) => (
-          <Row key={s.slug} first={i === 0} icon="bookmark" tint="Biyo" title={s.title} sub={`La keydiyay ${soDate(s.at)}`} onPress={() => router.push({ pathname: '/olole/[slug]', params: { slug: s.slug } })} />
-        )) : <Row first icon="bookmark" tint="Biyo" title="Ololayaasha aan keydiyay" sub="Riix calaamadda keydinta ee bogga ololaha" />}
+          <Row key={s.slug} first={i === 0} icon="bookmark" title={s.title} sub={`La keydiyay ${soDate(s.at)}`} onPress={() => router.push({ pathname: '/olole/[slug]', params: { slug: s.slug } })} />
+        )) : <Row first icon="bookmark" title="Ololayaasha aan keydiyay" sub="Riix calaamadda keydinta ee bogga ololaha" />}
         {local.receipts.slice(0, 5).map((r) => (
-          <Row key={r.token} icon="receipt" tint="Kale" title={`${money(r.amount)} · ${r.title}`} sub={`Rasiid · ${soDate(r.at)}`} onPress={() => router.push({ pathname: '/rasiid/[token]', params: { token: r.token } })} />
+          <Row key={r.token} icon="receipt" title={`${money(r.amount)} · ${r.title}`} sub={`Rasiid · ${soDate(r.at)}`} onPress={() => router.push({ pathname: '/rasiid/[token]', params: { token: r.token } })} />
         ))}
       </Group>
 
-      <FollowAll />
-
       <Group title="Nala soo xiriir">
-        <Row first icon="chat" tint="Kale" title="Wada-hadal" sub="Fariin u dir kooxda" onPress={() => router.push('/wadahadal')} />
-        {org?.phone ? <Row icon="phone" tint="Biyo" title="Wac" sub={org.phone} onPress={() => Linking.openURL(`tel:+${intlPhone(org.phone)}`)} /> : null}
-        {org?.whatsapp || org?.phone ? <Row icon="wa" tint="Kale" title="WhatsApp" sub={org?.whatsapp || org?.phone || ''} onPress={() => Linking.openURL(`https://wa.me/${intlPhone(org?.whatsapp || org?.phone)}`)} /> : null}
-        <Row icon="globe" tint="Waxbarasho" title="Website-ka" sub={SITE.replace('https://', '')} onPress={() => Linking.openURL(SITE)} />
+        <Row first icon="chat" title="Wada-hadal" onPress={() => router.push('/wadahadal')} />
+        {org?.phone ? <Row icon="phone" title="Wac" sub={org.phone} onPress={() => Linking.openURL(`tel:+${intlPhone(org.phone)}`)} /> : null}
+        {org?.whatsapp || org?.phone ? <Row icon="wa" title="WhatsApp" sub={org?.whatsapp || org?.phone || ''} onPress={() => Linking.openURL(`https://wa.me/${intlPhone(org?.whatsapp || org?.phone)}`)} /> : null}
+        <FollowRow email0={session?.user.email || ''} />
       </Group>
 
       <Group title="Ku saabsan">
-        <Row first icon="shield" tint="Kale" title="Sida aan u xisaabtanno" sub="Labo qof ayaa ansixiya kharash kasta" onPress={() => Linking.openURL(`${SITE}/xisaabtanka.html`)} />
-        <Row icon="lock" tint="Aas" title="Asturnaanta" sub="Xogtaada iyo xuquuqdaada" onPress={() => Linking.openURL(`${SITE}/siyaasadda.html`)} />
-        <Row icon="sparkle" tint="Cunto" title="Dib u eeg hordhaca" sub="Bogagga soo dhaweynta" onPress={() => router.push('/ku-soo-dhawoow')} />
+        <Row first icon="shield" title="Sida aan u xisaabtanno" onPress={() => Linking.openURL(`${SITE}/xisaabtanka.html`)} />
+        <Row icon="lock" title="Asturnaanta" onPress={() => Linking.openURL(`${SITE}/siyaasadda.html`)} />
+        <Row icon="globe" title="Website-ka" sub={SITE.replace('https://', '')} onPress={() => Linking.openURL(SITE)} />
+        <Row icon="sparkle" title="Dib u eeg hordhaca" onPress={() => router.push('/ku-soo-dhawoow')} />
       </Group>
 
-      {session ? <Button title="Ka bax" kind="secondary" icon="logout" onPress={signOut} /> : null}
+      {session ? <Button title="Ka bax" kind="ghost" icon="logout" onPress={signOut} /> : null}
       <Txt v="small" center>Fiqi Group · Garasho Dhaqan iyo Guri Nabaddeed</Txt>
     </Screen>
   );
@@ -127,7 +131,7 @@ function Membership({ pid, name }: { pid: string; name: string }) {
       {data?.gifts.length ? (
         <Group title="Tabarucyadayda">
           {data.gifts.slice(0, 8).map((g, i) => (
-            <Row key={g.id} first={i === 0} icon={g.status === 'la helay' ? 'receipt' : 'clock'} tint={g.status === 'la helay' ? 'Kale' : 'Cunto'} title={`${money(g.amount, g.currency)} · ${data.title[g.campaign_id] || 'Olole'}`}
+            <Row key={g.id} first={i === 0} icon={g.status === 'la helay' ? 'receipt' : 'clock'} title={`${money(g.amount, g.currency)} · ${data.title[g.campaign_id] || 'Olole'}`}
               sub={`${soDate(g.received_on)} · ${g.status === 'la helay' ? (g.period ? 'Xubinnimo' : g.fund) : 'Ballanqaad'}`}
               onPress={g.receipt_token && g.status === 'la helay' ? () => router.push({ pathname: '/rasiid/[token]', params: { token: g.receipt_token! } }) : undefined} />
           ))}
@@ -137,22 +141,23 @@ function Membership({ pid, name }: { pid: string; name: string }) {
   );
 }
 
-function Group({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 2 }}>
       <Txt v="eyebrow">{title}</Txt>
-      <Card pad={0} style={{ paddingHorizontal: 14, paddingVertical: 2 }}>{children}</Card>
-      {note ? <Txt v="small">{note}</Txt> : null}
+      <View>{children}</View>
     </View>
   );
 }
 
-function Row(p: { icon: IconName; tint: string; title: string; sub?: string; onPress?: () => void; first?: boolean }) {
-  return <ListRow icon={p.icon} tint={p.tint} title={p.title} sub={p.sub} first={p.first} onPress={p.onPress} />;
+function Row(p: { icon: IconName; title: string; sub?: string; onPress?: () => void; first?: boolean }) {
+  return <ListRow icon={p.icon} title={p.title} sub={p.sub} first={p.first} onPress={p.onPress} />;
 }
 
-function FollowAll() {
-  const [email, setEmail] = useState('');
+/** "La soco warka": a row that opens an email field (prefilled when signed in). */
+function FollowRow({ email0 }: { email0: string }) {
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState(email0);
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const go = async () => {
@@ -163,17 +168,17 @@ function FollowAll() {
     if (error) return setMsg({ text: friendly(error), ok: false });
     tap('success');
     setMsg({ text: data === 'horay' ? 'Horeba waad la socotay.' : `Eeg sanduuqaaga: email xaqiijin ah ayaa loo diray ${email.trim()}.`, ok: true });
-    setEmail('');
   };
   return (
-    <Card style={{ gap: 12 }}>
-      <View style={{ gap: 3 }}>
-        <Txt v="h3">Hel warka ololayaasha</Txt>
-        <Txt v="small">Email kooban marka ceel la qodo ama gargaar la qaybiyo. Mar kasta waad joojin kartaa.</Txt>
-      </View>
-      <Field label="Iimaylkaaga" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
-      <Button title="La soco" kind="secondary" icon="bell" small loading={busy} onPress={go} />
-      {msg ? <Notice tone={msg.ok ? 'ok' : 'bad'} text={msg.text} /> : null}
-    </Card>
+    <>
+      <Row icon="bell" title="La soco warka" sub="Email kooban marka ceel la qodo ama gargaar la qaybiyo" onPress={() => setOpen((v) => !v)} />
+      {open ? (
+        <View style={{ gap: 10, paddingBottom: 12, paddingLeft: 38 }}>
+          <Field label="Iimaylkaaga" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+          <Button title="La soco" kind="secondary" icon="bell" small loading={busy} onPress={go} />
+          {msg ? <Notice tone={msg.ok ? 'ok' : 'bad'} text={msg.text} /> : null}
+        </View>
+      ) : null}
+    </>
   );
 }

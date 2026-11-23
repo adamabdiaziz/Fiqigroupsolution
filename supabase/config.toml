@@ -103,6 +103,6 @@ verify_jwt = false
 [functions.auth-email]
 verify_jwt = false
 
-# In-app calls: TURN relay credentials (Cloudflare) for signed-in users.
-[functions.wac-ice]
+# In-app calls: a LiveKit room pass for people in the call's conversation.
+[functions.wac-token]
 verify_jwt = true

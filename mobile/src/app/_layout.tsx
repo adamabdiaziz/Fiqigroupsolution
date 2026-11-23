@@ -7,12 +7,13 @@ import { useEffect, useRef } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Colors, Fonts } from '@/constants/theme';
-import { activeCall, callsAvailable, watchIncoming } from '@/lib/calls';
+import { callsAvailable, setupCalls, watchIncoming } from '@/lib/calls';
 import { getPref } from '@/lib/prefs';
 import { can, SessionProvider, useSession } from '@/lib/session';
 import { ToastProvider } from '@/ui/toast';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+setupCalls();
 
 /**
  * Where the app opens, once per launch:
@@ -42,10 +43,14 @@ function LaunchRouter() {
 function IncomingCalls() {
   const { session, profile, needsCode } = useSession();
   const router = useRouter();
+  const segments = useSegments();
+  const onCall = useRef(false);
+  const here = (segments[0] as string | undefined) === 'wac';
+  useEffect(() => { onCall.current = here; }, [here]);
   useEffect(() => {
     if (!session || !profile || needsCode || !callsAvailable()) return;
-    return watchIncoming(can.staff(profile) ? 'shaqaale' : 'xubin', (row) => {
-      if (activeCall()) return; // already on a call: the other side sees it as unanswered
+    return watchIncoming(profile.id, can.staff(profile), (row) => {
+      if (onCall.current) return; // already on a call: the other side sees it as unanswered
       router.push({ pathname: '/wac/[id]', params: { id: row.id, incoming: '1' } });
     });
   }, [session, profile, needsCode, router]);
@@ -83,6 +88,10 @@ export default function RootLayout() {
               <Stack.Screen name="mutadawac" options={{ title: 'Noqo mutadawac' }} />
               <Stack.Screen name="portal/codsi/[id]" options={{ title: 'Codsi' }} />
               <Stack.Screen name="portal/kharash/[id]" options={{ presentation: 'modal', title: 'Go’aanka kharashka' }} />
+              <Stack.Screen name="chat/[id]" options={{ headerShown: false }} />
+              <Stack.Screen name="koox/[id]" options={{ title: 'Kooxda' }} />
+              <Stack.Screen name="koox/cusub" options={{ title: 'Koox cusub', presentation: 'modal' }} />
+              <Stack.Screen name="kooxo" options={{ title: 'Kooxaha' }} />
               <Stack.Screen name="wac/[id]" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
             </Stack>
           </ToastProvider>

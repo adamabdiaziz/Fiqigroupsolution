@@ -1,156 +1,182 @@
 /**
- * The call screen, full screen like WhatsApp's:
- *   /wac/cusub?thread=…&media=cod|muuqaal   place a call
- *   /wac/<id>?incoming=1                     a call ringing for me
- * Voice calls show the other side's picture and a timer; video calls show
- * them full screen with my camera in a corner. Controls: mute, camera on/off,
- * flip camera, hang up. Staff can't "decline" a member's call (a colleague
- * may take it) — they just close the screen.
+ * The call screen, full screen like WhatsApp's.
+ *   /wac/cusub?thread=…&media=cod|muuqaal&title=…   start (or join a running group call)
+ *   /wac/<id>?incoming=1                              a one-to-one call ringing for me
+ *   /wac/<id>                                         join a group call in progress
+ * One-to-one calls ring for 45 seconds, then count as unanswered. Leaving a
+ * one-to-one call ends it; leaving a group call ends it only for the last
+ * person in it.
  */
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StatusBar, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Fonts } from '@/constants/theme';
-import {
-  activeCall, answerCall, type CallRow, type CallState, callsAvailable, declineCall, getCall, isOver, type Media, startCall, watchCall,
-} from '@/lib/calls';
+import { answerCall, type CallRow, callsAvailable, callToken, endCall, getCall, isOver, type Media, RING_MS, sideOf, startCall, watchCall } from '@/lib/calls';
+import { initials } from '@/lib/format';
 import { can, useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { Icon, type IconName } from '@/ui/icon';
-import { Avatar, tap } from '@/ui/kit';
+import { tap } from '@/ui/kit';
 
 const BG = '#0B2A1E';
 
 export default function CallScreen() {
-  const p = useLocalSearchParams<{ id: string; thread?: string; media?: Media; incoming?: string }>();
+  const p = useLocalSearchParams<{ id: string; thread?: string; media?: Media; incoming?: string; title?: string }>();
   const ins = useSafeAreaInsets();
   const { profile } = useSession();
-  const side = can.staff(profile) ? 'shaqaale' : 'xubin';
-  const [ring, setRing] = useState<CallRow | null>(null);   // incoming, not yet answered
-  const [st, setSt] = useState<CallState | null>(activeCall()?.state ?? null);
-  const [peer, setPeer] = useState<string>(side === 'xubin' ? 'Kooxda Fiqi Group' : '');
-  const [now, setNow] = useState(() => Date.now());
-  const started = useRef(false);
+  const staff = can.staff(profile);
+  const me = profile?.id || '';
   const available = callsAvailable();
+  const [call, setCall] = useState<CallRow | null>(null);
+  const [pass, setPass] = useState<{ url: string; token: string } | null>(null);
+  const [ringing, setRinging] = useState(!!p.incoming);
+  const [title, setTitle] = useState(p.title || '');
+  const [others, setOthers] = useState(0);
+  const [since, setSince] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [note, setNote] = useState<string | null>(null);
+  const begun = useRef(false);
+  const closing = useRef(false);
 
-  // Who is on the other end.
-  const threadId = p.thread || ring?.thread_id || st?.call?.thread_id;
-  useEffect(() => {
-    if (side !== 'shaqaale' || !threadId) return;
-    supabase.from('chat_threads').select('name').eq('id', threadId).maybeSingle().then(({ data }) => setPeer(data?.name || 'Xubin'));
-  }, [side, threadId]);
+  const close = useCallback((msg?: string) => {
+    if (closing.current) return;
+    closing.current = true;
+    if (msg) setNote(msg);
+    setPass(null);
+    setTimeout(() => { if (router.canGoBack()) router.back(); else router.replace('/'); }, msg ? 1400 : 200);
+  }, []);
 
-  // Outgoing: place the call once.
-  useEffect(() => {
-    if (!available || !profile || p.id !== 'cusub' || started.current || !p.thread) return;
-    started.current = true;
-    startCall(p.thread, p.media === 'muuqaal' ? 'muuqaal' : 'cod', side, profile.id).then((s) => s.subscribe(setSt));
-  }, [available, profile, p.id, p.thread, p.media, side]);
+  const join = useCallback(async (c: CallRow) => {
+    try { const t = await callToken(c.id); setPass({ url: t.url, token: t.token }); }
+    catch (e) { close((e as Error).message); }
+  }, [close]);
 
-  // Incoming: load it and follow it (it may end, or a colleague may answer).
+  // Start, join or load the call — once.
   useEffect(() => {
-    if (p.id === 'cusub' || !p.incoming) return;
-    let off = () => {};
-    getCall(p.id).then((c) => {
-      if (!c || isOver(c.status)) { router.back(); return; }
-      setRing(c);
-      off = watchCall(c.id, (row) => {
-        setRing(row);
-        if (isOver(row.status) || (row.status === 'socda' && row.answered_by !== profile?.id && !activeCall())) setTimeout(() => router.back(), 900);
-      });
+    if (!available || !me || begun.current) return;
+    begun.current = true;
+    (async () => {
+      try {
+        if (p.id === 'cusub' && p.thread) {
+          const c = await startCall(p.thread, p.media === 'muuqaal' ? 'muuqaal' : 'cod', sideOf(staff), me);
+          setCall(c);
+          await join(c);
+        } else {
+          const c = await getCall(p.id);
+          if (!c || isOver(c.status)) { close('Wicitaankan wuu dhammaaday.'); return; }
+          setCall(c);
+          if (!p.incoming) await join(c);
+        }
+      } catch (e) { close((e as Error).message || 'Wicitaanka lama bilaabi karin.'); }
+    })();
+  }, [available, me, p.id, p.thread, p.media, p.incoming, staff, join, close]);
+
+  // Who it is.
+  useEffect(() => {
+    if (!call || p.title) return;
+    (async () => {
+      if (call.is_group) {
+        const { data } = await supabase.from('chat_threads').select('name').eq('id', call.thread_id).maybeSingle();
+        setTitle(data?.name || 'Koox');
+      } else if (call.thread_kind === 'xubin' && !staff) setTitle('Kooxda Fiqi Group');
+      else {
+        const { data } = await supabase.rpc('chat_people', { p_thread: call.thread_id });
+        const other = ((data || []) as { user_id: string; full_name: string }[]).find((x) => x.user_id !== me);
+        if (other) setTitle(other.full_name);
+        else if (call.thread_kind === 'xubin') {
+          const { data: th } = await supabase.from('chat_threads').select('name').eq('id', call.thread_id).maybeSingle();
+          setTitle(th?.name || 'Xubin');
+        }
+      }
+    })();
+  }, [call, p.title, staff, me]);
+
+  // Follow the call: the other side answers, declines or hangs up.
+  useEffect(() => {
+    if (!call) return;
+    return watchCall(call.id, (row) => {
+      setCall(row);
+      if (isOver(row.status) && !row.is_group) close(row.status === 'la diiday' ? 'Wicitaanka waa la diiday' : row.status === 'laga waayay' ? 'Lagama jawaabin' : 'Wicitaanku wuu dhammaaday');
+      if (ringing && row.status === 'socda' && row.answered_by && row.answered_by !== me) close('Qof kale ayaa qaatay.');
     });
-    return () => off();
-  }, [p.id, p.incoming, profile?.id]);
+  }, [call?.id, ringing, me, close]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Re-attach to a call already in progress (e.g. the screen was reopened).
-  useEffect(() => { const a = activeCall(); if (a && !st) return a.subscribe(setSt); }, [st]);
-
-  // Close a moment after the call ends; tick the timer.
+  // A one-to-one call nobody answers ends after 45 seconds.
   useEffect(() => {
-    if (st?.phase === 'dhammaaday') { const id = setTimeout(() => router.back(), 1600); return () => clearTimeout(id); }
-    if (st?.phase === 'socda') { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }
-  }, [st?.phase]);
+    if (!call || call.is_group || call.started_by !== me || call.status !== 'garaacaya') return;
+    const left = RING_MS - (Date.now() - new Date(call.created_at).getTime());
+    const id = setTimeout(() => { void endCall(call, me, { timedOut: true }); close('Lagama jawaabin'); }, Math.max(0, left));
+    return () => clearTimeout(id);
+  }, [call, me, close]);
+
+  // The timer starts when someone else is there.
+  const onPeople = useCallback((n: number) => {
+    setOthers(n);
+    if (n > 0) setSince((s) => s ?? Date.now());
+  }, []);
+  useEffect(() => { if (!since) return; const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, [since]);
 
   const accept = async () => {
-    if (!ring || !profile) return;
+    if (!call) return;
     tap('medium');
-    const s = await answerCall(ring, side, profile.id);
-    setRing(null);
-    s.subscribe(setSt);
+    const row = await answerCall(call.id);
+    if (!row) { close('Qof kale ayaa qaatay, ama wicitaanku wuu dhammaaday.'); return; }
+    setCall(row); setRinging(false);
+    await join(row);
   };
   const decline = async () => {
     tap();
-    if (ring && side === 'xubin') await declineCall(ring);
-    router.back();
+    // A member's call to the team rings every staff member: one of them saying "not now" mustn't end it for the rest.
+    if (call && !(staff && call.thread_kind === 'xubin')) await endCall(call, me, { declined: true });
+    close();
+  };
+  const onLeave = (alone: boolean) => {
+    if (call && (!call.is_group || alone)) void endCall(call, me);
+    close();
   };
 
-  const media: Media = st?.media || ring?.media || (p.media === 'muuqaal' ? 'muuqaal' : 'cod');
-  const video = media === 'muuqaal';
-  const status = useMemo(() => {
-    if (!available) return 'Wicitaannadu ma shaqeeyaan nuqulkan app-ka';
-    if (ring && !st) return isOver(ring.status) ? 'Wicitaanku wuu dhammaaday' : ring.status === 'socda' ? 'Qof kale ayaa qaatay' : video ? 'Wicitaan muuqaal ah…' : 'Wicitaan cod ah…';
-    if (!st) return 'Diyaarinaya…';
-    if (st.phase === 'diyaarin') return 'Diyaarinaya…';
-    if (st.phase === 'garaacaya') return 'Garaacaya…';
-    if (st.phase === 'xiriirinaya') return 'Xiriirinaya…';
-    if (st.phase === 'socda' && st.since) { const s = Math.floor((now - st.since) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
-    return st.reason || 'Wicitaanku wuu dhammaaday';
-  }, [available, ring, st, now, video]);
+  const clock = since ? (() => { const s = Math.floor((now - since) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; })() : null;
+  const status = note || (!call ? 'Diyaarinaya…'
+    : call.is_group ? (clock ? `${others + 1} qof · ${clock}` : 'Ku biiraya…')
+    : ringing ? (call.media === 'muuqaal' ? 'Wicitaan muuqaal ah…' : 'Wicitaan cod ah…')
+    : others === 0 ? (call.started_by === me && call.status === 'garaacaya' ? 'Garaacaya…' : 'Xiriirinaya…')
+    : clock || 'Xiriirsan');
 
-  // react-native-webrtc's video view, only when this build has it.
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const RTCView = available ? (require('react-native-webrtc') as typeof import('react-native-webrtc')).RTCView : null;
-  const remoteUrl = st?.remote && video ? (st.remote as unknown as { toURL: () => string }).toURL() : null;
-  const localUrl = st?.local && video && !st.camOff ? (st.local as unknown as { toURL: () => string }).toURL() : null;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- LiveKit only exists in app builds
+  const CallRoom = available && pass ? (require('@/components/call-room') as typeof import('@/components/call-room')).default : null;
+
+  if (CallRoom && pass && call) {
+    return (
+      <>
+        <StatusBar barStyle="light-content" />
+        <CallRoom url={pass.url} token={pass.token} video={call.media === 'muuqaal'} title={title} status={status} onLeave={onLeave} onPeople={onPeople} />
+      </>
+    );
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: BG }}>
       <StatusBar barStyle="light-content" />
-      {RTCView && remoteUrl ? <RTCView streamURL={remoteUrl} objectFit="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
-
-      <View style={{ flex: 1, paddingTop: ins.top + 40, alignItems: 'center', gap: 14 }}>
-        {!remoteUrl ? (
-          <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-            {side === 'xubin'
-              ? <Image source={require('@/assets/images/mark.png')} style={{ width: 90, height: 90 }} contentFit="contain" />
-              : <Avatar name={peer} size={120} />}
-          </View>
-        ) : null}
-        <Text style={{ fontFamily: Fonts.heavy, fontSize: 26, color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: remoteUrl ? 6 : 0 }}>{peer || ' '}</Text>
-        <Text style={{ fontFamily: Fonts.bold, fontSize: 16, color: 'rgba(255,255,255,0.85)', fontVariant: ['tabular-nums'] }}>{status}</Text>
-        {st && !st.relay && st.phase !== 'dhammaaday' ? <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>Xiriir toos ah (relay ma jiro)</Text> : null}
-        {!available ? (
-          <Text style={{ fontSize: 14.5, lineHeight: 21, color: 'rgba(255,255,255,0.85)', textAlign: 'center', paddingHorizontal: 32 }}>
-            Wicitaannadu waxay u baahan yihiin nooca cusub ee app-ka Fiqi Group (ma aha Expo Go). Inta ka horreysa, qor fariin.
-          </Text>
-        ) : null}
-      </View>
-
-      {RTCView && localUrl ? (
-        <View style={{ position: 'absolute', top: ins.top + 16, right: 16, width: 110, height: 160, borderRadius: 14, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)' }}>
-          <RTCView streamURL={localUrl} objectFit="cover" mirror style={{ flex: 1 }} />
+      <View style={{ flex: 1, paddingTop: ins.top + 60, alignItems: 'center', gap: 14, paddingHorizontal: 30 }}>
+        <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: Fonts.heavy, fontSize: 42, color: '#06713F' }}>{initials(title || 'Fiqi Group')}</Text>
         </View>
-      ) : null}
-
+        <Text style={{ fontFamily: Fonts.heavy, fontSize: 26, color: '#FFFFFF', textAlign: 'center' }}>{title || ' '}</Text>
+        <Text style={{ fontFamily: Fonts.bold, fontSize: 16, color: 'rgba(255,255,255,0.85)', textAlign: 'center' }}>
+          {available ? status : 'Wicitaannadu waxay u baahan yihiin nooca cusub ee app-ka Fiqi Group (Expo Go iyo website-ka kuma jiraan). Inta ka horreysa, qor fariin.'}
+        </Text>
+      </View>
       <View style={{ paddingBottom: ins.bottom + 36, paddingHorizontal: 30 }}>
-        {ring && !st && available && ring.status === 'garaacaya' ? (
+        {available && ringing && call && call.status === 'garaacaya' ? (
           <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
-            <RoundBtn icon="phoneOff" label={side === 'xubin' ? 'Diid' : 'Hadda maya'} bg="#E0434B" onPress={decline} />
-            <RoundBtn icon={video ? 'video' : 'phone'} label="Ka jawaab" bg="#13A85F" onPress={accept} />
-          </View>
-        ) : st && st.phase !== 'dhammaaday' ? (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-start' }}>
-            <RoundBtn icon={st.muted ? 'micOff' : 'mic'} label={st.muted ? 'Shid' : 'Aamusi'} bg={st.muted ? '#FFFFFF' : 'rgba(255,255,255,0.18)'} fg={st.muted ? BG : '#FFFFFF'} onPress={() => activeCall()?.toggleMute()} />
-            {video ? <RoundBtn icon={st.camOff ? 'videoOff' : 'video'} label="Kamarad" bg={st.camOff ? '#FFFFFF' : 'rgba(255,255,255,0.18)'} fg={st.camOff ? BG : '#FFFFFF'} onPress={() => activeCall()?.toggleCamera()} /> : null}
-            {video ? <RoundBtn icon="flip" label="Bedel" bg="rgba(255,255,255,0.18)" onPress={() => activeCall()?.flipCamera()} /> : null}
-            <RoundBtn icon="phoneOff" label="Dhammee" bg="#E0434B" onPress={() => { tap('medium'); void activeCall()?.hangup(); }} />
+            <Round icon="phoneOff" label={staff && call.thread_kind === 'xubin' ? 'Hadda maya' : 'Diid'} bg="#E0434B" onPress={decline} />
+            <Round icon={call.media === 'muuqaal' ? 'video' : 'phone'} label="Ka jawaab" bg="#13A85F" onPress={accept} />
           </View>
         ) : (
           <View style={{ alignItems: 'center' }}>
-            <RoundBtn icon="close" label="Xir" bg="rgba(255,255,255,0.18)" onPress={() => router.back()} />
+            <Round icon="close" label="Xir" bg="rgba(255,255,255,0.18)" onPress={() => { if (call && !ringing && !call.is_group && call.started_by === me) void endCall(call, me); close(); }} />
           </View>
         )}
       </View>
@@ -158,12 +184,12 @@ export default function CallScreen() {
   );
 }
 
-function RoundBtn({ icon, label, bg, fg = '#FFFFFF', onPress }: { icon: IconName; label: string; bg: string; fg?: string; onPress: () => void }) {
+function Round({ icon, label, bg, onPress }: { icon: IconName; label: string; bg: string; onPress: () => void }) {
   return (
-    <View style={{ alignItems: 'center', gap: 8, width: 76 }}>
+    <View style={{ alignItems: 'center', gap: 8, width: 84 }}>
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
         style={({ pressed }) => ({ width: 66, height: 66, borderRadius: 33, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
-        <Icon name={icon} size={28} color={fg} width={2} />
+        <Icon name={icon} size={28} color="#FFFFFF" width={2} />
       </Pressable>
       <Text style={{ fontFamily: Fonts.bold, fontSize: 12.5, color: 'rgba(255,255,255,0.85)' }}>{label}</Text>
     </View>

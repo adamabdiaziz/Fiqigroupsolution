@@ -58,7 +58,8 @@
           "cameraPermission": "Fiqi Group wuxuu u baahan yahay kamaradda si aad wicitaan muuqaal ah ula sameyso kooxda.",
           "microphonePermission": "Fiqi Group wuxuu u baahan yahay makarafoonka si aad ula hadasho kooxda."
         }
-      ]
+      ],
+      "@livekit/react-native-expo-plugin"
     ],
     "experiments": {
       "typedRoutes": true,

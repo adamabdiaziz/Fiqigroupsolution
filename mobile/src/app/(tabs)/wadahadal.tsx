@@ -10,17 +10,18 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ChatHeader, ChatView, placeCall } from '@/components/chat';
+import { ChatView } from '@/components/chat';
+import { ChatList } from '@/components/chat-list';
 import { Fonts, Radius, Space } from '@/constants/theme';
-import { chatSeen, forgetChat, markRead, type Msg, myChat, myThreadId, readPublic, sendMember, sendPublic, startChat, subscribeThread, type Thread, threadMessages } from '@/lib/chat';
+import { chatSeen, forgetChat, type Msg, myChat, readPublic, sendPublic, startChat } from '@/lib/chat';
 import { digits } from '@/lib/format';
 import { can, useSession } from '@/lib/session';
 import { friendly } from '@/lib/supabase';
 import { Icon } from '@/ui/icon';
-import { Button, Card, Field, Notice, Screen, Skeleton, tap, Txt, useTheme } from '@/ui/kit';
+import { Button, Card, Field, Notice, Screen, tap, Txt, useTheme } from '@/ui/kit';
 
 /** Office hours, East Africa Time: 8:00–20:00, Saturday to Thursday. */
 function officeOpen(now = new Date()) {
@@ -32,72 +33,26 @@ function officeOpen(now = new Date()) {
 export default function Chat() {
   const { session, profile } = useSession();
   const [chat, setChat] = useState(myChat());
-  if (session && profile && !can.staff(profile)) return <MemberChat me={profile.id} />;
+  if (session && profile && !can.staff(profile)) return <MembersHome />;
   return chat ? <Conversation token={chat.token} name={chat.name} onReset={() => { forgetChat(); setChat(null); }} /> : <Start onStarted={() => setChat(myChat())} />;
 }
 
-/** A member's own conversation with the team. */
-function MemberChat({ me }: { me: string }) {
+/** Signed-in members: their groups, private chats and help line, WhatsApp-style. */
+function MembersHome() {
   const t = useTheme();
-  const [tid, setTid] = useState<string | null>(null);
-  const [thread, setThread] = useState<Thread | null>(null);
-  const [msgs, setMsgs] = useState<Msg[] | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-
-  const load = useCallback(async (id: string) => {
-    try {
-      const r = await threadMessages(id);
-      setThread(r.thread); setMsgs(r.messages); setErr(null);
-      if (r.thread?.unread_member) markRead(id).catch(() => {});
-    } catch { setErr('Wada-hadalka lama soo dejin karin. Hubi internetka.'); }
-  }, []);
-
-  useEffect(() => {
-    let off = () => {};
-    let poll: ReturnType<typeof setInterval> | undefined;
-    myThreadId().then((id) => {
-      setTid(id);
-      load(id);
-      off = subscribeThread(id, (m) => {
-        setMsgs((l) => (l && !l.some((x) => x.id === m.id) ? [...l, m] : l));
-        if (m.sender === 'shaqaale') markRead(id).catch(() => {});
-      }, setThread);
-      poll = setInterval(() => load(id), 30_000); // safety net if the live connection drops
-    }).catch((e) => setErr(friendly(e as { code?: string; message?: string }, 'Wada-hadalka lama furi karin.')));
-    return () => { off(); if (poll) clearInterval(poll); };
-  }, [load]);
-
-  const open = officeOpen();
+  const ins = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ChatHeader
-        title="Kooxda Fiqi Group"
-        sub={open ? 'Furan · inta badan saacad gudaheed' : 'Xafiisku wuu xiran yahay · 8:00 ayaan ku jawaabaynaa'}
-        avatar={<View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>
-          <Image source={require('@/assets/images/mark.png')} style={{ width: 30, height: 30 }} contentFit="contain" /></View>}
-        onVoice={tid ? () => placeCall(tid, 'cod') : undefined}
-        onVideo={tid ? () => placeCall(tid, 'muuqaal') : undefined}
-      />
-      {err ? <View style={{ padding: 10 }}><Notice tone="warn" text={err} /></View> : null}
-      {!msgs ? <View style={{ padding: 16, gap: 10 }}><Skeleton h={46} w="65%" /><Skeleton h={46} w="55%" style={{ alignSelf: 'flex-end' }} /></View> : (
-        <ChatView
-          messages={msgs}
-          mine={(m) => m.sender === 'xubin'}
-          names={() => 'Fiqi Group'}
-          readAt={thread?.staff_read_at}
-          header={msgs.length ? null : (
-            <View style={{ alignSelf: 'center', maxWidth: 320, backgroundColor: '#FFF8E1', borderRadius: 10, padding: 12, marginBottom: 8 }}>
-              <Text style={{ fontSize: 13.5, lineHeight: 19, color: t.ink2, textAlign: 'center' }}>Asc! Halkan ku qor su’aashaada ama codsigaaga. Waxaad sidoo kale wici kartaa kooxda — cod ama muuqaal.</Text>
-            </View>
-          )}
-          onSend={async (body) => {
-            if (!tid) return;
-            try { await sendMember(tid, body, me); await load(tid); } catch (e) { setErr(friendly(e as { code?: string; message?: string }, 'Lama diri karin.')); }
-          }}
-          note="Kooxda iyo adiga oo keliya ayaa arka wada-hadalkan. Ha u dirin furahaaga ama PIN-ka lacagta."
-          bottomInset={1}
-        />
-      )}
+      <ScrollView contentContainerStyle={{ paddingTop: ins.top + 10, paddingBottom: 30 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 12 }}>
+          <Txt v="display">Wada-hadal</Txt>
+          <Button title="Kooxaha" icon="people" kind="secondary" small full={false} onPress={() => router.push('/kooxo')} />
+        </View>
+        <ChatList staff={false} />
+        <Text style={{ fontSize: 12.5, color: t.muted, textAlign: 'center', marginTop: 18, paddingHorizontal: 30, fontFamily: Fonts.bold }}>
+          Fariin gaar ah: ku riix magaca qof ku jira koox. Wicitaan: badhamada sare ee wada-hadalka.
+        </Text>
+      </ScrollView>
     </View>
   );
 }

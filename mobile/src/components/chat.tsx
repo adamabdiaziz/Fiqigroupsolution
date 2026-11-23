@@ -21,11 +21,21 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: 
 const MINE_BG = '#DCF5E7';
 const WALL = '#F1F4F1';
 
-export function ChatView({ messages, mine, onSend, header, note, names, bottomInset = 0, disabled, readAt }: {
+/** A few calm, readable colours for names in groups (one per person, like WhatsApp). */
+const NAME_COLORS = ['#06713F', '#1A6FA8', '#8A4B12', '#6A4BB8', '#A03A5A', '#2F6B6B'];
+const nameColor = (id?: string | null) => NAME_COLORS[(id || '').split('').reduce((s, c) => s + c.charCodeAt(0), 0) % NAME_COLORS.length];
+
+export function ChatView({ messages, mine, onSend, header, note, names, bottomInset = 0, disabled, readAt, colorNames, onLongPress, onName }: {
   messages: Msg[]; mine: (m: Msg) => boolean; onSend: (body: string) => Promise<void>; header?: React.ReactNode; note?: string;
   names?: (m: Msg) => string | null | undefined; bottomInset?: number; disabled?: string | null;
   /** When the other side last read the conversation — my messages up to then show two ticks. */
   readAt?: string | null;
+  /** Groups: each person's name in their own colour. */
+  colorNames?: boolean;
+  /** Long-press a message (delete, report, reply privately). */
+  onLongPress?: (m: Msg) => void;
+  /** Tap a sender's name. */
+  onName?: (m: Msg) => void;
 }) {
   const t = useTheme();
   const ins = useSafeAreaInsets();
@@ -60,23 +70,32 @@ export function ChatView({ messages, mine, onSend, header, note, names, bottomIn
                   <Text style={{ fontFamily: Fonts.bold, fontSize: 12, color: t.muted }}>{day}</Text>
                 </View>
               ) : null}
-              {m.kind === 'wac' ? (
+              {m.kind === 'nidaam' ? (
+                <View style={{ alignSelf: 'center', marginVertical: 6, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 10, backgroundColor: '#FFF8E1' }}>
+                  <Text style={{ fontSize: 12.5, color: t.ink2, textAlign: 'center' }}>{m.body} · {time(m.created_at)}</Text>
+                </View>
+              ) : m.kind === 'wac' ? (
                 <View style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 7, marginVertical: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: '#FFFFFF' }}>
                   <Icon name={/aan laga|diiday/.test(m.body) ? 'phoneOff' : m.body.includes('muuqaal') ? 'video' : 'phone'} size={15} color={/aan laga|diiday/.test(m.body) ? t.bad : t.pri2} width={2} />
                   <Text style={{ fontSize: 13, color: t.ink2 }}>{m.body} · {time(m.created_at)}</Text>
                 </View>
               ) : (
                 <View style={{ alignItems: me ? 'flex-end' : 'flex-start', marginTop: grouped ? 2 : 8 }}>
-                  <View style={{ maxWidth: '84%', paddingLeft: 10, paddingRight: 10, paddingTop: 6, paddingBottom: 5, borderRadius: 12,
+                  <Pressable onLongPress={onLongPress && !m.deleted_at ? () => { tap('medium'); onLongPress(m); } : undefined} delayLongPress={350}
+                    style={{ maxWidth: '84%', paddingLeft: 10, paddingRight: 10, paddingTop: 6, paddingBottom: 5, borderRadius: 12,
                     borderTopRightRadius: me && !grouped ? 3 : 12, borderTopLeftRadius: !me && !grouped ? 3 : 12,
                     backgroundColor: me ? MINE_BG : '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 1, shadowOffset: { width: 0, height: 1 }, elevation: 1 }}>
-                    {who ? <Text style={{ fontFamily: Fonts.heavy, fontSize: 12.5, color: t.pri2, marginBottom: 1 }}>{who}</Text> : null}
-                    <Text style={{ fontSize: 15.5, lineHeight: 21, color: t.ink }}>{m.body}</Text>
+                    {who ? (
+                      <Text onPress={onName ? () => onName(m) : undefined} style={{ fontFamily: Fonts.heavy, fontSize: 13, color: colorNames ? nameColor(m.author) : t.pri2, marginBottom: 1 }}>{who}</Text>
+                    ) : null}
+                    <Text style={m.deleted_at ? { fontSize: 14.5, lineHeight: 21, color: t.muted, fontStyle: 'italic' } : { fontSize: 15.5, lineHeight: 21, color: t.ink }}>
+                      {m.deleted_at ? 'Fariintan waa la tirtiray' : m.body}
+                    </Text>
                     <View style={{ alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 1 }}>
                       <Text style={{ fontSize: 11, color: t.muted }}>{time(m.created_at)}</Text>
                       {me ? <Icon name={read ? 'ticks' : 'check'} size={15} color={read ? '#1A84D4' : t.muted} width={2} /> : null}
                     </View>
-                  </View>
+                  </Pressable>
                 </View>
               )}
             </View>
@@ -136,12 +155,12 @@ export function ChatHeader({ title, sub, avatar, onBack, onVoice, onVideo, right
 }
 
 /** Start a call from a conversation: opens the call screen, or explains why this app can't call yet. */
-export function placeCall(threadId: string, media: Media) {
+export function placeCall(threadId: string, media: Media, title?: string) {
   if (!callsAvailable()) {
     Alert.alert('Wicitaan', Platform.OS === 'web'
       ? 'Wicitaannada waxaa laga sameeyaa app-ka taleefanka.'
       : 'Wicitaannadu waxay u baahan yihiin nooca cusub ee app-ka Fiqi Group (Expo Go kuma jiraan). Inta ka horreysa, qor fariin.');
     return;
   }
-  router.push({ pathname: '/wac/[id]', params: { id: 'cusub', thread: threadId, media } });
+  router.push({ pathname: '/wac/[id]', params: { id: 'cusub', thread: threadId, media, ...(title ? { title } : {}) } });
 }

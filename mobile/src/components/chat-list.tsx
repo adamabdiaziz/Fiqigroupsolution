@@ -1,18 +1,19 @@
 /**
- * The chat list, WhatsApp-style: groups and private chats, newest first,
- * with the last message, its time and an unread count. Members see their
- * help line to the team pinned at the top. Updates live.
+ * The chat list, WhatsApp-style: a search pill, filter chips (All, Unread,
+ * Groups), then conversations newest first — avatar, name, last message,
+ * time (green when unread) and a green unread count. Members' help line to
+ * the team is pinned at the top. Updates live.
  */
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { Fonts, Radius } from '@/constants/theme';
+import { WA } from '@/constants/theme';
 import { type ChatItem, chatTitle, myChats, myThreadId, subscribeMyChats } from '@/lib/chat';
 import { friendly } from '@/lib/supabase';
 import { Icon } from '@/ui/icon';
-import { Avatar, Empty, Skeleton, tap, useTheme } from '@/ui/kit';
+import { Avatar, Empty, hair, Skeleton, tap, useTheme } from '@/ui/kit';
 import { useToast } from '@/ui/toast';
 
 const when = (iso: string) => {
@@ -20,15 +21,19 @@ const when = (iso: string) => {
   const today = new Date();
   if (d.toDateString() === today.toDateString()) return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const days = Math.floor((today.getTime() - d.getTime()) / 864e5);
+  if (days < 1) return 'Shalay';
   if (days < 7) return ['Axad', 'Isniin', 'Talaado', 'Arbaco', 'Khamiis', 'Jimco', 'Sabti'][d.getDay()];
-  return `${d.getDate()}/${d.getMonth() + 1}`;
+  return `${d.getDate()}/${d.getMonth() + 1}/${String(d.getFullYear()).slice(2)}`;
 };
+
+type Filter = 'all' | 'unread' | 'groups';
 
 export function ChatList({ staff, onCount }: { staff: boolean; onCount?: (unread: number) => void }) {
   const t = useTheme();
   const toast = useToast();
   const [items, setItems] = useState<ChatItem[] | null>(null);
   const [q, setQ] = useState('');
+  const [f, setF] = useState<Filter>('all');
 
   const load = useCallback(async () => {
     try {
@@ -49,36 +54,53 @@ export function ChatList({ staff, onCount }: { staff: boolean; onCount?: (unread
     catch (e) { toast(friendly(e as { code?: string; message?: string }, 'Lama furi karin.'), 'bad'); }
   };
 
-  if (!items) return <View style={{ padding: 16, gap: 12 }}>{[0, 1, 2, 3].map((i) => <Skeleton key={i} h={58} />)}</View>;
   const s = q.trim().toLowerCase();
-  const help = items.find((x) => x.kind === 'xubin');
-  const rest = items.filter((x) => x.kind !== 'xubin' && (!s || chatTitle(x, staff).toLowerCase().includes(s) || (x.last_preview || '').toLowerCase().includes(s)));
+  const help = items?.find((x) => x.kind === 'xubin');
+  const rest = (items || []).filter((x) => x.kind !== 'xubin')
+    .filter((x) => f === 'all' || (f === 'unread' ? x.unread > 0 : x.kind === 'bulsho'))
+    .filter((x) => !s || chatTitle(x, staff).toLowerCase().includes(s) || (x.last_preview || '').toLowerCase().includes(s));
+  const unreadCount = (items || []).filter((x) => x.unread > 0).length;
 
   return (
     <View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, marginBottom: 6, paddingHorizontal: 14, minHeight: 44, borderRadius: Radius.pill, backgroundColor: t.surface2 }}>
-        <Icon name="search" size={18} color={t.muted} />
-        <TextInput value={q} onChangeText={setQ} placeholder="Raadi" placeholderTextColor={t.muted} accessibilityLabel="Raadi wada-hadal"
-          style={{ flex: 1, fontSize: 16, color: t.ink }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, paddingHorizontal: 14, height: 44, borderRadius: 22, backgroundColor: '#F0F2F5' }}>
+        <Icon name="search" size={19} color={WA.meta} width={1.9} />
+        <TextInput value={q} onChangeText={setQ} placeholder="Raadi" placeholderTextColor={WA.meta} accessibilityLabel="Raadi wada-hadal"
+          style={{ flex: 1, fontSize: 16.5, color: '#111B21' }} />
       </View>
-      {!staff && !s ? (
-        <Row title="Kooxda Fiqi Group" sub={help?.last_preview || 'Caawimaad, su’aalo, lacag — si gaar ah'} time={help ? when(help.last_message_at) : ''} unread={help?.unread || 0}
-          pinned avatar={<View style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 1, borderColor: t.line, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-            <Image source={require('@/assets/images/mark.png')} style={{ width: 38, height: 38 }} contentFit="contain" /></View>}
-          onPress={openHelp} />
-      ) : null}
-      {rest.length ? rest.map((x) => (
-        <Row key={x.id} title={chatTitle(x, staff)}
-          sub={x.last_preview || (x.kind === 'bulsho' ? `${x.members} xubin` : '')}
-          time={when(x.last_message_at)} unread={x.unread}
-          muted={x.kind === 'bulsho' && !x.joined}
-          avatar={x.kind === 'bulsho' ? (
-            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.priTint, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="people" size={25} color={t.pri2} width={2} />
-            </View>
-          ) : <Avatar name={chatTitle(x, staff)} size={52} />}
-          onPress={() => router.push({ pathname: '/chat/[id]', params: { id: x.id } })} />
-      )) : s ? <Empty icon="search" title="Waxba lama helin" /> : null}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
+        {([['all', 'Dhammaan'], ['unread', unreadCount ? `Aan la akhrin ${unreadCount}` : 'Aan la akhrin'], ['groups', 'Kooxo']] as [Filter, string][]).map(([k, l]) => {
+          const on = f === k;
+          return (
+            <Pressable key={k} onPress={() => { tap(); setF(k); }} accessibilityRole="tab" accessibilityState={{ selected: on }}
+              style={({ pressed }) => ({ height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: 'center', backgroundColor: on ? WA.chipOn : '#F0F2F5', opacity: pressed ? 0.75 : 1 })}>
+              <Text style={{ fontSize: 14.5, fontWeight: '500', color: on ? WA.accentText : '#54656F' }}>{l}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      {!items ? <View style={{ padding: 16, gap: 14 }}>{[0, 1, 2, 3].map((i) => <Skeleton key={i} h={56} />)}</View> : (
+        <>
+          {!staff && !s && f === 'all' ? (
+            <Row title="Kooxda Fiqi Group" sub={help?.last_preview || 'Caawimaad, su’aalo, lacag — si gaar ah'} time={help ? when(help.last_message_at) : ''} unread={help?.unread || 0}
+              pinned avatar={<View style={{ width: 50, height: 50, borderRadius: 25, borderWidth: hair, borderColor: t.line2, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+                <Image source={require('@/assets/images/mark.png')} style={{ width: 34, height: 34 }} contentFit="contain" /></View>}
+              onPress={openHelp} />
+          ) : null}
+          {rest.length ? rest.map((x) => (
+            <Row key={x.id} title={chatTitle(x, staff)}
+              sub={x.last_preview || (x.kind === 'bulsho' ? `${x.members} xubin` : '')}
+              time={when(x.last_message_at)} unread={x.unread} muted={x.kind === 'bulsho' && !x.joined}
+              avatar={x.kind === 'bulsho' ? (
+                <View style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: '#DFE5E7', alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="people" size={25} color="#FFFFFF" width={2.2} />
+                </View>
+              ) : <Avatar name={chatTitle(x, staff)} size={50} />}
+              onPress={() => router.push({ pathname: '/chat/[id]', params: { id: x.id } })} />
+          )) : s || f !== 'all' ? <Empty icon="search" title={f === 'unread' ? 'Wax aan la akhrin ma jiraan' : 'Waxba lama helin'} /> : null}
+        </>
+      )}
     </View>
   );
 }
@@ -86,22 +108,21 @@ export function ChatList({ staff, onCount }: { staff: boolean; onCount?: (unread
 function Row({ title, sub, time, unread, avatar, onPress, pinned, muted }: {
   title: string; sub: string; time: string; unread: number; avatar: React.ReactNode; onPress: () => void; pinned?: boolean; muted?: boolean;
 }) {
-  const t = useTheme();
   return (
     <Pressable onPress={() => { tap(); onPress(); }} accessibilityRole="button" accessibilityLabel={unread ? `${title}, ${unread} cusub` : title}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: pressed ? t.surface2 : 'transparent' })}>
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 11, backgroundColor: pressed ? '#F5F6F6' : 'transparent' })}>
       {avatar}
-      <View style={{ flex: 1, minWidth: 0, gap: 3, borderBottomWidth: 1, borderBottomColor: t.line, paddingBottom: 12, paddingTop: 2 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text numberOfLines={1} style={{ flex: 1, fontFamily: Fonts.heavy, fontSize: 16.5, color: muted ? t.muted : t.ink }}>{title}</Text>
-          <Text style={{ fontSize: 12.5, color: unread ? t.pri2 : t.muted, fontFamily: unread ? Fonts.heavy : undefined }}>{time}</Text>
+          <Text numberOfLines={1} style={{ flex: 1, fontSize: 17, fontWeight: '600', color: muted ? WA.meta : '#111B21' }}>{title}</Text>
+          <Text style={{ fontSize: 12.5, color: unread ? WA.accent : WA.meta, fontWeight: unread ? '600' : '400' }}>{time}</Text>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {pinned ? <Icon name="pin" size={14} color={t.muted} width={2} /> : null}
-          <Text numberOfLines={1} style={{ flex: 1, fontSize: 14.5, color: t.muted }}>{sub}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Text numberOfLines={1} style={{ flex: 1, fontSize: 14.5, color: WA.meta }}>{sub}</Text>
+          {pinned ? <Icon name="pin" size={15} color={WA.meta} width={1.9} /> : null}
           {unread ? (
-            <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: t.pri, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 12, fontFamily: Fonts.black }}>{unread > 99 ? '99+' : unread}</Text>
+            <View style={{ minWidth: 21, height: 21, borderRadius: 11, paddingHorizontal: 6, backgroundColor: WA.accent, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>{unread > 99 ? '99+' : unread}</Text>
             </View>
           ) : null}
         </View>

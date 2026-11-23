@@ -7,7 +7,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Switch, Text, TextInput, View } from 'react-native';
 
-import { Fonts, Radius } from '@/constants/theme';
+import { Radius } from '@/constants/theme';
 import { addToGroup, joinGroup, leaveGroup, openDM, people, type Person, setGroupRole, type Thread, updateGroup } from '@/lib/chat';
 import { can, useSession } from '@/lib/session';
 import { friendly, supabase } from '@/lib/supabase';
@@ -144,7 +144,7 @@ function Toggle({ label, hint, value, onChange, color }: { label: string; hint: 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: Fonts.bold, fontSize: 15 }}>{label}</Text>
+        <Text style={{ fontWeight: '600', fontSize: 15 }}>{label}</Text>
         <Text style={{ fontSize: 13, color: '#64736B' }}>{hint}</Text>
       </View>
       <Switch value={value} onValueChange={onChange} trackColor={{ true: color }} accessibilityLabel={label} />

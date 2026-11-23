@@ -3,7 +3,7 @@ import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Fonts } from '@/constants/theme';
+
 import { joinGroup, type OpenGroup, openGroups } from '@/lib/chat';
 import { can, useSession } from '@/lib/session';
 import { friendly } from '@/lib/supabase';
@@ -29,7 +29,7 @@ export default function Groups() {
               <Txt v="h3">{g.name}</Txt>
               <Text style={{ fontSize: 13, color: t.muted }}>{g.members} xubin{g.description ? ` · ${g.description}` : ''}</Text>
             </View>
-            {g.joined ? <Text style={{ fontFamily: Fonts.heavy, color: t.pri2, fontSize: 13 }}>Waad ku jirtaa</Text> : (
+            {g.joined ? <Text style={{ fontWeight: '700', color: t.pri2, fontSize: 13 }}>Waad ku jirtaa</Text> : (
               <Button title="Ku biir" small full={false} onPress={async () => {
                 try { await joinGroup(g.id, profile!.id); toast(`Waxaad ku biirtay ${g.name}`); router.push({ pathname: '/chat/[id]', params: { id: g.id } }); }
                 catch (e) { toast(friendly(e as { code?: string; message?: string }, 'Lama biiri karin.'), 'bad'); }

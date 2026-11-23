@@ -10,7 +10,7 @@ import { useCallback, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { Fonts, Radius } from '@/constants/theme';
+import { Radius } from '@/constants/theme';
 import { getOrg, useLoad } from '@/lib/api';
 import { SITE } from '@/lib/config';
 import { intlPhone, isEmail, money, moneyShort, soDate } from '@/lib/format';
@@ -49,7 +49,7 @@ export default function Me() {
             <Avatar name={profile?.full_name} size={52} />
             <View style={{ flex: 1, gap: 2 }}>
               <Txt v="h2">{profile?.full_name}</Txt>
-              <Txt v="small" style={{ fontFamily: Fonts.bold }}>{ROLE_LABEL[profile!.role]}</Txt>
+              <Txt v="small" style={{ fontWeight: '600' }}>{ROLE_LABEL[profile!.role]}</Txt>
             </View>
           </View>
           <Button title="Fur goobta shaqada" icon="grid" onPress={() => router.replace('/maamul')} />
@@ -99,15 +99,15 @@ function Membership({ pid, name }: { pid: string; name: string }) {
   const m = data?.member;
   return (
     <Animated.View entering={FadeInDown.duration(260)} style={{ gap: 16 }}>
-      <View style={{ backgroundColor: t.priTint, borderRadius: Radius.xl, borderWidth: 1.5, borderColor: '#D5E9DC', padding: 18, gap: 4 }}>
-        <Text style={{ fontFamily: Fonts.heavy, fontSize: 14, color: t.pri2 }}>Asc, {name.split(' ')[0]}</Text>
-        <Text style={{ fontFamily: Fonts.black, fontSize: 38, color: t.ink, fontVariant: ['tabular-nums'] }}>{moneyShort(data?.total || 0)}</Text>
-        <Text style={{ fontFamily: Fonts.bold, fontSize: 14, color: t.muted }}>wadarta aad bixisay · {data?.gifts.filter((g) => g.status === 'la helay').length || 0} tabaruc</Text>
+      <View style={{ gap: 4 }}>
+        <Text style={{ fontWeight: '700', fontSize: 14, color: t.pri2 }}>Asc, {name.split(' ')[0]}</Text>
+        <Text style={{ fontWeight: '800', fontSize: 38, color: t.ink, fontVariant: ['tabular-nums'] }}>{moneyShort(data?.total || 0)}</Text>
+        <Text style={{ fontWeight: '600', fontSize: 14, color: t.muted }}>wadarta aad bixisay · {data?.gifts.filter((g) => g.status === 'la helay').length || 0} tabaruc</Text>
         {m ? (
           <View style={{ marginTop: 14, gap: 10 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-              <Text style={{ fontFamily: Fonts.heavy, color: t.ink, fontSize: 14 }}>Xubinnimo · {money(m.monthly_amount, m.currency)}/bil</Text>
-              <Text style={{ fontFamily: Fonts.black, color: data!.owed ? t.bad : t.pri2, fontSize: 14 }}>{data!.owed ? `${money(data!.owed, m.currency)} ka dambeeya` : 'Waad dhammaystirtay'}</Text>
+              <Text style={{ fontWeight: '700', color: t.ink, fontSize: 14 }}>Xubinnimo · {money(m.monthly_amount, m.currency)}/bil</Text>
+              <Text style={{ fontWeight: '800', color: data!.owed ? t.bad : t.pri2, fontSize: 14 }}>{data!.owed ? `${money(data!.owed, m.currency)} ka dambeeya` : 'Waad dhammaystirtay'}</Text>
             </View>
             <View style={{ flexDirection: 'row', gap: 5 }}>
               {data!.months.map((x) => (
@@ -117,7 +117,7 @@ function Membership({ pid, name }: { pid: string; name: string }) {
                     backgroundColor: x.before ? 'transparent' : x.paid ? t.pri : '#FFFFFF', borderWidth: x.paid ? 0 : 1.5, borderColor: x.before ? t.line : '#F2B8BC' }}>
                     {x.paid ? <Icon name="check" size={14} color="#FFFFFF" width={3} /> : null}
                   </View>
-                  <Text style={{ fontFamily: Fonts.bold, color: t.muted, fontSize: 10.5 }}>{MONTHS_SO[Number(x.month.slice(5, 7)) - 1]}</Text>
+                  <Text style={{ fontWeight: '600', color: t.muted, fontSize: 10.5 }}>{MONTHS_SO[Number(x.month.slice(5, 7)) - 1]}</Text>
                 </View>
               ))}
             </View>

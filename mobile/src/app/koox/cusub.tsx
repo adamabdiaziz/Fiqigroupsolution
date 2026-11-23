@@ -3,7 +3,7 @@ import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 
-import { Fonts } from '@/constants/theme';
+
 import { createGroup } from '@/lib/chat';
 import { friendly } from '@/lib/supabase';
 import { Button, Field, Notice, Screen, Txt, useTheme } from '@/ui/kit';
@@ -26,7 +26,7 @@ export default function NewGroup() {
   const toggle = (label: string, hint: string, value: boolean, set: (v: boolean) => void) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: Fonts.bold, fontSize: 15, color: t.ink }}>{label}</Text>
+        <Text style={{ fontWeight: '600', fontSize: 15, color: t.ink }}>{label}</Text>
         <Text style={{ fontSize: 13, color: t.muted }}>{hint}</Text>
       </View>
       <Switch value={value} onValueChange={set} trackColor={{ true: t.pri }} accessibilityLabel={label} />

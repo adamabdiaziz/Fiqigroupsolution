@@ -13,14 +13,14 @@ import { RefreshControl, ScrollView, Share, Text, TextInput, View } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { catIcon, Cover, GiftRow } from '@/components/campaign';
-import { catColor, Fonts, MaxWidth, Radius, Space } from '@/constants/theme';
+import { catColor, MaxWidth, Radius, Space } from '@/constants/theme';
 import { getCampaign, getOrg, publicFile, useLoad } from '@/lib/api';
 import { SITE } from '@/lib/config';
 import { isEmail, money, moneyShort, soDate } from '@/lib/format';
 import { saved } from '@/lib/prefs';
 import { friendly, supabase } from '@/lib/supabase';
 import { Icon, type IconName } from '@/ui/icon';
-import { Button, Card, Empty, KV, Notice, Progress, Segmented, Skeleton, Tactile, Tag, Txt, useTheme } from '@/ui/kit';
+import { Button, Card, Empty, hair, KV, Notice, Progress, Segmented, Skeleton, Tactile, Tag, Txt, useTheme } from '@/ui/kit';
 import { useToast } from '@/ui/toast';
 
 type TabKey = 'story' | 'news' | 'gifts' | 'spend';
@@ -79,7 +79,7 @@ export default function CampaignScreen() {
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.pill, backgroundColor: cc.soft }}>
                   <Icon name={catIcon(c.category)} size={14} color={cc.edge} width={2.4} />
-                  <Text style={{ fontFamily: Fonts.heavy, fontSize: 13, color: cc.edge }}>{c.category}</Text>
+                  <Text style={{ fontWeight: '700', fontSize: 13, color: cc.edge }}>{c.category}</Text>
                 </View>
                 {closed ? <Tag text="La xiray" tone="mute" /> : <Tag text="Furan" tone="ok" />}
               </View>
@@ -94,13 +94,13 @@ export default function CampaignScreen() {
             {/* money */}
             <Card>
               <Txt v="numBig">{moneyShort(raised, c.currency)}</Txt>
-              <Txt v="small" style={{ fontFamily: Fonts.bold }}>{goal ? `laga ururiyay yoolka ${money(goal, c.currency)}` : 'la ururiyay'}</Txt>
+              <Txt v="small" style={{ fontWeight: '600' }}>{goal ? `laga ururiyay yoolka ${money(goal, c.currency)}` : 'la ururiyay'}</Txt>
               {goal ? (
                 <View style={{ marginTop: 14, gap: 8 }}>
                   <Progress pct={pct} height={16} />
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontFamily: Fonts.heavy, fontSize: 14, color: t.pri2 }}>{Math.round(pct)}% la gaaray</Text>
-                    <Text style={{ fontFamily: Fonts.bold, fontSize: 13.5, color: t.muted }}>{pct >= 100 ? 'Yoolka waa la gaaray' : `${money(Math.max(0, goal - raised), c.currency)} ka maqan`}</Text>
+                    <Text style={{ fontWeight: '700', fontSize: 14, color: t.pri2 }}>{Math.round(pct)}% la gaaray</Text>
+                    <Text style={{ fontWeight: '600', fontSize: 13.5, color: t.muted }}>{pct >= 100 ? 'Yoolka waa la gaaray' : `${money(Math.max(0, goal - raised), c.currency)} ka maqan`}</Text>
                   </View>
                 </View>
               ) : null}
@@ -116,14 +116,12 @@ export default function CampaignScreen() {
             {impact.length && !closed ? (
               <View style={{ gap: 10 }}>
                 <Txt v="h2">Waxa tabarucaagu qabto</Txt>
-                {impact.map((x) => (
-                  <Tactile key={x.amount} onPress={() => give(Number(x.amount))} color={t.surface} edge={t.line} border={t.line} radius={Radius.lg} label={`${moneyShort(x.amount, c.currency)}: ${x.label}`}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12 }}>
-                      <View style={{ minWidth: 70, paddingHorizontal: 10, paddingVertical: 9, borderRadius: 12, backgroundColor: t.priTint, alignItems: 'center' }}>
-                        <Text style={{ fontFamily: Fonts.black, fontSize: 17, color: t.pri2 }}>{moneyShort(x.amount, c.currency)}</Text>
-                      </View>
-                      <Text style={{ flex: 1, fontFamily: Fonts.bold, fontSize: 15, lineHeight: 21, color: t.ink }}>{x.label}</Text>
-                      <Icon name="chevron" size={17} color={t.line2} width={2.4} />
+                {impact.map((x, i) => (
+                  <Tactile key={x.amount} onPress={() => give(Number(x.amount))} label={`${moneyShort(x.amount, c.currency)}: ${x.label}`}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 13, borderTopWidth: i ? hair : 0, borderTopColor: t.line2 }}>
+                      <Text style={{ width: 64, fontWeight: '700', fontSize: 17, color: t.ink, fontVariant: ['tabular-nums'] }}>{moneyShort(x.amount, c.currency)}</Text>
+                      <Text style={{ flex: 1, fontSize: 15, lineHeight: 21, color: t.ink2 }}>{x.label}</Text>
+                      <Icon name="chevron" size={16} color={t.muted} width={1.8} />
                     </View>
                   </Tactile>
                 ))}
@@ -148,9 +146,9 @@ export default function CampaignScreen() {
                   <View style={{ gap: 10, marginTop: 6 }}>
                     <Txt v="h3">Erayada taageerada</Txt>
                     {support.slice(0, 8).map((s) => (
-                      <View key={s.id} style={{ padding: 14, borderRadius: Radius.lg, backgroundColor: t.surface2, gap: 6 }}>
+                      <View key={s.id} style={{ gap: 4, paddingVertical: 4 }}>
                         <Txt v="quote">“{s.message}”</Txt>
-                        <Text style={{ fontFamily: Fonts.heavy, fontSize: 13, color: t.muted }}>{s.name}</Text>
+                        <Text style={{ fontWeight: '700', fontSize: 13, color: t.muted }}>{s.name}</Text>
                       </View>
                     ))}
                   </View>
@@ -188,7 +186,7 @@ export default function CampaignScreen() {
                   {s.approved_by_name ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: t.priSoft }}>
                       <Icon name="shield" size={14} color={t.pri2} width={2.2} />
-                      <Text style={{ color: t.pri2, fontSize: 13, fontFamily: Fonts.heavy }}>Ansixiyay {s.approved_by_name}</Text>
+                      <Text style={{ color: t.pri2, fontSize: 13, fontWeight: '700' }}>Ansixiyay {s.approved_by_name}</Text>
                     </View>
                   ) : null}
                 </Card>
@@ -219,8 +217,8 @@ export default function CampaignScreen() {
           borderTopWidth: 2, borderTopColor: t.line, backgroundColor: t.bg }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, maxWidth: MaxWidth, width: '100%', alignSelf: 'center' }}>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: Fonts.black, fontSize: 18, color: t.ink, fontVariant: ['tabular-nums'] }}>{moneyShort(raised, c.currency)}</Text>
-              <Txt v="small" style={{ fontFamily: Fonts.bold }}>{goal ? `${Math.round(pct)}% ee yoolka` : `${c.contributor_count} tabaruc`}</Txt>
+              <Text style={{ fontWeight: '800', fontSize: 18, color: t.ink, fontVariant: ['tabular-nums'] }}>{moneyShort(raised, c.currency)}</Text>
+              <Txt v="small" style={{ fontWeight: '600' }}>{goal ? `${Math.round(pct)}% ee yoolka` : `${c.contributor_count} tabaruc`}</Txt>
             </View>
             <Button title={org?.online_payments_enabled ? 'Bixi hadda' : 'Deeq bixi'} icon="heart" full={false} haptic="medium" onPress={() => give()} style={{ minWidth: 160 }} />
           </View>
@@ -235,16 +233,17 @@ function Meta({ icon, text }: { icon: IconName; text: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
       <Icon name={icon} size={15} color={t.muted} width={2.2} />
-      <Text style={{ color: t.muted, fontSize: 13.5, fontFamily: Fonts.bold }}>{text}</Text>
+      <Text style={{ color: t.muted, fontSize: 13.5, fontWeight: '600' }}>{text}</Text>
     </View>
   );
 }
 
-function Fact({ n, l, bg, fg }: { n: string; l: string; bg: string; fg: string }) {
+/** A plain figure over its label (no tile). */
+function Fact({ n, l }: { n: string; l: string; bg?: string; fg?: string }) {
   return (
-    <View style={{ flex: 1, paddingVertical: 10, paddingHorizontal: 10, borderRadius: 14, backgroundColor: bg }}>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: Fonts.black, fontSize: 18, color: '#10231A', fontVariant: ['tabular-nums'] }}>{n}</Text>
-      <Text style={{ fontFamily: Fonts.heavy, fontSize: 12, color: fg }}>{l}</Text>
+    <View style={{ flex: 1, gap: 1 }}>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontWeight: '700', fontSize: 19, color: '#0A0A0B', fontVariant: ['tabular-nums'] }}>{n}</Text>
+      <Text style={{ fontSize: 13, color: '#71717A' }}>{l}</Text>
     </View>
   );
 }

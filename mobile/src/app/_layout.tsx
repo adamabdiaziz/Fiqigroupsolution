@@ -1,4 +1,3 @@
-import { Nunito_600SemiBold, Nunito_600SemiBold_Italic, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black, useFonts } from '@expo-google-fonts/nunito';
 import { DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -6,7 +5,7 @@ import { useEffect, useRef } from 'react';
 
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { Colors, Fonts } from '@/constants/theme';
+import { Colors } from '@/constants/theme';
 import { callsAvailable, setupCalls, watchIncoming } from '@/lib/calls';
 import { getPref } from '@/lib/prefs';
 import { can, SessionProvider, useSession } from '@/lib/session';
@@ -59,9 +58,8 @@ function IncomingCalls() {
 
 export default function RootLayout() {
   const t = Colors.light;
-  const [loaded, failed] = useFonts({ Nunito_600SemiBold, Nunito_600SemiBold_Italic, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
-  useEffect(() => { if (loaded || failed) SplashScreen.hideAsync().catch(() => {}); }, [loaded, failed]);
-  if (!loaded && !failed) return null;
+  // The phone's own font: nothing to load before showing the app.
+  useEffect(() => { SplashScreen.hideAsync().catch(() => {}); }, []);
 
   const nav = DefaultTheme;
   return (
@@ -73,7 +71,7 @@ export default function RootLayout() {
             <LaunchRouter />
             <IncomingCalls />
             <Stack screenOptions={{
-              headerTintColor: t.ink, headerTitleStyle: { fontFamily: Fonts.serifMed, color: t.ink }, headerShadowVisible: false,
+              headerTintColor: t.ink, headerTitleStyle: { fontWeight: '600', color: t.ink }, headerShadowVisible: false,
               headerStyle: { backgroundColor: t.bg }, contentStyle: { backgroundColor: t.bg }, headerBackButtonDisplayMode: 'minimal',
             }}>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -91,6 +89,8 @@ export default function RootLayout() {
               <Stack.Screen name="chat/[id]" options={{ headerShown: false }} />
               <Stack.Screen name="koox/[id]" options={{ title: 'Kooxda' }} />
               <Stack.Screen name="koox/cusub" options={{ title: 'Koox cusub', presentation: 'modal' }} />
+              <Stack.Screen name="fariin-cusub" options={{ title: 'Dooro qof' }} />
+              <Stack.Screen name="wicitaannada" options={{ title: 'Wicitaannada' }} />
               <Stack.Screen name="kooxo" options={{ title: 'Kooxaha' }} />
               <Stack.Screen name="wac/[id]" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
             </Stack>

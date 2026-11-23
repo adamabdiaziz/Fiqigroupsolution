@@ -1,9 +1,10 @@
 /**
- * The Fiqi Group UI kit — bright and tactile. Everything you can press has
- * a solid darker edge underneath that closes when pressed, so a tap feels
- * physical (no springs, no glows). Rounded Nunito for headings, figures and
- * buttons; the phone's own font for running text. One green action per
- * screen; colour elsewhere carries meaning (category, status, money).
+ * The Fiqi Group UI kit — clean and native.
+ *
+ * No boxes: content sits on the white page, separated by space and thin
+ * lines. Black buttons, grey-filled inputs and chips, the phone's own font.
+ * Pressing anything dims it slightly (no bounces, no edges). Every screen is
+ * built from these pieces, so the app reads as one thing.
  */
 import * as Haptics from 'expo-haptics';
 import { type ReactNode, useEffect } from 'react';
@@ -14,7 +15,7 @@ import {
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { catColor, Colors, Edge, Fonts, MaxWidth, Radius, Space, type Palette } from '@/constants/theme';
+import { Colors, MaxWidth, Radius, Space, type Palette } from '@/constants/theme';
 import { initials } from '@/lib/format';
 import { Icon, type IconName } from './icon';
 
@@ -32,26 +33,22 @@ export const tap = (kind: 'light' | 'medium' | 'success' | 'warning' = 'light') 
 
 export const hair = StyleSheet.hairlineWidth;
 
-/* ------------------------------------------------------------ tactile */
+/* ------------------------------------------------------------ pressable */
 /**
- * A pressable block with a solid edge underneath. Pressing moves the face
- * down onto the edge; the outer height never changes, so nothing jumps.
+ * A pressable block that dims when pressed. (The name and the colour/edge
+ * props are kept for older call sites; there are no edges or borders now.)
  */
-export function Tactile({ children, onPress, color, edge, border, radius = Radius.lg, style, inner, disabled, label, role = 'button', haptic = 'light', depth = Edge }: {
-  children: ReactNode; onPress?: () => void; color: string; edge: string; border?: string; radius?: number; style?: ViewStyle | ViewStyle[];
+export function Tactile({ children, onPress, color, radius = Radius.lg, style, inner, disabled, label, role = 'button', haptic = 'light' }: {
+  children: ReactNode; onPress?: () => void; color?: string; edge?: string; border?: string; radius?: number; style?: ViewStyle | ViewStyle[];
   inner?: ViewStyle; disabled?: boolean; label?: string; role?: 'button' | 'link' | 'tab' | 'checkbox'; haptic?: 'light' | 'medium' | 'success'; depth?: number;
 }) {
   return (
     <Pressable accessibilityRole={role} accessibilityLabel={label} disabled={disabled || !onPress}
-      onPress={() => { tap(haptic); onPress?.(); }} style={[{ opacity: disabled ? 0.5 : 1 }, style as ViewStyle]}>
-      {({ pressed }) => (
-        <View style={{ paddingTop: pressed ? depth : 0, borderRadius: radius }}>
-          <View style={[{ backgroundColor: color, borderRadius: radius, borderColor: border || edge, borderWidth: border ? 1.5 : 0,
-            borderBottomWidth: (border ? 1.5 : 0) + (pressed ? 0 : depth), borderBottomColor: edge, overflow: 'hidden' }, inner]}>
-            {children}
-          </View>
-        </View>
-      )}
+      onPress={() => { tap(haptic); onPress?.(); }}
+      style={({ pressed }) => [{ opacity: disabled ? 0.45 : pressed ? 0.7 : 1 }, style as ViewStyle]}>
+      <View style={[{ backgroundColor: color === '#FFFFFF' || !color ? 'transparent' : color, borderRadius: radius, overflow: 'hidden' }, inner]}>
+        {children}
+      </View>
     </Pressable>
   );
 }
@@ -63,19 +60,19 @@ export function Txt({ v = 'body', color, style, children, numberOfLines, center 
 }) {
   const t = useTheme();
   const base: Record<TxtVariant, TextStyle> = {
-    display: { fontFamily: Fonts.black, fontSize: 32, lineHeight: 37, letterSpacing: -0.5, color: t.ink },
-    h1: { fontFamily: Fonts.heavy, fontSize: 27, lineHeight: 32, letterSpacing: -0.4, color: t.ink },
-    h2: { fontFamily: Fonts.heavy, fontSize: 21, lineHeight: 26, letterSpacing: -0.2, color: t.ink },
-    h3: { fontFamily: Fonts.heavy, fontSize: 17, lineHeight: 22, color: t.ink },
+    display: { fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.6, color: t.ink },
+    h1: { fontSize: 24, lineHeight: 30, fontWeight: '700', letterSpacing: -0.4, color: t.ink },
+    h2: { fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.3, color: t.ink },
+    h3: { fontSize: 16, lineHeight: 21, fontWeight: '600', color: t.ink },
     lede: { fontSize: 17, lineHeight: 25, color: t.ink2 },
-    quote: { fontFamily: Fonts.serifItalic, fontSize: 17, lineHeight: 25, color: t.ink },
-    body: { fontSize: 16, lineHeight: 24, color: t.ink2 },
-    bodyStrong: { fontFamily: Fonts.bold, fontSize: 16, lineHeight: 23, color: t.ink },
+    quote: { fontSize: 16, lineHeight: 24, fontStyle: 'italic', color: t.ink },
+    body: { fontSize: 15.5, lineHeight: 23, color: t.ink2 },
+    bodyStrong: { fontSize: 15.5, lineHeight: 22, fontWeight: '600', color: t.ink },
     small: { fontSize: 13.5, lineHeight: 19, color: t.muted },
-    label: { fontFamily: Fonts.bold, fontSize: 14.5, lineHeight: 19, color: t.ink2 },
-    eyebrow: { fontFamily: Fonts.heavy, fontSize: 12.5, lineHeight: 16, letterSpacing: 0.6, textTransform: 'uppercase', color: t.muted },
-    num: { fontFamily: Fonts.heavy, fontSize: 16, color: t.ink, fontVariant: ['tabular-nums'] },
-    numBig: { fontFamily: Fonts.black, fontSize: 40, lineHeight: 46, letterSpacing: -1, color: t.ink, fontVariant: ['tabular-nums'] },
+    label: { fontSize: 14, lineHeight: 19, fontWeight: '500', color: t.ink2 },
+    eyebrow: { fontSize: 13, lineHeight: 17, fontWeight: '600', color: t.muted },
+    num: { fontSize: 16, fontWeight: '600', color: t.ink, fontVariant: ['tabular-nums'] },
+    numBig: { fontSize: 36, lineHeight: 42, fontWeight: '700', letterSpacing: -0.8, color: t.ink, fontVariant: ['tabular-nums'] },
   };
   return (
     <Text numberOfLines={numberOfLines} style={[base[v], color ? { color } : null, center ? { textAlign: 'center' } : null, style as TextStyle]}>
@@ -86,90 +83,63 @@ export function Txt({ v = 'body', color, style, children, numberOfLines, center 
 
 /* -------------------------------------------------------------- button */
 type BtnKind = 'primary' | 'secondary' | 'ghost' | 'danger' | 'gold';
-/**
- * primary   — the one main action: Fiqi green.
- * gold      — the warm accent for a second strong action (e.g. on photos).
- * secondary — white with a grey edge.
- * ghost     — words only.
- * danger    — red, for removing things.
- */
+/** primary: black · secondary: light grey · ghost: words only · danger: red. ('gold' = primary, kept for old call sites.) */
 export function Button({ title, onPress, kind = 'primary', icon, loading, disabled, small, style, full = true, haptic = 'light' }: {
   title: string; onPress?: () => void; kind?: BtnKind; icon?: IconName; loading?: boolean; disabled?: boolean; small?: boolean;
   style?: ViewStyle; full?: boolean; haptic?: 'light' | 'medium' | 'success';
 }) {
   const t = useTheme();
   const look = {
-    primary: { bg: t.pri, edge: t.priDeep, fg: t.onPri, border: undefined },
-    gold: { bg: t.goldBright, edge: t.goldDeep, fg: t.ink, border: undefined },
-    secondary: { bg: t.surface, edge: t.line2, fg: t.pri2, border: t.line2 },
-    danger: { bg: t.badBright, edge: '#B32D35', fg: '#FFFFFF', border: undefined },
-    ghost: { bg: 'transparent', edge: 'transparent', fg: t.pri2, border: undefined },
+    primary: { bg: t.pri, fg: '#FFFFFF' },
+    gold: { bg: t.pri, fg: '#FFFFFF' },
+    secondary: { bg: t.surface2, fg: t.ink },
+    danger: { bg: t.badSoft, fg: t.bad },
+    ghost: { bg: 'transparent', fg: t.ink },
   }[kind];
-  const body = (
-    <View style={[st.btn, small && st.btnSmall]}>
-      {loading ? <ActivityIndicator color={look.fg} /> : icon ? <Icon name={icon} size={small ? 17 : 19} color={look.fg} width={2.2} /> : null}
-      <Text style={[st.btnText, small && { fontSize: 15 }, { color: look.fg }]} numberOfLines={1}>{title}</Text>
-    </View>
-  );
-  const wrap: ViewStyle = full ? { alignSelf: 'stretch' } : { alignSelf: 'flex-start' };
-  if (kind === 'ghost') {
-    return (
-      <Pressable accessibilityRole="button" accessibilityLabel={title} disabled={disabled || loading} onPress={() => { tap(haptic); onPress?.(); }}
-        style={({ pressed }) => [wrap, { opacity: disabled ? 0.45 : pressed ? 0.6 : 1 }, style]}>
-        {body}
-      </Pressable>
-    );
-  }
   return (
-    <Tactile onPress={onPress} disabled={disabled || loading} color={look.bg} edge={look.edge} border={look.border} radius={Radius.md}
-      label={title} haptic={haptic} style={[wrap, style as ViewStyle]}>
-      {body}
-    </Tactile>
+    <Pressable accessibilityRole="button" accessibilityLabel={title} disabled={disabled || loading} onPress={() => { tap(haptic); onPress?.(); }}
+      style={({ pressed }) => [full ? { alignSelf: 'stretch' } : { alignSelf: 'flex-start' }, st.btn, small && st.btnSmall,
+        { backgroundColor: look.bg, opacity: disabled ? 0.4 : pressed ? 0.75 : 1, paddingHorizontal: kind === 'ghost' ? 4 : small ? 16 : 22 }, style]}>
+      {loading ? <ActivityIndicator color={look.fg} /> : icon ? <Icon name={icon} size={small ? 17 : 19} color={look.fg} width={1.9} /> : null}
+      <Text style={[st.btnText, small && { fontSize: 15 }, { color: look.fg }]} numberOfLines={1}>{title}</Text>
+    </Pressable>
   );
 }
 
 /* ---------------------------------------------------------------- card */
-/** A white card with a soft border and a thicker bottom edge; pressable cards press down. */
+/** Not a box any more: a group of content with vertical breathing room. Pressable groups dim. */
 export function Card({ children, style, pad = Space.lg, onPress }: { children: ReactNode; style?: ViewStyle | ViewStyle[]; pad?: number; onPress?: () => void; elevated?: boolean }) {
-  const t = useTheme();
-  if (!onPress) {
-    return <View style={[{ backgroundColor: t.surface, borderRadius: Radius.lg, borderWidth: 1.5, borderColor: t.line, borderBottomWidth: 1.5 + Edge, padding: pad }, style as ViewStyle]}>{children}</View>;
-  }
+  const box: ViewStyle = { paddingVertical: pad / 2 };
+  if (!onPress) return <View style={[box, style as ViewStyle]}>{children}</View>;
   return (
-    <Tactile onPress={onPress} color={t.surface} edge={t.line} border={t.line} radius={Radius.lg} inner={{ padding: pad, ...(StyleSheet.flatten(style) || {}) }}>
+    <Pressable accessibilityRole="button" onPress={() => { tap(); onPress(); }} style={({ pressed }) => [box, style as ViewStyle, { opacity: pressed ? 0.7 : 1 }]}>
       {children}
-    </Tactile>
+    </Pressable>
   );
 }
 
 /* ----------------------------------------------------------------- tag */
 export function Tag({ text, tone = 'mute' }: { text: string; tone?: 'ok' | 'warn' | 'bad' | 'info' | 'mute' | 'gold' }) {
   const t = useTheme();
-  const c = { ok: [t.priSoft, t.pri2], warn: [t.warnSoft, t.warn], bad: [t.badSoft, t.bad], info: ['#E3F1FC', '#13649F'], mute: [t.surface2, t.muted], gold: [t.goldSoft, t.gold] }[tone];
+  const c = { ok: [t.surface2, t.ink], warn: [t.warnSoft, t.warn], bad: [t.badSoft, t.bad], info: [t.surface2, t.ink2], mute: [t.surface2, t.muted], gold: [t.goldSoft, t.gold] }[tone];
   return (
-    <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.pill, backgroundColor: c[0] }}>
-      <Text style={{ fontFamily: Fonts.heavy, fontSize: 12.5, color: c[1] }}>{text}</Text>
+    <View style={{ alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: Radius.pill, backgroundColor: c[0] }}>
+      <Text style={{ fontSize: 12.5, fontWeight: '600', color: c[1] }}>{text}</Text>
     </View>
   );
 }
 
 /* ------------------------------------------------------- progress bar */
-/** A thick rounded bar with a light highlight along the fill. */
-export function Progress({ pct, height = 12, tone }: { pct: number; height?: number; tone?: string }) {
+export function Progress({ pct, height = 6, tone }: { pct: number; height?: number; tone?: string }) {
   const t = useTheme();
-  // Start at the true value so the bar is right on the first frame (a
-  // from-zero fill could be left empty if the first animation frame never
-  // runs); later changes animate.
-  const target = Math.max(4, Math.min(100, pct));
+  const target = Math.max(2, Math.min(100, pct));
   const w = useSharedValue(target);
-  useEffect(() => { w.set(withTiming(target, { duration: 600, easing: Easing.out(Easing.cubic) })); }, [target, w]);
+  useEffect(() => { w.set(withTiming(target, { duration: 500, easing: Easing.out(Easing.cubic) })); }, [target, w]);
   const anim = useAnimatedStyle(() => ({ width: `${w.get()}%` }));
   return (
     <View style={{ height, borderRadius: height / 2, backgroundColor: t.surface3, overflow: 'hidden' }}
       accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}>
-      <Animated.View style={[{ height: '100%', borderRadius: height / 2, backgroundColor: tone || t.priBright }, anim]}>
-        {height >= 10 ? <View style={{ position: 'absolute', top: height * 0.22, left: height * 0.5, right: height * 0.5, height: Math.max(2, height * 0.22), borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.32)' }} /> : null}
-      </Animated.View>
+      <Animated.View style={[{ height: '100%', borderRadius: height / 2, backgroundColor: tone || t.priBright }, anim]} />
     </View>
   );
 }
@@ -188,11 +158,11 @@ export function Field({ label, hint, optional, error, multiline, style, ...rest 
   const t = useTheme();
   return (
     <View style={{ gap: 7 }}>
-      <Text style={{ fontFamily: Fonts.bold, fontSize: 15, color: t.ink }}>
-        {label}{optional ? <Text style={{ fontFamily: Fonts.semi, color: t.muted }}>  (ikhtiyaari)</Text> : null}
+      <Text style={{ fontSize: 14, fontWeight: '600', color: t.ink }}>
+        {label}{optional ? <Text style={{ fontWeight: '400', color: t.muted }}>  (ikhtiyaari)</Text> : null}
       </Text>
       <TextInput placeholderTextColor={t.muted} multiline={multiline}
-        style={[{ minHeight: multiline ? 120 : 52, borderRadius: Radius.md, borderWidth: 2, borderColor: error ? t.bad : t.line,
+        style={[{ minHeight: multiline ? 116 : 50, borderRadius: Radius.md, borderWidth: error ? 1.5 : 0, borderColor: t.bad,
           backgroundColor: t.surface2, color: t.ink, fontSize: 16.5, paddingHorizontal: 15, paddingVertical: multiline ? 12 : 0,
           textAlignVertical: multiline ? 'top' : 'center' }, style as TextStyle]}
         {...rest} />
@@ -202,22 +172,22 @@ export function Field({ label, hint, optional, error, multiline, style, ...rest 
 }
 
 /* --------------------------------------------------------------- choices */
-/** A rounded switcher: the chosen option is a raised white key. */
+/** Filter chips: grey pills, the chosen one black. */
 export function Segmented<T extends string>({ options, value, onChange }: { options: [T, string][]; value: T; onChange: (v: T) => void }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: t.surface2, borderRadius: Radius.md, padding: 4, gap: 4 }} accessibilityRole="tablist">
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityRole="tablist">
       {options.map(([v, l]) => {
         const on = v === value;
         return (
           <Pressable key={v} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { tap(); onChange(v); }}
-            style={{ flex: 1, minHeight: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6,
-              backgroundColor: on ? t.surface : 'transparent', borderWidth: on ? 2 : 0, borderBottomWidth: on ? 4 : 0, borderColor: t.line }}>
-            <Text numberOfLines={1} style={{ fontFamily: on ? Fonts.heavy : Fonts.bold, fontSize: 14, color: on ? t.pri2 : t.muted }}>{l}</Text>
+            style={({ pressed }) => ({ height: 36, paddingHorizontal: 15, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center',
+              backgroundColor: on ? t.ink : t.surface2, opacity: pressed ? 0.75 : 1 })}>
+            <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: on ? '600' : '500', color: on ? '#FFFFFF' : t.ink2 }}>{l}</Text>
           </Pressable>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -225,10 +195,10 @@ export function Chip({ label, on, onPress, icon }: { label: string; on: boolean;
   const t = useTheme();
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { tap(); onPress(); }}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 42, paddingHorizontal: 15, borderRadius: Radius.pill,
-        borderWidth: 2, borderColor: on ? t.pri : t.line, backgroundColor: on ? t.priSoft : t.surface, opacity: pressed ? 0.8 : 1 })}>
-      {on ? <Icon name="check" size={15} color={t.pri2} width={2.6} /> : icon ? <Icon name={icon} size={15} color={t.muted} /> : null}
-      <Text style={{ fontFamily: Fonts.bold, fontSize: 14.5, color: on ? t.pri2 : t.ink2 }}>{label}</Text>
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, paddingHorizontal: 15, borderRadius: Radius.pill,
+        backgroundColor: on ? t.ink : t.surface2, opacity: pressed ? 0.75 : 1 })}>
+      {icon ? <Icon name={on ? 'check' : icon} size={15} color={on ? '#FFFFFF' : t.ink2} width={2} /> : null}
+      <Text style={{ fontSize: 14.5, fontWeight: '500', color: on ? '#FFFFFF' : t.ink2 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -238,34 +208,34 @@ export function Check({ label, value, onChange }: { label: ReactNode; value: boo
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: value }} onPress={() => { tap(); onChange(!value); }}
       style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingVertical: 4 }}>
-      <View style={{ width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderBottomWidth: 3, borderColor: value ? t.priDeep : t.line2, backgroundColor: value ? t.pri : t.surface,
-        alignItems: 'center', justifyContent: 'center' }}>
-        {value ? <Icon name="check" size={15} color={t.onPri} width={3} /> : null}
+      <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: value ? 0 : 1.5, borderColor: t.line2, backgroundColor: value ? t.ink : t.surface,
+        alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+        {value ? <Icon name="check" size={14} color="#FFFFFF" width={2.6} /> : null}
       </View>
-      <Text style={{ flex: 1, fontSize: 15.5, lineHeight: 23, color: t.ink2 }}>{label}</Text>
+      <Text style={{ flex: 1, fontSize: 15.5, lineHeight: 22, color: t.ink2 }}>{label}</Text>
     </Pressable>
   );
 }
 
 /* --------------------------------------------------------------- avatar */
-const AV = ['Biyo', 'Caafimaad', 'Cunto', 'Hoy', 'Waxbarasho', 'Kale'];
+/** Initials on soft, distinct tints (like a contact list), never brand colours. */
+const AVATAR = [['#E8EEF9', '#2B4C7E'], ['#F6E9E4', '#7A3B26'], ['#E9F3EC', '#2F5E3F'], ['#F3EAF6', '#5E3470'], ['#F6F0DF', '#6B5317'], ['#E6F2F4', '#245860']];
 export function Avatar({ name, anon, size = 40 }: { name?: string | null; anon?: boolean; size?: number }) {
   const t = useTheme();
-  const k = AV[(name || '?').split('').reduce((s, ch) => s + ch.charCodeAt(0), 0) % AV.length];
-  const cc = catColor(k);
+  const [bg, fg] = AVATAR[(name || '?').split('').reduce((s, ch) => s + ch.charCodeAt(0), 0) % AVATAR.length];
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: anon ? t.surface2 : cc.soft, alignItems: 'center', justifyContent: 'center' }}>
-      {anon ? <Icon name="user" size={size * 0.46} color={t.muted} /> : <Text style={{ fontFamily: Fonts.heavy, fontSize: size * 0.38, color: cc.edge }}>{initials(name)}</Text>}
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: anon ? t.surface2 : bg, alignItems: 'center', justifyContent: 'center' }}>
+      {anon ? <Icon name="user" size={size * 0.46} color={t.muted} /> : <Text style={{ fontWeight: '600', fontSize: size * 0.38, color: fg }}>{initials(name)}</Text>}
     </View>
   );
 }
 
-/** A pale green tile with a green line icon. */
-export function IconTile({ icon, cat, size = 44, color, edge }: { icon: IconName; cat?: string; size?: number; color?: string; edge?: string }) {
-  const cc = catColor(cat);
+/** An icon in a soft grey circle (used sparingly). */
+export function IconTile({ icon, size = 44, color, edge }: { icon: IconName; cat?: string; size?: number; color?: string; edge?: string }) {
+  const t = useTheme();
   return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: color || cc.soft, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={icon} size={size * 0.48} color={edge || cc.edge} width={2} />
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color || t.surface2, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={icon} size={size * 0.46} color={edge || t.ink} width={1.8} />
     </View>
   );
 }
@@ -280,7 +250,7 @@ export function Screen({ children, refreshing, onRefresh, pad = true, top = fals
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={t.pri} colors={[t.pri]} /> : undefined}
+        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={t.muted} colors={[t.ink]} /> : undefined}
         contentContainerStyle={{ paddingTop: top ? ins.top + Space.md : 0, paddingBottom: Space.huge + (footer ? 80 : 0) }}>
         <View style={{ width: '100%', maxWidth: MaxWidth, alignSelf: 'center', paddingHorizontal: pad ? Space.xl : 0, gap: Space.xl }}>
           {children}
@@ -295,14 +265,14 @@ export function SectionHead({ eyebrow, title, action, onAction }: { eyebrow?: st
   const t = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
-      <View style={{ flex: 1, gap: 3 }}>
+      <View style={{ flex: 1, gap: 2 }}>
         {eyebrow ? <Txt v="eyebrow">{eyebrow}</Txt> : null}
         <Txt v="h2">{title}</Txt>
       </View>
       {action ? (
-        <Pressable onPress={() => { tap(); onAction?.(); }} hitSlop={10} accessibilityRole="link"
-          style={({ pressed }) => ({ paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radius.pill, backgroundColor: pressed ? t.priSoft : t.priTint })}>
-          <Text style={{ fontFamily: Fonts.heavy, color: t.pri2, fontSize: 14 }}>{action}</Text>
+        <Pressable onPress={() => { tap(); onAction?.(); }} hitSlop={10} accessibilityRole="link" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 2, opacity: pressed ? 0.5 : 1 })}>
+          <Text style={{ fontWeight: '600', color: t.ink, fontSize: 14.5 }}>{action}</Text>
+          <Icon name="chevron" size={15} color={t.ink} width={2} />
         </Pressable>
       ) : null}
     </View>
@@ -310,9 +280,10 @@ export function SectionHead({ eyebrow, title, action, onAction }: { eyebrow?: st
 }
 
 export function Empty({ icon = 'flag', title, text, children }: { icon?: IconName; title: string; text?: string; children?: ReactNode }) {
+  const t = useTheme();
   return (
-    <View style={{ alignItems: 'center', paddingVertical: 30, paddingHorizontal: 12, gap: 10 }}>
-      <IconTile icon={icon} size={60} />
+    <View style={{ alignItems: 'center', paddingVertical: 36, paddingHorizontal: 16, gap: 8 }}>
+      <Icon name={icon} size={30} color={t.muted} width={1.6} />
       <Txt v="h3" center>{title}</Txt>
       {text ? <Txt v="small" center style={{ maxWidth: 320 }}>{text}</Txt> : null}
       {children}
@@ -322,7 +293,7 @@ export function Empty({ icon = 'flag', title, text, children }: { icon?: IconNam
 
 export function Notice({ text, tone = 'info', icon }: { text: string; tone?: 'info' | 'warn' | 'bad' | 'ok'; icon?: IconName }) {
   const t = useTheme();
-  const c = { info: [t.surface2, t.ink2], warn: [t.warnSoft, t.warn], bad: [t.badSoft, t.bad], ok: [t.priSoft, t.pri2] }[tone];
+  const c = { info: [t.surface2, t.ink2], warn: [t.warnSoft, t.warn], bad: [t.badSoft, t.bad], ok: [t.surface2, t.ink] }[tone];
   return (
     <View style={{ flexDirection: 'row', gap: 10, padding: 14, borderRadius: Radius.md, backgroundColor: c[0] }}>
       <Icon name={icon || (tone === 'bad' || tone === 'warn' ? 'alert' : tone === 'ok' ? 'checkCircle' : 'help')} size={19} color={c[1]} />
@@ -337,45 +308,43 @@ export function Row({ children, gap = Space.md, style }: { children: ReactNode; 
 
 export function Divider() {
   const t = useTheme();
-  return <View style={{ height: 2, backgroundColor: t.line, borderRadius: 1 }} />;
+  return <View style={{ height: hair, backgroundColor: t.line2 }} />;
 }
 
 export function KV({ k, v }: { k: string; v?: string | null }) {
   const t = useTheme();
   if (!v) return null;
   return (
-    <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 11, borderTopWidth: 1, borderTopColor: t.line }}>
-      <Text style={{ width: 120, color: t.muted, fontSize: 14 }}>{k}</Text>
-      <Text style={{ flex: 1, color: t.ink, fontSize: 15, fontFamily: Fonts.bold }}>{v}</Text>
+    <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 12, borderTopWidth: hair, borderTopColor: t.line2 }}>
+      <Text style={{ width: 120, color: t.muted, fontSize: 14.5 }}>{k}</Text>
+      <Text style={{ flex: 1, color: t.ink, fontSize: 15, fontWeight: '500' }}>{v}</Text>
     </View>
   );
 }
 
-/** A tappable row with a soft icon tile, title, detail and chevron. */
-export function ListRow({ title, sub, right, onPress, icon, first, tint }: { title: string; sub?: string | null; right?: ReactNode; onPress?: () => void; icon?: IconName; first?: boolean; tint?: string }) {
+/** A plain list row: icon, title, detail, chevron, a thin line under the text. */
+export function ListRow({ title, sub, right, onPress, icon, first }: { title: string; sub?: string | null; right?: ReactNode; onPress?: () => void; icon?: IconName; first?: boolean; tint?: string }) {
   const t = useTheme();
-  const cc = tint ? catColor(tint) : null;
   const body = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, borderTopWidth: first ? 0 : 1, borderTopColor: t.line }}>
-      {icon ? (
-        <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: cc ? cc.soft : t.priTint, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={icon} size={20} color={cc ? cc.edge : t.pri2} width={2} />
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 56 }}>
+      {icon ? <Icon name={icon} size={22} color={t.ink2} width={1.7} /> : null}
+      <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13,
+        borderTopWidth: first ? 0 : hair, borderTopColor: t.line2 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+          <Text numberOfLines={1} style={{ fontSize: 16, color: t.ink }}>{title}</Text>
+          {sub ? <Text numberOfLines={2} style={{ fontSize: 13.5, lineHeight: 19, color: t.muted }}>{sub}</Text> : null}
         </View>
-      ) : null}
-      <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-        <Text numberOfLines={1} style={{ fontFamily: Fonts.bold, fontSize: 16, color: t.ink }}>{title}</Text>
-        {sub ? <Text numberOfLines={2} style={{ fontSize: 13.5, lineHeight: 19, color: t.muted }}>{sub}</Text> : null}
+        {right}
+        {onPress ? <Icon name="chevron" size={16} color={t.muted} width={1.8} /> : null}
       </View>
-      {right}
-      {onPress ? <Icon name="chevron" size={17} color={t.line2} width={2.4} /> : null}
     </View>
   );
   if (!onPress) return body;
-  return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={() => { tap(); onPress(); }} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>{body}</Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={() => { tap(); onPress(); }} style={({ pressed }) => ({ opacity: pressed ? 0.55 : 1 })}>{body}</Pressable>;
 }
 
 const st = StyleSheet.create({
-  btn: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, paddingHorizontal: 20 },
-  btnSmall: { minHeight: 42, paddingHorizontal: 14 },
-  btnText: { fontFamily: 'Nunito_700Bold', fontSize: 16.5, letterSpacing: 0.1 },
+  btn: { minHeight: 50, borderRadius: Radius.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  btnSmall: { minHeight: 40 },
+  btnText: { fontSize: 16, fontWeight: '600' },
 });

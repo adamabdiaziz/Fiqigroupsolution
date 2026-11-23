@@ -15,7 +15,7 @@ import Animated, { Extrapolation, interpolate, type SharedValue, useAnimatedScro
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Caption } from '@/components/campaign';
-import { catColor, Fonts, Radius } from '@/constants/theme';
+import { Radius } from '@/constants/theme';
 import { setPref } from '@/lib/prefs';
 import { Icon, type IconName } from '@/ui/icon';
 import { Button, IconTile, Tactile, tap, Txt, useTheme } from '@/ui/kit';
@@ -75,12 +75,12 @@ export default function Welcome() {
       <View style={{ paddingTop: ins.top + 8, paddingHorizontal: 20, height: ins.top + 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
           <Image source={require('@/assets/images/mark.png')} style={{ width: 30, height: 30 }} contentFit="contain" />
-          <Text style={{ fontFamily: Fonts.black, fontSize: 18, color: t.ink }}>Fiqi Group</Text>
+          <Text style={{ fontWeight: '800', fontSize: 18, color: t.ink }}>Fiqi Group</Text>
         </View>
         {i < last ? (
           <Pressable onPress={() => finish(true)} hitSlop={12} accessibilityRole="button"
             style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 7, borderRadius: Radius.pill, backgroundColor: pressed ? t.surface3 : t.surface2 })}>
-            <Text style={{ fontFamily: Fonts.heavy, color: t.muted, fontSize: 14 }}>Ka bood</Text>
+            <Text style={{ fontWeight: '700', color: t.muted, fontSize: 14 }}>Ka bood</Text>
           </Pressable>
         ) : null}
       </View>
@@ -92,7 +92,7 @@ export default function Welcome() {
             {k === 2 ? (
               <View style={{ gap: 10, marginTop: 4 }}>
                 {PROMISES.map(([ic, title, sub, cat]) => (
-                  <View key={title} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderRadius: Radius.lg, borderWidth: 2, borderBottomWidth: 5, borderColor: t.line }}>
+                  <View key={title} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 }}>
                     <IconTile icon={ic} cat={cat} size={42} />
                     <View style={{ flex: 1 }}>
                       <Txt v="h3">{title}</Txt>
@@ -104,21 +104,18 @@ export default function Welcome() {
               </View>
             ) : null}
             {k === 3 ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 }}>
-                {WANTS.map(([key, icon, label, cat]) => {
+              <View style={{ marginTop: 4 }}>
+                {WANTS.map(([key, icon, label], n) => {
                   const on = wants.includes(key);
-                  const cc = catColor(cat);
                   return (
-                    <Tactile key={key} role="checkbox" label={label} color={on ? cc.soft : t.surface} edge={on ? cc.c : t.line} border={on ? cc.c : t.line} radius={Radius.lg}
-                      onPress={() => setWants((l) => (on ? l.filter((v) => v !== key) : [...l, key]))} style={{ width: '48%', flexGrow: 1 }}>
-                      <View style={{ padding: 12, gap: 10, minHeight: 104 }}>
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                          <IconTile icon={icon} cat={cat} size={40} />
-                          <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: on ? cc.c : t.line2, backgroundColor: on ? cc.c : t.surface, alignItems: 'center', justifyContent: 'center' }}>
-                            {on ? <Icon name="check" size={14} color="#FFFFFF" width={3} /> : null}
-                          </View>
+                    <Tactile key={key} role="checkbox" label={label}
+                      onPress={() => setWants((l) => (on ? l.filter((v) => v !== key) : [...l, key]))}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 13, borderTopWidth: n ? 0.5 : 0, borderTopColor: t.line2 }}>
+                        <Icon name={icon} size={22} color={t.ink2} width={1.7} />
+                        <Text style={{ flex: 1, fontSize: 16, color: t.ink }}>{label}</Text>
+                        <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: on ? 0 : 1.5, borderColor: t.line2, backgroundColor: on ? t.ink : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                          {on ? <Icon name="check" size={14} color="#FFFFFF" width={3} /> : null}
                         </View>
-                        <Txt v="h3" style={{ fontSize: 16 }}>{label}</Txt>
                       </View>
                     </Tactile>
                   );
@@ -137,7 +134,7 @@ export default function Welcome() {
           onPress={() => (i < last ? goTo(i + 1) : finish())} />
         {i === last ? (
           <Pressable onPress={() => { setPref('onboarded', true); router.replace('/soo-gal'); }} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'center' }}>
-            <Text style={{ color: t.ink2, fontSize: 15, fontFamily: Fonts.bold }}>Akoon ma leedahay? <Text style={{ color: t.pri2, fontFamily: Fonts.black }}>Soo gal</Text></Text>
+            <Text style={{ color: t.ink2, fontSize: 15, fontWeight: '600' }}>Akoon ma leedahay? <Text style={{ color: t.pri2, fontWeight: '800' }}>Soo gal</Text></Text>
           </Pressable>
         ) : null}
       </View>
@@ -155,7 +152,7 @@ function PageView({ p, k, x, width, photoH, children }: {
   }));
   return (
     <ScrollView style={{ width }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12, width: '100%', maxWidth: 560, alignSelf: 'center' }} showsVerticalScrollIndicator={false}>
-      <View style={{ height: photoH, borderRadius: Radius.xl, overflow: 'hidden', borderBottomWidth: 5, borderBottomColor: '#D3DED7' }}>
+      <View style={{ height: photoH, borderRadius: Radius.xl, overflow: 'hidden' }}>
         <Image source={p.img} style={{ width: '100%', height: '100%' }} contentFit="cover" contentPosition={p.pos ?? 'center'} transition={200} />
       </View>
       <Caption>{p.credit}</Caption>

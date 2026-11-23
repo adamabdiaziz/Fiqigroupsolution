@@ -11,7 +11,7 @@ import { Alert, Pressable, Text, View } from 'react-native';
 
 import { ChatList } from '@/components/chat-list';
 import { StaffHeader, StaffScroll } from '@/components/staff';
-import { Fonts, Radius } from '@/constants/theme';
+import { Radius } from '@/constants/theme';
 import { dismissReport, removeReported, type Report, reports, type Thread } from '@/lib/chat';
 import { useDesk } from '@/lib/desk';
 import { ago } from '@/lib/format';
@@ -110,7 +110,7 @@ function Reports({ items, onChanged }: { items: Report[]; onChanged: () => void 
           ) : null}
         </Card>
       ))}
-      <Text style={{ fontSize: 12.5, color: t.muted, textAlign: 'center', fontFamily: Fonts.bold }}>Qof had iyo jeer dhibaato keena? Ka jooji akoonkiisa portalka (Isticmaalayaasha).</Text>
+      <Text style={{ fontSize: 12.5, color: t.muted, textAlign: 'center', fontWeight: '600' }}>Qof had iyo jeer dhibaato keena? Ka jooji akoonkiisa portalka (Isticmaalayaasha).</Text>
     </View>
   );
 }
@@ -124,15 +124,15 @@ function Row({ x, last }: { x: Thread; last: boolean }) {
       <Avatar name={x.name} size={44} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-          <Text numberOfLines={1} style={{ flex: 1, fontSize: 15.5, fontFamily: unread ? Fonts.black : Fonts.heavy, color: t.ink }}>{x.name || 'Qof'}{x.kind === 'xubin' ? ' · Xubin' : ''}</Text>
-          <Text style={{ fontSize: 12, color: unread ? t.pri2 : t.muted, fontFamily: unread ? Fonts.heavy : undefined }}>{ago(x.last_message_at)}</Text>
+          <Text numberOfLines={1} style={{ flex: 1, fontSize: 15.5, fontWeight: unread ? '800' : '700', color: t.ink }}>{x.name || 'Qof'}{x.kind === 'xubin' ? ' · Xubin' : ''}</Text>
+          <Text style={{ fontSize: 12, color: unread ? t.pri2 : t.muted, fontWeight: unread ? '700' : '400' }}>{ago(x.last_message_at)}</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>
           <Text numberOfLines={1} style={{ flex: 1, fontSize: 13.5, color: unread ? t.ink2 : t.muted }}>
             {x.last_from === 'shaqaale' ? 'Adiga: ' : ''}{x.last_preview}
           </Text>
           {unread ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: t.pri, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontFamily: Fonts.black }}>{x.unread_staff}</Text></View> : null}
+            <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{x.unread_staff}</Text></View> : null}
         </View>
       </View>
     </Pressable>

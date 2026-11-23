@@ -1,18 +1,20 @@
 /**
- * One conversation — a group, a private chat or a member's help line — for
- * members and staff alike, WhatsApp-style.
- *   Header: name, members / status, call buttons (tap a group's name for its info).
+ * One conversation — group, private chat or help line — WhatsApp-style, for
+ * members and staff.
+ *   Header: avatar, name, members / status, video and voice call. Tap a
+ *   group's name for its info; a private chat's name to block or unblock.
  *   A running group call shows a green "Ku biir" bar.
- *   Long-press a message: delete (yours, or any as a group admin), report,
- *   or message the sender privately. Tap a name in a group to message or
- *   block that person.
+ *   Long-press a message to select it; the header becomes WhatsApp's action
+ *   bar: copy, reply privately (groups), report, delete (yours, or any as a
+ *   group admin). Tap a name in a group to message or block that person.
  */
+import * as Clipboard from 'expo-clipboard';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActionSheetIOS, Alert, Platform, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 
-import { ChatHeader, ChatView, placeCall } from '@/components/chat';
-import { Fonts } from '@/constants/theme';
+import { ChatHeader, ChatView, placeCall, SelectionHeader } from '@/components/chat';
+import { WA } from '@/constants/theme';
 import { type CallRow, runningGroupCall } from '@/lib/calls';
 import {
   chatTitle, deleteMessage, markRead, type Msg, myBlocks, openDM, people, type Person, reportMessage, sendMessage, setBlocked,
@@ -20,24 +22,12 @@ import {
 } from '@/lib/chat';
 import { can, useSession } from '@/lib/session';
 import { friendly, supabase } from '@/lib/supabase';
-import { Icon } from '@/ui/icon';
-import { Avatar, Notice, Skeleton, tap, useTheme } from '@/ui/kit';
+import { Icon, type IconName } from '@/ui/icon';
+import { Avatar, Notice, Skeleton, tap } from '@/ui/kit';
 import { useToast } from '@/ui/toast';
-
-/** A small menu: native sheet on iOS, alert buttons elsewhere. */
-function menu(title: string, options: { label: string; danger?: boolean; run: () => void }[]) {
-  if (Platform.OS === 'ios') {
-    ActionSheetIOS.showActionSheetWithOptions(
-      { title, options: [...options.map((o) => o.label), 'Ka noqo'], cancelButtonIndex: options.length, destructiveButtonIndex: options.findIndex((o) => o.danger) },
-      (i) => { if (i < options.length) options[i].run(); });
-  } else {
-    Alert.alert(title, undefined, [...options.map((o) => ({ text: o.label, style: o.danger ? 'destructive' as const : 'default' as const, onPress: o.run })), { text: 'Ka noqo', style: 'cancel' as const }]);
-  }
-}
 
 export default function ConversationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const t = useTheme();
   const toast = useToast();
   const { profile } = useSession();
   const me = profile?.id || '';
@@ -47,6 +37,7 @@ export default function ConversationScreen() {
   const [crowd, setCrowd] = useState<Person[]>([]);
   const [blocked, setBlockedSet] = useState<Set<string>>(new Set());
   const [live, setLive] = useState<CallRow | null>(null);
+  const [sel, setSel] = useState<Msg | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -68,23 +59,24 @@ export default function ConversationScreen() {
       if (m.author !== me) markRead(String(id)).catch(() => {});
       if (m.kind === 'nidaam' || m.kind === 'wac') runningGroupCall(String(id)).then(setLive).catch(() => {});
     }, setThread);
-    // Deletions arrive as updates.
     const ch = supabase.channel(`del-${id}-${Math.random().toString(36).slice(2, 7)}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_messages', filter: `thread_id=eq.${id}` }, (p) => {
         const m = p.new as Msg;
         setMsgs((l) => l?.map((x) => (x.id === m.id ? m : x)) ?? l);
       }).subscribe();
-    const poll = setInterval(load, 30_000); // safety net if the live connection drops
+    const poll = setInterval(load, 30_000);
     return () => { clearTimeout(first); off(); void supabase.removeChannel(ch); clearInterval(poll); };
   }, [id, me, load]);
   useFocusEffect(useCallback(() => { if (thread?.kind === 'bulsho') runningGroupCall(String(id)).then(setLive).catch(() => {}); }, [id, thread?.kind]));
 
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/wadahadal'));
+
   if (!thread) {
     return (
-      <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <View style={{ flex: 1, backgroundColor: WA.wallpaper }}>
         <Stack.Screen options={{ headerShown: false }} />
-        <ChatHeader title="Wada-hadal" avatar={<Avatar name="?" size={40} />} onBack={() => router.back()} />
-        {err ? <View style={{ padding: 16 }}><Notice tone="warn" text={err} /></View> : <View style={{ padding: 16, gap: 10 }}><Skeleton h={46} w="65%" /><Skeleton h={46} w="55%" style={{ alignSelf: 'flex-end' }} /></View>}
+        <ChatHeader title="Wada-hadal" avatar={<Avatar name="?" size={38} />} onBack={back} />
+        {err ? <View style={{ padding: 16 }}><Notice tone="warn" text={err} /></View> : <View style={{ padding: 16, gap: 10 }}><Skeleton h={40} w="60%" /><Skeleton h={40} w="50%" style={{ alignSelf: 'flex-end' }} /></View>}
       </View>
     );
   }
@@ -97,83 +89,103 @@ export default function ConversationScreen() {
   const admin = staff || myRole === 'maamule';
   const blockedOther = !!other && blocked.has(other.user_id);
   const canWrite = !(group && thread.admins_only && !admin) && !blockedOther;
-  const sub = group ? `${crowd.length} xubin${live ? ' · wicitaan ayaa socda' : ''}` : dm ? (other?.is_staff ? 'Shaqaalaha Fiqi Group' : 'Xubin') : staff ? 'Xubin · khadka caawimaadda' : 'Khadka caawimaadda · inta badan saacad gudaheed';
+  const names = crowd.filter((x) => x.user_id !== me).slice(0, 4).map((x) => x.full_name.split(' ')[0]);
+  const sub = group ? (names.length ? `${names.join(', ')}${crowd.length > 5 ? '…' : ''}, adiga` : 'Riix si aad u aragto kooxda')
+    : dm ? (blockedOther ? 'La xannibay' : other?.is_staff ? 'Shaqaalaha Fiqi Group' : 'Xubin')
+    : staff ? 'Xubin · khadka caawimaadda' : 'Caawimaad · inta badan saacad gudaheed';
 
   const dmWith = async (userId: string) => {
     try { const tid = await openDM(userId); router.push({ pathname: '/chat/[id]', params: { id: tid } }); }
     catch (e) { toast(friendly(e as { code?: string; message?: string }, 'Lama furi karin.'), 'bad'); }
   };
-  const personMenu = (userId: string, name: string) => {
-    if (userId === me) return;
+  const toggleBlock = (userId: string, name: string) => {
     const isBlocked = blocked.has(userId);
-    menu(name, [
-      { label: 'Fariin gaar ah', run: () => { void dmWith(userId); } },
-      { label: isBlocked ? 'Ka qaad xannibaadda' : 'Xannib', danger: !isBlocked, run: async () => {
-        try { await setBlocked(userId, !isBlocked); setBlockedSet(await myBlocks()); toast(isBlocked ? 'Xannibaadda waa laga qaaday' : `${name} waa la xannibay — fariin gaar ah kuuma soo diri karo`); }
-        catch (e) { toast(friendly(e as { code?: string; message?: string }), 'bad'); }
-      } },
-    ]);
-  };
-  const messageMenu = (m: Msg) => {
-    const mineMsg = m.author === me;
-    const opts: { label: string; danger?: boolean; run: () => void }[] = [];
-    if (group && !mineMsg && m.author) opts.push({ label: `Fariin gaar ah u dir ${m.author_name?.split(' ')[0] || 'qofkan'}`, run: () => { void dmWith(m.author!); } });
-    if (mineMsg || (group && admin)) opts.push({ label: 'Tirtir', danger: true, run: async () => {
-      try { await deleteMessage(m.id); toast('Fariinta waa la tirtiray'); } catch (e) { toast(friendly(e as { code?: string; message?: string }), 'bad'); }
-    } });
-    if (!mineMsg) opts.push({ label: 'Warbixi (u sheeg maamulka)', danger: true, run: () => {
-      Alert.alert('Warbixi fariintan?', 'Nuqul fariintan ah ayaa loo dirayaa maamulka Fiqi Group si ay u eegaan.', [
+    Alert.alert(isBlocked ? `Ka qaad xannibaadda ${name}?` : `Xannib ${name}?`,
+      isBlocked ? 'Wuxuu mar kale kuu soo diri karaa fariimo gaar ah iyo wicitaan.' : 'Fariimo gaar ah iyo wicitaan kuuma soo diri karo. Kooxaha wuu ku sii jirayaa.', [
         { text: 'Ka noqo', style: 'cancel' },
-        { text: 'Warbixi', style: 'destructive', onPress: async () => {
-          try { await reportMessage(m.id, ''); toast('Mahadsanid — maamulka ayaa eegaya'); } catch (e) { toast(friendly(e as { code?: string; message?: string }), 'bad'); }
+        { text: isBlocked ? 'Ka qaad' : 'Xannib', style: isBlocked ? 'default' : 'destructive', onPress: async () => {
+          try { await setBlocked(userId, !isBlocked); setBlockedSet(await myBlocks()); } catch (e) { toast(friendly(e as { code?: string; message?: string }), 'bad'); }
         } },
       ]);
-    } });
-    if (opts.length) menu(m.author_name || 'Fariin', opts);
+  };
+  const personMenu = (userId: string, name: string) => {
+    if (userId === me) return;
+    Alert.alert(name, undefined, [
+      { text: 'Fariin gaar ah', onPress: () => { void dmWith(userId); } },
+      { text: blocked.has(userId) ? 'Ka qaad xannibaadda' : 'Xannib', style: 'destructive', onPress: () => toggleBlock(userId, name) },
+      { text: 'Ka noqo', style: 'cancel' },
+    ]);
   };
 
+  // WhatsApp's selection bar.
+  const actions: { icon: IconName; label: string; onPress: () => void }[] = [];
+  if (sel) {
+    const mine = sel.author === me;
+    actions.push({ icon: 'copy', label: 'Koobi', onPress: async () => { await Clipboard.setStringAsync(sel.body); setSel(null); toast('Waa la koobiyeeyay'); } });
+    if (group && !mine && sel.author) actions.push({ icon: 'chat', label: 'U jawaab si gaar ah', onPress: () => { const a = sel.author!; setSel(null); void dmWith(a); } });
+    if (!mine) actions.push({ icon: 'flag', label: 'Warbixi', onPress: () => {
+      const m = sel; setSel(null);
+      Alert.alert('Warbixi fariintan?', 'Nuqul fariintan ah ayaa loo dirayaa maamulka Fiqi Group si ay u eegaan.', [
+        { text: 'Ka noqo', style: 'cancel' },
+        { text: 'Warbixi', style: 'destructive', onPress: async () => { try { await reportMessage(m.id, ''); toast('Mahadsanid — maamulka ayaa eegaya'); } catch (e) { toast(friendly(e as { code?: string; message?: string }), 'bad'); } } },
+      ]);
+    } });
+    if (mine || (group && admin)) actions.push({ icon: 'trash', label: 'Tirtir', onPress: () => {
+      const m = sel; setSel(null);
+      Alert.alert('Tirtir fariintan?', mine ? 'Qof walba wuxuu arkayaa “Fariintan waa la tirtiray”.' : 'Maamule ahaan ayaad u tirtiraysaa xubnaha oo dhan.', [
+        { text: 'Ka noqo', style: 'cancel' },
+        { text: 'Tirtir', style: 'destructive', onPress: async () => { try { await deleteMessage(m.id); } catch (e) { toast(friendly(e as { code?: string; message?: string }), 'bad'); } } },
+      ]);
+    } });
+  }
+
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg }}>
+    <View style={{ flex: 1, backgroundColor: WA.wallpaper }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <Pressable disabled={!group} onPress={() => router.push({ pathname: '/koox/[id]', params: { id: String(id) } })}>
+      {sel ? <SelectionHeader onClose={() => setSel(null)} actions={actions} /> : (
         <ChatHeader
           title={title}
           sub={sub}
           avatar={group ? (
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.priTint, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="people" size={21} color={t.pri2} width={2} />
+            <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#DFE5E7', alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="people" size={20} color="#FFFFFF" width={2.2} />
             </View>
-          ) : <Avatar name={title} size={40} />}
-          onBack={() => (router.canGoBack() ? router.back() : router.replace('/wadahadal'))}
+          ) : <Avatar name={title} size={38} />}
+          onBack={back}
+          onTitle={group ? () => router.push({ pathname: '/koox/[id]', params: { id: String(id) } }) : other ? () => personMenu(other.user_id, other.full_name) : undefined}
           onVoice={canWrite ? () => placeCall(String(id), 'cod', title) : undefined}
           onVideo={canWrite ? () => placeCall(String(id), 'muuqaal', title) : undefined}
         />
-      </Pressable>
+      )}
 
       {live ? (
         <Pressable onPress={() => { tap('medium'); router.push({ pathname: '/wac/[id]', params: { id: live.id, title } }); }}
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 11, backgroundColor: t.pri, opacity: pressed ? 0.85 : 1 })}>
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: WA.accent, opacity: pressed ? 0.85 : 1 })}>
           <Icon name={live.media === 'muuqaal' ? 'video' : 'phone'} size={19} color="#FFFFFF" width={2} />
-          <Text style={{ flex: 1, color: '#FFFFFF', fontFamily: Fonts.heavy, fontSize: 15 }}>Wicitaan kooxeed ayaa socda</Text>
-          <Text style={{ color: '#FFFFFF', fontFamily: Fonts.black, fontSize: 15 }}>Ku biir</Text>
+          <Text style={{ flex: 1, color: '#FFFFFF', fontWeight: '600', fontSize: 15 }}>Wicitaan kooxeed ayaa socda</Text>
+          <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 15 }}>Ku biir</Text>
         </Pressable>
       ) : null}
       {err ? <View style={{ padding: 10 }}><Notice tone="warn" text={err} /></View> : null}
 
-      {!msgs ? <View style={{ padding: 16, gap: 10 }}><Skeleton h={46} w="65%" /><Skeleton h={46} w="55%" style={{ alignSelf: 'flex-end' }} /></View> : (
+      {!msgs ? <View style={{ padding: 16, gap: 10 }}><Skeleton h={40} w="60%" /><Skeleton h={40} w="50%" style={{ alignSelf: 'flex-end' }} /></View> : (
         <ChatView
           messages={msgs}
           mine={(m) => m.author === me && m.kind !== 'nidaam'}
           names={(m) => (group ? m.author_name || 'Qof' : thread.kind === 'xubin' && !staff ? 'Fiqi Group' : null)}
           colorNames={group}
           readAt={dm ? null : thread.kind === 'xubin' ? (staff ? thread.member_read_at : thread.staff_read_at) : null}
-          onLongPress={messageMenu}
+          selected={sel?.id ?? null}
+          onLongPress={(m) => setSel(m)}
+          onPressMsg={sel ? () => setSel(null) : undefined}
           onName={group ? (m) => { if (m.author) personMenu(m.author, m.author_name || 'Qof'); } : undefined}
-          disabled={blockedOther ? 'Waad xannibtay qofkan. Ka qaad xannibaadda si aad fariin ugu dirto.' : !canWrite ? 'Kooxdan maamulayaasha oo keliya ayaa wax ku qora.' : null}
-          header={msgs.length ? null : (
-            <View style={{ alignSelf: 'center', maxWidth: 320, backgroundColor: '#FFF8E1', borderRadius: 10, padding: 12, marginBottom: 8 }}>
-              <Text style={{ fontSize: 13.5, lineHeight: 19, color: t.ink2, textAlign: 'center' }}>
-                {group ? 'Kooxda waa la furay. Is-ixtiraam — fariimaha xun waa la tirtiraa.' : dm ? 'Fariimahaan adiga iyo qofkan oo keliya ayaa arka.' : 'Halkan ku qor su’aashaada — kooxda ayaa kuu jawaabaysa.'}
+          disabled={blockedOther ? 'Waad xannibtay qofkan. Riix magaciisa sare si aad uga qaaddo.' : !canWrite ? 'Kaliya maamulayaasha kooxda ayaa fariin qori kara.' : null}
+          header={(
+            <View style={{ alignSelf: 'center', maxWidth: 330, backgroundColor: WA.system, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 6 }}>
+              <Text style={{ fontSize: 12.5, lineHeight: 17, color: '#54656F', textAlign: 'center' }}>
+                {group ? 'Fariimaha kooxdan waxaa arka xubnaha kooxda iyo maamulka Fiqi Group. Is-ixtiraam.'
+                  : dm ? 'Fariimahan adiga iyo qofkan oo keliya ayaa arka — shaqaaluhu ma arki karaan.'
+                  : 'Halkan kala hadal kooxda Fiqi Group si gaar ah. Ha u dirin furaha ama PIN-ka lacagta.'}
               </Text>
             </View>
           )}
@@ -181,7 +193,6 @@ export default function ConversationScreen() {
             try { await sendMessage(String(id), body, me, staff); }
             catch (e) { toast(friendly(e as { code?: string; message?: string }, 'Lama diri karin.'), 'bad'); }
           }}
-          note={dm ? 'Fariimahaan adiga iyo qofkan oo keliya ayaa arka. Ha u dirin furahaaga ama PIN-ka lacagta.' : undefined}
         />
       )}
     </View>

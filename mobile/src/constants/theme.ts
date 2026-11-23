@@ -1,97 +1,96 @@
 /**
- * Fiqi Group — design tokens: bright and tactile.
+ * Fiqi Group — design tokens: clean and native.
  *
- * Calmed after review: one green accent, lighter type, thinner edges.
+ * After review: no boxes, no green across the app. What the best-designed
+ * apps share (Airbnb, Instagram, WhatsApp): a white page, near-black text,
+ * the phone's own font, content separated by space and thin lines rather
+ * than cards, and photographs supplying the colour. Buttons are black.
+ * The Fiqi green appears only in the logo; the chat uses WhatsApp's own
+ * accents (WA below) so it reads like WhatsApp.
  *
- * Research behind it (Google's Material 3 Expressive studies, Airbnb's 2025
- * redesign, Duolingo, Monzo): bold colour, bigger key actions and clear
- * shapes are preferred and found faster, as long as familiar patterns and
- * text labels stay. So: a white page, one confident Fiqi green for action,
- * a warm gold accent, a solid colour per category, chunky rounded shapes
- * with a solid "edge" that presses down. Solid colours only — no glows,
- * gradients or frosted glass. Always light.
- *
- * Every text/background pair here meets WCAG AA (checked with a script);
- * white icons on the category colours meet the 3:1 non-text minimum.
+ * Text colours meet WCAG AA on white.
  */
 import { Platform } from 'react-native';
 
 const light = {
   bg: '#FFFFFF',
   surface: '#FFFFFF',
-  surface2: '#F3F7F4',  // soft green-grey panels
-  surface3: '#E6EEE9',
-  line: '#E4EBE6',      // card borders
-  line2: '#D3DED7',
-  ink: '#10231A',
-  ink2: '#34463D',
-  muted: '#64736B',
-  pri: '#07824A',       // Fiqi green: buttons, active states (white text 4.9:1)
-  pri2: '#06713F',      // green text on light panels
-  priBright: '#13A85F', // progress fills
-  priDeep: '#05603A',   // the pressable edge under green buttons
-  priSoft: '#DDF5E8',
-  priTint: '#EFFAF4',
-  gold: '#8A5A00',      // gold text
-  goldBright: '#FFB020',// gold fills (dark text on top)
-  goldDeep: '#D48A00',
-  goldSoft: '#FFF3D6',
-  bad: '#D92D3A',
-  badBright: '#E0434B',
-  badSoft: '#FDE8EA',
+  surface2: '#F4F4F5',   // inputs, chips, soft fills
+  surface3: '#E8E8EB',   // progress track, skeletons
+  line: '#EEEEF0',       // thin dividers
+  line2: '#DEDEE2',
+  ink: '#0A0A0B',
+  ink2: '#3F3F46',
+  muted: '#71717A',
+  pri: '#0A0A0B',        // primary action: black
+  pri2: '#0A0A0B',       // emphasis text
+  priBright: '#0A0A0B',  // progress fill
+  priDeep: '#000000',
+  priSoft: '#F4F4F5',
+  priTint: '#F4F4F5',
+  gold: '#8A5A00',
+  goldBright: '#F5B700',
+  goldDeep: '#C99400',
+  goldSoft: '#FFF6DB',
+  bad: '#C8261C',
+  badBright: '#E5484D',
+  badSoft: '#FDECEC',
   warn: '#8A5A00',
-  warnSoft: '#FFF3D6',
-  ok: '#06713F',
+  warnSoft: '#FFF6DB',
+  ok: '#3F3F46',
   onPri: '#FFFFFF',
-  scrim: 'rgba(16,35,26,0.45)',
-  shadow: '#10231A',
+  scrim: 'rgba(0,0,0,0.4)',
+  shadow: '#000000',
 };
 
 export const Colors = { light, dark: light };
 export type Palette = typeof light;
 
-/** Kept for older call sites; every pair is one solid tone. */
-export const Gradients = {
-  emerald: ['#07824A', '#07824A'] as const,
-  forest: ['#05603A', '#05603A'] as const,
-  saffron: ['#FFB020', '#FFB020'] as const,
-  coral: ['#E0434B', '#E0434B'] as const,
-  violet: ['#7C5CE6', '#7C5CE6'] as const,
-  sky: ['#1A84D4', '#1A84D4'] as const,
-  night: ['#05603A', '#05603A'] as const,
+/** The brand mark's green — the logo only. */
+export const Brand = { green: '#0B6B3A' };
+
+/** WhatsApp's chat conventions, used inside Wada-hadal only. */
+export const WA = {
+  accent: '#1DAB61',      // send button, new-chat button, unread badge
+  accentText: '#15603E',  // active filter chip text
+  chipOn: '#D8FDD2',      // active filter chip
+  outgoing: '#D9FDD3',    // my bubbles
+  incoming: '#FFFFFF',
+  wallpaper: '#EFEAE2',
+  ticks: '#53BDEB',       // read
+  meta: '#667781',        // times, secondary text
+  system: '#FFEECD',      // system notes
+  header: '#FFFFFF',
 };
 
-/**
- * Categories share one calm green family: a pale tile with a green line
- * icon. Colour stays a signal (green = act / money in, red = urgent), not
- * decoration — a rainbow of category colours is what made the last look
- * read as machine-made.
- */
-const GREEN = { c: '#07824A', edge: '#06713F', soft: '#EAF4EE', g: ['#07824A', '#07824A'] as const };
-export const CategoryColor: Record<string, { c: string; edge: string; soft: string; g: readonly [string, string] }> = { Kale: GREEN };
-export const catColor = (_cat?: string | null) => GREEN;
+/** Kept for older call sites: all neutral. */
+export const Gradients = {
+  emerald: ['#0A0A0B', '#0A0A0B'] as const,
+  forest: ['#0A0A0B', '#0A0A0B'] as const,
+  saffron: ['#0A0A0B', '#0A0A0B'] as const,
+  coral: ['#0A0A0B', '#0A0A0B'] as const,
+  violet: ['#0A0A0B', '#0A0A0B'] as const,
+  sky: ['#0A0A0B', '#0A0A0B'] as const,
+  night: ['#0A0A0B', '#0A0A0B'] as const,
+};
 
-/**
- * Nunito — rounded and friendly — for headings, figures, buttons and labels;
- * the phone's own font for running text. The serif* names are kept so older
- * call sites pick up the new face.
- */
+/** Categories are words with an icon, not colours. */
+const NEUTRAL = { c: '#0A0A0B', edge: '#0A0A0B', soft: '#F4F4F5', g: ['#0A0A0B', '#0A0A0B'] as const };
+export const CategoryColor: Record<string, { c: string; edge: string; soft: string; g: readonly [string, string] }> = { Kale: NEUTRAL };
+export const catColor = (_cat?: string | null) => NEUTRAL;
+
+/** The phone's own font everywhere (San Francisco / Roboto); weights do the work. */
+const SYS = Platform.select({ ios: 'System', android: 'sans-serif', default: 'system-ui' }) as string;
 export const Fonts = {
-  black: 'Nunito_800ExtraBold',
-  heavy: 'Nunito_700Bold',
-  bold: 'Nunito_600SemiBold',
-  semi: 'Nunito_600SemiBold',
-  serif: 'Nunito_700Bold',
-  serifMed: 'Nunito_700Bold',
-  serifBook: 'Nunito_600SemiBold',
-  serifItalic: 'Nunito_600SemiBold_Italic',
-  sans: Platform.select({ ios: 'System', android: 'sans-serif', default: 'system-ui' }) as string,
+  black: SYS, heavy: SYS, bold: SYS, semi: SYS,
+  serif: SYS, serifMed: SYS, serifBook: SYS, serifItalic: SYS,
+  sans: SYS,
   mono: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'ui-monospace' }) as string,
 };
 
-export const Space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28, huge: 44 } as const;
-export const Radius = { sm: 10, md: 14, lg: 20, xl: 26, pill: 999 } as const;
-/** The solid edge under pressable things; pressing closes it. */
-export const Edge = 3;
+export const Space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 32, huge: 48 } as const;
+export const Radius = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const;
+/** No pressable edges any more. */
+export const Edge = 0;
 export const MaxWidth = 640;
-export const Motion = { fast: 120, base: 220, slow: 500 } as const;
+export const Motion = { fast: 120, base: 200, slow: 400 } as const;

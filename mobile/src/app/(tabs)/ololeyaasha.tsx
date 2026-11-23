@@ -5,7 +5,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { CampaignCard } from '@/components/campaign';
-import { catColor, Fonts, Radius } from '@/constants/theme';
+import { catColor, Radius } from '@/constants/theme';
 import { getCampaigns, useLoad } from '@/lib/api';
 import { moneyShort } from '@/lib/format';
 import { Icon } from '@/ui/icon';
@@ -47,7 +47,7 @@ export default function Campaigns() {
         {qayb ? (
           <Pressable onPress={() => { tap(); router.setParams({ qayb: '' }); }} accessibilityRole="button" accessibilityLabel={`Ka saar ${qayb}`} hitSlop={8}
             style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, paddingLeft: 12, paddingRight: 10, paddingVertical: 7, borderRadius: Radius.pill, backgroundColor: catColor(qayb).c }}>
-            <Text style={{ color: '#FFFFFF', fontFamily: Fonts.heavy, fontSize: 14 }}>{qayb}</Text>
+            <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14 }}>{qayb}</Text>
             <Icon name="close" size={14} color="#FFFFFF" width={2.6} />
           </Pressable>
         ) : null}

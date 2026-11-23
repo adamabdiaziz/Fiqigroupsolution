@@ -1,41 +1,50 @@
 /**
- * The conversation view, WhatsApp-style: a soft wallpaper, my messages in
- * light green on the right and theirs in white on the left, each with its
- * time and — for mine — one tick (sent) or two green ticks (read). Day
- * pills, call records centred, and a rounded composer with a round send
- * button that rides the keyboard.
+ * The conversation, WhatsApp-style.
+ *   Wallpaper, my messages light green on the right, theirs white on the
+ *   left; the first bubble of a run has the little tail. Time and ticks sit
+ *   inside the bubble (one grey tick sent, two blue ticks read). Day chips,
+ *   coloured names in groups, centred system and call notes. A rounded
+ *   composer with a round green send button.
+ *   Long-press selects a message (the screen turns its header into an
+ *   action bar); tapping again clears it.
  */
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Fonts, MaxWidth } from '@/constants/theme';
+import { MaxWidth, WA } from '@/constants/theme';
 import { callsAvailable, type Media } from '@/lib/calls';
 import type { Msg } from '@/lib/chat';
 import { soDate } from '@/lib/format';
-import { Icon } from '@/ui/icon';
+import { Icon, type IconName } from '@/ui/icon';
 import { tap, useTheme } from '@/ui/kit';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-const MINE_BG = '#DCF5E7';
-const WALL = '#F1F4F1';
+function dayLabel(iso: string) {
+  const d = new Date(iso);
+  const now = new Date();
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === now.toDateString()) return 'Maanta';
+  if (d.toDateString() === y.toDateString()) return 'Shalay';
+  return soDate(iso);
+}
 
-/** A few calm, readable colours for names in groups (one per person, like WhatsApp). */
-const NAME_COLORS = ['#06713F', '#1A6FA8', '#8A4B12', '#6A4BB8', '#A03A5A', '#2F6B6B'];
+/** WhatsApp-like name colours in groups (one per person). */
+const NAME_COLORS = ['#1F7AEC', '#C2410C', '#7C3AED', '#0E7490', '#BE185D', '#15803D', '#B45309', '#4F46E5'];
 const nameColor = (id?: string | null) => NAME_COLORS[(id || '').split('').reduce((s, c) => s + c.charCodeAt(0), 0) % NAME_COLORS.length];
 
-export function ChatView({ messages, mine, onSend, header, note, names, bottomInset = 0, disabled, readAt, colorNames, onLongPress, onName }: {
+export function ChatView({ messages, mine, onSend, header, note, names, bottomInset = 0, disabled, readAt, colorNames, onLongPress, onName, selected, onPressMsg }: {
   messages: Msg[]; mine: (m: Msg) => boolean; onSend: (body: string) => Promise<void>; header?: React.ReactNode; note?: string;
   names?: (m: Msg) => string | null | undefined; bottomInset?: number; disabled?: string | null;
-  /** When the other side last read the conversation — my messages up to then show two ticks. */
+  /** When the other side last read the conversation — my messages up to then show blue ticks. */
   readAt?: string | null;
-  /** Groups: each person's name in their own colour. */
   colorNames?: boolean;
-  /** Long-press a message (delete, report, reply privately). */
   onLongPress?: (m: Msg) => void;
-  /** Tap a sender's name. */
   onName?: (m: Msg) => void;
+  /** The selected message (long-press), highlighted like WhatsApp. */
+  selected?: number | null;
+  onPressMsg?: (m: Msg) => void;
 }) {
   const t = useTheme();
   const ins = useSafeAreaInsets();
@@ -52,67 +61,86 @@ export function ChatView({ messages, mine, onSend, header, note, names, bottomIn
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: WALL }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
-      <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 14, gap: 2, maxWidth: MaxWidth, width: '100%', alignSelf: 'center' }} keyboardDismissMode="interactive">
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: WA.wallpaper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
+      <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: 10, paddingVertical: 10, maxWidth: MaxWidth, width: '100%', alignSelf: 'center' }} keyboardDismissMode="interactive">
         {header}
         {messages.map((m, i) => {
           const me = mine(m);
-          const day = soDate(m.created_at);
-          const showDay = i === 0 || soDate(messages[i - 1].created_at) !== day;
+          const day = dayLabel(m.created_at);
+          const showDay = i === 0 || dayLabel(messages[i - 1].created_at) !== day;
           const prev = messages[i - 1];
-          const grouped = !!prev && prev.sender === m.sender && !showDay && (prev.author ?? null) === (m.author ?? null) && prev.kind !== 'wac';
-          const who = !me && !grouped ? names?.(m) : null;
+          const startsRun = !prev || showDay || prev.author !== m.author || prev.kind !== 'qoraal' || prev.sender !== m.sender;
+          const who = !me && startsRun ? names?.(m) : null;
           const read = me && !!readAt && m.created_at <= readAt;
+          const isSel = selected === m.id;
           return (
             <View key={m.id}>
               {showDay ? (
-                <View style={{ alignSelf: 'center', marginVertical: 10, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 8, backgroundColor: '#FFFFFF' }}>
-                  <Text style={{ fontFamily: Fonts.bold, fontSize: 12, color: t.muted }}>{day}</Text>
+                <View style={{ alignSelf: 'center', marginVertical: 8, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: '#FFFFFF',
+                  shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 1, shadowOffset: { width: 0, height: 1 }, elevation: 1 }}>
+                  <Text style={{ fontSize: 12.5, color: WA.meta, fontWeight: '500' }}>{day}</Text>
                 </View>
               ) : null}
-              {m.kind === 'nidaam' ? (
-                <View style={{ alignSelf: 'center', marginVertical: 6, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 10, backgroundColor: '#FFF8E1' }}>
-                  <Text style={{ fontSize: 12.5, color: t.ink2, textAlign: 'center' }}>{m.body} · {time(m.created_at)}</Text>
-                </View>
-              ) : m.kind === 'wac' ? (
-                <View style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 7, marginVertical: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: '#FFFFFF' }}>
-                  <Icon name={/aan laga|diiday/.test(m.body) ? 'phoneOff' : m.body.includes('muuqaal') ? 'video' : 'phone'} size={15} color={/aan laga|diiday/.test(m.body) ? t.bad : t.pri2} width={2} />
-                  <Text style={{ fontSize: 13, color: t.ink2 }}>{m.body} · {time(m.created_at)}</Text>
+              {m.kind === 'nidaam' || m.kind === 'wac' ? (
+                <View style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8,
+                  backgroundColor: m.kind === 'nidaam' ? WA.system : '#FFFFFF', maxWidth: '86%' }}>
+                  {m.kind === 'wac' ? (
+                    <Icon name={/aan laga|diiday/.test(m.body) ? 'phoneOff' : m.body.includes('muuqaal') ? 'video' : 'phone'} size={14} color={/aan laga|diiday/.test(m.body) ? t.bad : WA.meta} width={2} />
+                  ) : null}
+                  <Text style={{ fontSize: 12.5, color: '#54656F', textAlign: 'center' }}>{m.body} · {time(m.created_at)}</Text>
                 </View>
               ) : (
-                <View style={{ alignItems: me ? 'flex-end' : 'flex-start', marginTop: grouped ? 2 : 8 }}>
-                  <Pressable onLongPress={onLongPress && !m.deleted_at ? () => { tap('medium'); onLongPress(m); } : undefined} delayLongPress={350}
-                    style={{ maxWidth: '84%', paddingLeft: 10, paddingRight: 10, paddingTop: 6, paddingBottom: 5, borderRadius: 12,
-                    borderTopRightRadius: me && !grouped ? 3 : 12, borderTopLeftRadius: !me && !grouped ? 3 : 12,
-                    backgroundColor: me ? MINE_BG : '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 1, shadowOffset: { width: 0, height: 1 }, elevation: 1 }}>
-                    {who ? (
-                      <Text onPress={onName ? () => onName(m) : undefined} style={{ fontFamily: Fonts.heavy, fontSize: 13, color: colorNames ? nameColor(m.author) : t.pri2, marginBottom: 1 }}>{who}</Text>
+                <Pressable onLongPress={onLongPress && !m.deleted_at ? () => { tap('medium'); onLongPress(m); } : undefined} delayLongPress={300}
+                  onPress={onPressMsg ? () => onPressMsg(m) : undefined}
+                  style={{ marginTop: startsRun ? 6 : 2, marginHorizontal: -10, paddingHorizontal: 10, backgroundColor: isSel ? 'rgba(29,171,97,0.18)' : 'transparent', alignItems: me ? 'flex-end' : 'flex-start' }}>
+                  <View style={{ maxWidth: '82%', marginLeft: me ? 0 : 8, marginRight: me ? 8 : 0 }}>
+                    {startsRun ? (
+                      <View style={{ position: 'absolute', top: 0, width: 0, height: 0, borderTopWidth: 12, borderTopColor: me ? WA.outgoing : WA.incoming,
+                        ...(me ? { right: -7, borderRightWidth: 8, borderRightColor: 'transparent' } : { left: -7, borderLeftWidth: 8, borderLeftColor: 'transparent' }) }} />
                     ) : null}
-                    <Text style={m.deleted_at ? { fontSize: 14.5, lineHeight: 21, color: t.muted, fontStyle: 'italic' } : { fontSize: 15.5, lineHeight: 21, color: t.ink }}>
-                      {m.deleted_at ? 'Fariintan waa la tirtiray' : m.body}
-                    </Text>
-                    <View style={{ alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 1 }}>
-                      <Text style={{ fontSize: 11, color: t.muted }}>{time(m.created_at)}</Text>
-                      {me ? <Icon name={read ? 'ticks' : 'check'} size={15} color={read ? '#1A84D4' : t.muted} width={2} /> : null}
+                    <View style={{ paddingLeft: 9, paddingRight: 9, paddingTop: 6, paddingBottom: 6, borderRadius: 8,
+                      borderTopRightRadius: me && startsRun ? 0 : 8, borderTopLeftRadius: !me && startsRun ? 0 : 8,
+                      backgroundColor: me ? WA.outgoing : WA.incoming, shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 0.5, shadowOffset: { width: 0, height: 1 }, elevation: 1 }}>
+                      {who ? (
+                        <Text onPress={onName ? () => onName(m) : undefined} numberOfLines={1}
+                          style={{ fontSize: 13.5, fontWeight: '600', color: colorNames ? nameColor(m.author) : WA.accentText, marginBottom: 1 }}>{who}</Text>
+                      ) : null}
+                      <Text style={m.deleted_at ? { fontSize: 15, lineHeight: 21, color: WA.meta, fontStyle: 'italic' } : { fontSize: 15.5, lineHeight: 21, color: '#111B21' }}>
+                        {m.deleted_at ? (me ? 'Waad tirtirtay fariintan' : 'Fariintan waa la tirtiray') : m.body}
+                      </Text>
+                      <View style={{ alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 1 }}>
+                        <Text style={{ fontSize: 11, color: WA.meta }}>{time(m.created_at)}</Text>
+                        {me && !m.deleted_at ? <Icon name={read ? 'ticks' : 'check'} size={15} color={read ? WA.ticks : WA.meta} width={2} /> : null}
+                      </View>
                     </View>
-                  </Pressable>
-                </View>
+                  </View>
+                </Pressable>
               )}
             </View>
           );
         })}
-        {note ? <Text style={{ alignSelf: 'center', textAlign: 'center', fontSize: 12.5, color: t.muted, marginTop: 14, maxWidth: 320, lineHeight: 18, backgroundColor: '#FFF8E1', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, overflow: 'hidden' }}>{note}</Text> : null}
+        {note ? (
+          <View style={{ alignSelf: 'center', marginTop: 12, maxWidth: 320, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, backgroundColor: WA.system }}>
+            <Text style={{ textAlign: 'center', fontSize: 12.5, color: '#54656F', lineHeight: 17 }}>{note}</Text>
+          </View>
+        ) : null}
       </ScrollView>
-      <View style={{ paddingHorizontal: 8, paddingTop: 6, paddingBottom: (bottomInset || ins.bottom) + 6, backgroundColor: WALL }}>
-        {disabled ? <Text style={{ textAlign: 'center', color: t.muted, fontSize: 13.5, paddingVertical: 10 }}>{disabled}</Text> : (
+      <View style={{ paddingHorizontal: 6, paddingTop: 6, paddingBottom: (bottomInset || ins.bottom) + 6 }}>
+        {disabled ? (
+          <View style={{ alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8, backgroundColor: '#FFFFFF', marginBottom: 4 }}>
+            <Text style={{ textAlign: 'center', color: WA.meta, fontSize: 13.5 }}>{disabled}</Text>
+          </View>
+        ) : (
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, maxWidth: MaxWidth, width: '100%', alignSelf: 'center' }}>
-            <TextInput value={text} onChangeText={setText} placeholder="Fariin" placeholderTextColor={t.muted} multiline maxLength={2000} accessibilityLabel="Fariin"
-              style={{ flex: 1, minHeight: 46, maxHeight: 130, borderRadius: 23, backgroundColor: '#FFFFFF', color: t.ink,
-                fontSize: 16, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 12 }} />
+            <View style={{ flex: 1, minHeight: 48, borderRadius: 24, backgroundColor: '#FFFFFF', paddingHorizontal: 18, justifyContent: 'center',
+              shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 1, shadowOffset: { width: 0, height: 1 }, elevation: 1 }}>
+              <TextInput value={text} onChangeText={setText} placeholder="Fariin" placeholderTextColor={WA.meta} multiline maxLength={2000} accessibilityLabel="Fariin"
+                style={{ maxHeight: 130, color: '#111B21', fontSize: 16.5, paddingTop: 12, paddingBottom: 12 }} />
+            </View>
             <Pressable onPress={send} disabled={!text.trim() || busy} accessibilityRole="button" accessibilityLabel="Dir"
-              style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center',
-                backgroundColor: t.pri, opacity: !text.trim() ? 0.5 : pressed ? 0.8 : 1 })}>
-              <Icon name="send" size={20} color="#FFFFFF" width={2} />
+              style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
+                backgroundColor: WA.accent, opacity: pressed ? 0.8 : 1 })}>
+              <Icon name="send" size={21} color="#FFFFFF" width={2} />
             </Pressable>
           </View>
         )}
@@ -121,36 +149,52 @@ export function ChatView({ messages, mine, onSend, header, note, names, bottomIn
   );
 }
 
-/** The header of a conversation: avatar, name, status line, and call buttons. */
-export function ChatHeader({ title, sub, avatar, onBack, onVoice, onVideo, right }: {
-  title: string; sub?: string | null; avatar: React.ReactNode; onBack?: () => void; onVoice?: () => void; onVideo?: () => void; right?: React.ReactNode;
+/** WhatsApp's conversation header: back, avatar, name and status, call buttons. */
+export function ChatHeader({ title, sub, avatar, onBack, onVoice, onVideo, right, onTitle }: {
+  title: string; sub?: string | null; avatar: React.ReactNode; onBack?: () => void; onVoice?: () => void; onVideo?: () => void; right?: React.ReactNode; onTitle?: () => void;
 }) {
   const t = useTheme();
   const ins = useSafeAreaInsets();
   return (
-    <View style={{ paddingTop: ins.top + 6, paddingBottom: 8, paddingHorizontal: 8, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: t.line, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+    <View style={{ paddingTop: ins.top + 4, paddingBottom: 6, paddingRight: 6, backgroundColor: WA.header, borderBottomWidth: 0.5, borderBottomColor: t.line2, flexDirection: 'row', alignItems: 'center' }}>
       {onBack ? (
-        <Pressable onPress={() => { tap(); onBack(); }} hitSlop={8} accessibilityRole="button" accessibilityLabel="Dib u noqo" style={{ padding: 6 }}>
-          <Icon name="back" size={22} color={t.ink} width={2.2} />
+        <Pressable onPress={() => { tap(); onBack(); }} hitSlop={8} accessibilityRole="button" accessibilityLabel="Dib u noqo" style={{ paddingLeft: 8, paddingRight: 2, paddingVertical: 8 }}>
+          <Icon name="back" size={23} color="#111B21" width={2.1} />
         </Pressable>
-      ) : <View style={{ width: 6 }} />}
-      {avatar}
-      <View style={{ flex: 1, minWidth: 0, marginLeft: 4 }}>
-        <Text numberOfLines={1} style={{ fontFamily: Fonts.heavy, fontSize: 16.5, color: t.ink }}>{title}</Text>
-        {sub ? <Text numberOfLines={1} style={{ fontSize: 12.5, color: t.muted }}>{sub}</Text> : null}
-      </View>
-      {onVideo ? (
-        <Pressable onPress={() => { tap(); onVideo(); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Wicitaan muuqaal" style={({ pressed }) => ({ padding: 9, opacity: pressed ? 0.5 : 1 })}>
-          <Icon name="video" size={23} color={t.pri2} width={2} />
-        </Pressable>
-      ) : null}
-      {onVoice ? (
-        <Pressable onPress={() => { tap(); onVoice(); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Wicitaan cod" style={({ pressed }) => ({ padding: 9, opacity: pressed ? 0.5 : 1 })}>
-          <Icon name="phone" size={22} color={t.pri2} width={2} />
-        </Pressable>
-      ) : null}
+      ) : <View style={{ width: 12 }} />}
+      <Pressable disabled={!onTitle} onPress={onTitle} style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 2, opacity: pressed ? 0.7 : 1 })}>
+        {avatar}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text numberOfLines={1} style={{ fontSize: 17, fontWeight: '600', color: '#111B21' }}>{title}</Text>
+          {sub ? <Text numberOfLines={1} style={{ fontSize: 13, color: WA.meta }}>{sub}</Text> : null}
+        </View>
+      </Pressable>
+      {onVideo ? <HeaderIcon icon="video" label="Wicitaan muuqaal" onPress={onVideo} /> : null}
+      {onVoice ? <HeaderIcon icon="phone" label="Wicitaan cod" onPress={onVoice} /> : null}
       {right}
     </View>
+  );
+}
+
+/** WhatsApp's selection bar: close, count, actions. */
+export function SelectionHeader({ onClose, actions }: { onClose: () => void; actions: { icon: IconName; label: string; onPress: () => void }[] }) {
+  const ins = useSafeAreaInsets();
+  return (
+    <View style={{ paddingTop: ins.top + 4, paddingBottom: 6, paddingRight: 6, backgroundColor: WA.header, borderBottomWidth: 0.5, borderBottomColor: '#DEDEE2', flexDirection: 'row', alignItems: 'center' }}>
+      <Pressable onPress={() => { tap(); onClose(); }} hitSlop={8} accessibilityRole="button" accessibilityLabel="Ka noqo" style={{ paddingHorizontal: 12, paddingVertical: 10 }}>
+        <Icon name="close" size={22} color="#111B21" width={2.1} />
+      </Pressable>
+      <Text style={{ flex: 1, fontSize: 18, fontWeight: '600', color: '#111B21' }}>1</Text>
+      {actions.map((a) => <HeaderIcon key={a.label} icon={a.icon} label={a.label} onPress={a.onPress} />)}
+    </View>
+  );
+}
+
+function HeaderIcon({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={() => { tap(); onPress(); }} hitSlop={4} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ padding: 10, opacity: pressed ? 0.5 : 1 })}>
+      <Icon name={icon} size={22} color="#111B21" width={1.9} />
+    </Pressable>
   );
 }
 

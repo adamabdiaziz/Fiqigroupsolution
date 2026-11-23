@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StatusBar, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Fonts } from '@/constants/theme';
+
 import { answerCall, type CallRow, callsAvailable, callToken, endCall, getCall, isOver, type Media, RING_MS, sideOf, startCall, watchCall } from '@/lib/calls';
 import { initials } from '@/lib/format';
 import { can, useSession } from '@/lib/session';
@@ -161,10 +161,10 @@ export default function CallScreen() {
       <StatusBar barStyle="light-content" />
       <View style={{ flex: 1, paddingTop: ins.top + 60, alignItems: 'center', gap: 14, paddingHorizontal: 30 }}>
         <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontFamily: Fonts.heavy, fontSize: 42, color: '#06713F' }}>{initials(title || 'Fiqi Group')}</Text>
+          <Text style={{ fontWeight: '700', fontSize: 42, color: '#06713F' }}>{initials(title || 'Fiqi Group')}</Text>
         </View>
-        <Text style={{ fontFamily: Fonts.heavy, fontSize: 26, color: '#FFFFFF', textAlign: 'center' }}>{title || ' '}</Text>
-        <Text style={{ fontFamily: Fonts.bold, fontSize: 16, color: 'rgba(255,255,255,0.85)', textAlign: 'center' }}>
+        <Text style={{ fontWeight: '700', fontSize: 26, color: '#FFFFFF', textAlign: 'center' }}>{title || ' '}</Text>
+        <Text style={{ fontWeight: '600', fontSize: 16, color: 'rgba(255,255,255,0.85)', textAlign: 'center' }}>
           {available ? status : 'Wicitaannadu waxay u baahan yihiin nooca cusub ee app-ka Fiqi Group (Expo Go iyo website-ka kuma jiraan). Inta ka horreysa, qor fariin.'}
         </Text>
       </View>
@@ -191,7 +191,7 @@ function Round({ icon, label, bg, onPress }: { icon: IconName; label: string; bg
         style={({ pressed }) => ({ width: 66, height: 66, borderRadius: 33, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
         <Icon name={icon} size={28} color="#FFFFFF" width={2} />
       </Pressable>
-      <Text style={{ fontFamily: Fonts.bold, fontSize: 12.5, color: 'rgba(255,255,255,0.85)' }}>{label}</Text>
+      <Text style={{ fontWeight: '600', fontSize: 12.5, color: 'rgba(255,255,255,0.85)' }}>{label}</Text>
     </View>
   );
 }

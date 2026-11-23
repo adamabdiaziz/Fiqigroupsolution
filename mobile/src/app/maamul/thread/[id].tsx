@@ -9,7 +9,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
 import { ChatHeader, ChatView, placeCall } from '@/components/chat';
-import { Fonts } from '@/constants/theme';
+
 import { type Msg, markRead, sendStaff, subscribeChat, type Thread, threadMessages } from '@/lib/chat';
 import { useDesk } from '@/lib/desk';
 import { intlPhone } from '@/lib/format';
@@ -80,7 +80,7 @@ export default function ThreadScreen() {
               </Pressable>
             ) : null}
             <Pressable hitSlop={8} onPress={() => setStatus(thread.status === 'furan' ? 'xiran' : 'furan')} style={{ paddingHorizontal: 8, paddingVertical: 6 }}>
-              <Text style={{ color: t.pri2, fontFamily: Fonts.heavy }}>{thread.status === 'furan' ? 'Xir' : 'Fur'}</Text>
+              <Text style={{ color: t.pri2, fontWeight: '700' }}>{thread.status === 'furan' ? 'Xir' : 'Fur'}</Text>
             </Pressable>
           </View>
         ) : null}

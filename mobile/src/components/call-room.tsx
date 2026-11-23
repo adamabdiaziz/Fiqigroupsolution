@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Fonts } from '@/constants/theme';
+
 import { initials } from '@/lib/format';
 import { Icon, type IconName } from '@/ui/icon';
 import { tap } from '@/ui/kit';
@@ -67,14 +67,14 @@ function Stage({ video, title, status, onLeave, onPeople }: Props) {
       {remote.length === 0 ? (
         <View style={{ flex: 1, alignItems: 'center', paddingTop: ins.top + 60, gap: 14 }}>
           <Face name={title} size={120} />
-          <Text style={{ fontFamily: Fonts.heavy, fontSize: 26, color: '#FFFFFF' }}>{title}</Text>
-          <Text style={{ fontFamily: Fonts.bold, fontSize: 16, color: 'rgba(255,255,255,0.85)' }}>{status}</Text>
+          <Text style={{ fontWeight: '700', fontSize: 26, color: '#FFFFFF' }}>{title}</Text>
+          <Text style={{ fontWeight: '600', fontSize: 16, color: 'rgba(255,255,255,0.85)' }}>{status}</Text>
         </View>
       ) : solo ? (
         <View style={{ flex: 1 }}>
           <Tile tr={remote[0]} big />
           <View style={{ position: 'absolute', top: ins.top + 14, left: 0, right: 0, alignItems: 'center' }}>
-            <Text style={{ fontFamily: Fonts.bold, fontSize: 15, color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 6 }}>{status}</Text>
+            <Text style={{ fontWeight: '600', fontSize: 15, color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 6 }}>{status}</Text>
           </View>
         </View>
       ) : (
@@ -84,8 +84,8 @@ function Stage({ video, title, status, onLeave, onPeople }: Props) {
               <Tile tr={tr} />
             </View>
           ))}
-          {remote.length > 8 ? <Text style={{ color: '#FFFFFF', fontFamily: Fonts.bold, width: '100%', textAlign: 'center', marginTop: 6 }}>+{remote.length - 8} kale</Text> : null}
-          <Text style={{ width: '100%', textAlign: 'center', color: 'rgba(255,255,255,0.8)', fontFamily: Fonts.bold, marginTop: 4 }}>{status}</Text>
+          {remote.length > 8 ? <Text style={{ color: '#FFFFFF', fontWeight: '600', width: '100%', textAlign: 'center', marginTop: 6 }}>+{remote.length - 8} kale</Text> : null}
+          <Text style={{ width: '100%', textAlign: 'center', color: 'rgba(255,255,255,0.8)', fontWeight: '600', marginTop: 4 }}>{status}</Text>
         </View>
       )}
 
@@ -122,7 +122,7 @@ function Tile({ tr, big }: { tr: TrackReferenceOrPlaceholder; big?: boolean }) {
       {hasVideo ? <VideoTrack trackRef={tr} objectFit="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : <Face name={nameOf(tr.participant)} size={big ? 120 : 64} />}
       {!big ? (
         <View style={{ position: 'absolute', left: 8, bottom: 8, right: 8 }}>
-          <Text numberOfLines={1} style={{ fontFamily: Fonts.bold, fontSize: 13, color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 }}>{nameOf(tr.participant)}</Text>
+          <Text numberOfLines={1} style={{ fontWeight: '600', fontSize: 13, color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 }}>{nameOf(tr.participant)}</Text>
         </View>
       ) : null}
     </View>
@@ -134,7 +134,7 @@ const nameOf = (x: Participant) => x.name || 'Qof';
 function Face({ name, size }: { name: string; size: number }) {
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontFamily: Fonts.heavy, fontSize: size * 0.36, color: '#06713F' }}>{initials(name)}</Text>
+      <Text style={{ fontWeight: '700', fontSize: size * 0.36, color: '#06713F' }}>{initials(name)}</Text>
     </View>
   );
 }
@@ -147,7 +147,7 @@ function Round({ icon, label, onPress, on, danger }: { icon: IconName; label: st
         style={({ pressed }) => ({ width: 62, height: 62, borderRadius: 31, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
         <Icon name={icon} size={26} color={on && !danger ? BG : '#FFFFFF'} width={2} />
       </Pressable>
-      <Text style={{ fontFamily: Fonts.bold, fontSize: 12, color: 'rgba(255,255,255,0.85)' }}>{label}</Text>
+      <Text style={{ fontWeight: '600', fontSize: 12, color: 'rgba(255,255,255,0.85)' }}>{label}</Text>
     </View>
   );
 }

@@ -77,7 +77,7 @@ export default function Zakat() {
 
       <View style={{ borderTopWidth: 2, borderTopColor: t.ink, paddingTop: 14 }}>
         <Txt v="eyebrow">Zakadaada</Txt>
-        <Animated.Text key={String(r.due)} entering={FadeIn.duration(200)} style={{ color: t.ink, fontFamily: 'Nunito_900Black', fontSize: 46, letterSpacing: -1, marginTop: 4, fontVariant: ['tabular-nums', 'lining-nums'] }}>
+        <Animated.Text key={String(r.due)} entering={FadeIn.duration(200)} style={{ color: t.ink, fontWeight: '800', fontSize: 46, letterSpacing: -1, marginTop: 4, fontVariant: ['tabular-nums', 'lining-nums'] }}>
           {r.due == null ? '—' : money(r.due)}
         </Animated.Text>
         <View style={{ flexDirection: 'row', gap: 16, marginTop: 6 }}>

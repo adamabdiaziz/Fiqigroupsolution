@@ -21,7 +21,7 @@ port = 54323
 [auth]
 enabled = true
 site_url = "https://fiqigroup.org"
-additional_redirect_urls = ["https://fiqigroup.org/**", "https://www.fiqigroup.org/**", "https://fiqigroup.vercel.app/**", "http://localhost:5173/**", "http://127.0.0.1:5173/**"]
+additional_redirect_urls = ["https://fiqigroup.org/**", "https://www.fiqigroup.org/**", "https://fiqigroup.vercel.app/**", "http://localhost:5173/**", "http://127.0.0.1:5173/**", "fiqigroup://**", "exp://**"]
 
 # Sign-ups are open (see below). Admins still invite staff through the
 # maamul-isticmaale function and set their role; Google creates member accounts

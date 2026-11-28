@@ -122,7 +122,7 @@ function Reminder() {
   const [err, setErr] = useState<string | null>(null);
   const set = async () => {
     setBusy(true); setErr(null);
-    try { await setZakatReminder(new Date()); setR(zakatReminder()); toast(tr('Waad la xusuusin doontaa sannadka dambe, isla maalintan', 'We’ll remind you on this day next year')); }
+    try { await setZakatReminder(new Date()); setR(zakatReminder()); toast(tr('Waa lagu xusuusin doonaa sannadka dambe, isla maalintan', 'We’ll remind you on this day next year')); }
     catch (e) { setErr(pushMessage(e)); } finally { setBusy(false); }
   };
   return (

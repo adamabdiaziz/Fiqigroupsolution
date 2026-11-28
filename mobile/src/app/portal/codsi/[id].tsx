@@ -150,7 +150,7 @@ export default function CaseScreen() {
           <Segmented options={[['wac', 'Wicitaan'], ['booqasho', 'Booqasho'], ['qoraal', 'Qoraal']]} value={nk} onChange={setNk} />
           <Field label="Qoraal cusub" multiline value={nb} onChangeText={setNb} placeholder="Tusaale: Waan wacay — warqadda dhakhtarka waa la helay" style={{ minHeight: 90 }} />
           <Button title="Ku dar" icon="plus" small loading={busy === 'note'} onPress={addNote} />
-          <Txt v="small">Qoraallada lama bedeli karo — taariikhda kiisku waa mid la isku halleyn karo.</Txt>
+          <Txt v="small">Qoraallada lama beddeli karo — taariikhda kiisku waa mid la isku halleyn karo.</Txt>
         </View>
       </View>
     </Screen>

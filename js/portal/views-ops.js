@@ -48,7 +48,7 @@ export function inbox(ctx) {
     (overdue(b) - overdue(a)) || String(a.due_on || '9999').localeCompare(String(b.due_on || '9999')) || String(a.received_on).localeCompare(String(b.received_on)));
   const late = pledges.filter(overdue);
   const proofs = ['maamule', 'guddi'].includes(me.profile.role) ? proofsToConfirm() : [];
-  const total = waiting.length + msgs.length + wells.length + proofs.length + openCases().length + (store.fundraisers || []).filter((f) => f.status === 'sugaya').length + (store.support || []).filter((s) => s.status === 'sugaya').length;
+  const total = waiting.length + msgs.length + wells.length + proofs.length + openCases().length + (store.fundraisers || []).filter((f) => f.status === 'sugaya').length + (store.support || []).filter((s) => s.status === 'sugaya').length + (store.notices || []).filter((n) => n.status === 'sugaya').length;
 
   const section = (title, subline, count, node) => h('div', { class: 'panel', style: 'margin-top:18px' },
     h('div', { class: 'panel-h' },

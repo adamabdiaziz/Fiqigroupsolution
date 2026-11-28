@@ -80,7 +80,7 @@ export default function Dashboard() {
 
       {desk?.campaigns.filter((c) => c.status === 'furan').length ? (
         <View style={{ gap: 10 }}>
-          <Txt v="eyebrow">Ololayaasha furan</Txt>
+          <Txt v="eyebrow">Ololeyaasha furan</Txt>
           {desk.campaigns.filter((c) => c.status === 'furan').slice(0, 4).map((c) => {
             const pct = c.goal_amount ? Math.min(100, (Number(c.total_raised) / Number(c.goal_amount)) * 100) : 0;
             return (

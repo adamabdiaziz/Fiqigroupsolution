@@ -66,7 +66,7 @@ export const store = {
   campaigns: [], contributions: [], expenses: [], beneficiaries: [],
   profiles: [], invites: [], audit: [], messages: [], invitations: [],
   wells: [], intents: [], updates: [], members: [], matches: [], countries: [], events: [], rsvps: [], roleRequests: [],
-  cases: [], accounts: [], transfers: [], checks: [], closed: [], fundraisers: [], support: [], outbox: [], volunteers: [], followers: [], notes: [],
+  cases: [], accounts: [], transfers: [], checks: [], closed: [], fundraisers: [], support: [], polls: [], pollResults: [], notices: [], outbox: [], volunteers: [], followers: [], notes: [],
   settings: null, loadedAt: null,
 };
 
@@ -111,6 +111,9 @@ export async function loadAll() {
     jobs.notes = q(supabase.from('help_request_notes').select('*').order('created_at', { ascending: true }).limit(5000));
     jobs.events = q(supabase.from('events').select('*').order('starts_at', { ascending: false }).limit(500));
     jobs.rsvps = q(supabase.from('event_rsvps').select('event_id, name, created_at, country').limit(20000));
+    jobs.polls = q(supabase.from('polls').select('*').order('created_at', { ascending: false }).limit(200));
+    jobs.pollResults = q(supabase.from('polls_public').select('id, counts, total').limit(200));
+    jobs.notices = q(supabase.from('notices').select('*').order('created_at', { ascending: false }).limit(500));
   }
   if (admin) {
     jobs.invites = q(supabase.from('user_invites').select('*').order('created_at', { ascending: false }));
@@ -120,7 +123,7 @@ export async function loadAll() {
 
   const keys = Object.keys(jobs);
   const vals = await Promise.all(Object.values(jobs));
-  keys.forEach((k, i) => { store[k] = Array.isArray(vals[i]) && k !== 'countries' && k !== 'profiles' ? vals[i].filter(inView) : vals[i]; });
+  keys.forEach((k, i) => { store[k] = Array.isArray(vals[i]) && k !== 'countries' && k !== 'profiles' && k !== 'pollResults' ? vals[i].filter(inView) : vals[i]; });
   store.loadedAt = new Date();
   return store;
 }

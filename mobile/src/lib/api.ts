@@ -179,3 +179,72 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = [], cache?: s
     setData: (d: T) => setS((x) => ({ ...x, data: d })),
   };
 }
+
+/* ------------------------------------------------- personal fundraisers */
+
+/** A person rallying their own circle for a campaign (approved by staff before it shows). */
+export type Fundraiser = {
+  id: string; campaign_id: string; campaign_slug: string; slug: string; display_name: string; title: string; story: string | null;
+  goal: number | null; raised: number; givers: number; approved_at: string | null; country: string | null;
+};
+
+export async function getFundraisers(campaignId?: string) {
+  let q = supabase.from('fundraisers_public').select('*').order('raised', { ascending: false }).limit(60);
+  if (campaignId) q = q.eq('campaign_id', campaignId);
+  return must(await q) as Fundraiser[];
+}
+
+export async function getFundraiser(campaignSlug: string, slug: string) {
+  return must(await supabase.from('fundraisers_public').select('*').eq('campaign_slug', campaignSlug).eq('slug', slug).maybeSingle()) as Fundraiser | null;
+}
+
+/** Returns the new page's slug; it shows once a member of staff approves it. */
+export async function submitFundraiser(p: { campaign: string; name: string; title: string; story: string; goal: number | null; phone: string }) {
+  const { data, error } = await supabase.rpc('submit_fundraiser', {
+    p_campaign_slug: p.campaign, p_display_name: p.name, p_title: p.title, p_story: p.story, p_goal: p.goal, p_phone: p.phone,
+  });
+  if (error) throw new Error(error.message);
+  return String(data);
+}
+
+/* ------------------------------------------------------- matched gifts */
+
+/** A sponsor doubling gifts to a campaign up to a cap. */
+export type Match = { id: string; campaign_id: string; campaign_slug: string; sponsor: string; cap: number; currency: string; starts_on: string | null; ends_on: string | null; used: number; remaining: number };
+
+export async function getMatches(campaignId?: string) {
+  let q = supabase.from('campaign_matches_public').select('*');
+  if (campaignId) q = q.eq('campaign_id', campaignId);
+  const rows = must(await q) as Match[];
+  const today = new Date().toISOString().slice(0, 10);
+  return rows.filter((m) => Number(m.remaining) > 0 && (!m.starts_on || m.starts_on <= today) && (!m.ends_on || m.ends_on >= today));
+}
+
+/* ------------------------------------------------------- the community */
+
+export type Poll = { id: string; question: string; note: string | null; options: string[]; closes_at: string | null; country: string | null; created_at: string; counts: number[]; total: number; closed: boolean };
+
+export async function getPolls() {
+  return must(await supabase.from('polls_public').select('*').order('created_at', { ascending: false }).limit(20)) as Poll[];
+}
+
+export type NoticeKind = 'geeri' | 'aroos' | 'dhalasho' | 'guul' | 'ogeysiis';
+export type Notice = { id: string; kind: NoticeKind; title: string; body: string | null; name: string; country: string | null; created_at: string; reactions: number };
+
+export async function getNotices(limit = 30) {
+  return must(await supabase.from('notices_public').select('*').order('created_at', { ascending: false }).limit(limit)) as Notice[];
+}
+
+/* ----------------------------------------------------- the open ledger */
+
+/** Every gift and every approved expense (amounts, funds, dates — no names), for the transparency charts. */
+export async function getLedger() {
+  const [gifts, spends] = await Promise.all([
+    supabase.from('contributions_public').select('amount, currency, fund, received_on, campaign_id').limit(20000),
+    supabase.from('expenses_public').select('amount, currency, fund, zakat_category, spent_on, campaign_id').limit(20000),
+  ]);
+  return {
+    gifts: must(gifts) as { amount: number; currency: string; fund: string; received_on: string; campaign_id: string }[],
+    spends: must(spends) as { amount: number; currency: string; fund: string; zakat_category: string | null; spent_on: string; campaign_id: string }[],
+  };
+}

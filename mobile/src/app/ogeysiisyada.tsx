@@ -14,8 +14,8 @@ import { Button, ListRow, Notice, Screen, Txt, useTheme } from '@/ui/kit';
 import { useToast } from '@/ui/toast';
 
 const ROWS = (): [keyof PushPrefs, string, string][] => [
-  ['war', tr('Wararka ololayaasha aan raaco', 'News from campaigns I follow'), tr('Caddaynta shaqada la dhammeeyay iyo war kasta — iyo ololayaasha aad wax ku bixisay', 'Proof of finished work and every update — also from campaigns you gave to')],
-  ['olole_cusub', tr('Ololayaal cusub', 'New campaigns and events'), tr('Marka olole cusub laga furo dalkaaga', 'When a campaign or event starts in your country')],
+  ['war', tr('Wararka ololeyaasha aan raaco', 'News from campaigns I follow'), tr('Caddaynta shaqada la dhammeeyay iyo war kasta — iyo ololeyaasha aad wax ku bixisay', 'Proof of finished work and every update — also from campaigns you gave to')],
+  ['olole_cusub', tr('Ololeyaal cusub', 'New campaigns and events'), tr('Marka olole cusub laga furo dalkaaga', 'When a campaign or event starts in your country')],
   ['codsi', tr('Codsigayga caawimaadda', 'My help request'), tr('Marka xaaladda codsigaagu isbeddesho', 'When your request’s status changes')],
   ['fariin', 'Fariimaha', tr('Fariimaha gaarka ah, kooxaha iyo jawaabaha ururka', 'Direct messages, groups and replies from the organisation')],
 ];
@@ -69,7 +69,7 @@ export default function Notifications() {
 
       {s?.follows.length ? (
         <View style={{ gap: 4 }}>
-          <Txt v="h3">{tr('Ololayaasha aad raacayso', 'Campaigns you follow')}</Txt>
+          <Txt v="h3">{tr('Ololeyaasha aad raacayso', 'Campaigns you follow')}</Txt>
           {s.follows.map((slug, i) => (
             <ListRow key={slug} first={i === 0} icon="bell" title={slug.replace(/-/g, ' ')} sub={tr('Riix si aad u furto', 'Tap to open')}
               onPress={() => router.push({ pathname: '/olole/[slug]', params: { slug } })}
@@ -80,7 +80,7 @@ export default function Notifications() {
       ) : null}
 
       <ListRow icon="calc" title={tr('Xasuusinta zakada', 'Zakat reminder')} sub={z ? `Sannad walba ${z.day} ${MONTHS[z.month]}` : tr('Maalinta zakadaadu dhacdo, sannad walba', 'On the day your zakat falls due, every year')} onPress={() => router.push('/zakat')} />
-      <Txt v="small">{tr('Ogeysiisyada codsiga ma sheegaan magacaaga ama xaaladdaada — kaliya in xaaladdu isbeddeshay. Waad joojin kartaa goor kasta, halkan ama Settings-ka taleefanka.', 'Help-request notifications never show your name or situation — only that the status changed. You can stop them any time, here or in your phone’s Settings.')}</Txt>
+      <Txt v="small">{tr('Ogeysiisyada codsiga ma sheegaan magacaaga ama xaaladdaada — keliya in xaaladdu isbeddeshay. Waad joojin kartaa goor kasta, halkan ama Settings-ka taleefanka.', 'Help-request notifications never show your name or situation — only that the status changed. You can stop them any time, here or in your phone’s Settings.')}</Txt>
     </Screen>
   );
 }

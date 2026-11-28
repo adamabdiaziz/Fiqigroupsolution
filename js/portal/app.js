@@ -19,6 +19,7 @@ import * as V from './views-volunteers.js';
 import * as U from './views-users.js';
 import * as E from './views-events.js';
 import * as R from './views-users-review.js';
+import * as Y from './views-community.js';
 import { twoFactorGate } from './mfa-gate.js';
 import { viewPicker, branchLine } from './branch.js';
 
@@ -47,6 +48,7 @@ const NAV = [
     { id: 'codsiyada', label: 'Codsiyada caawimaadda', icon: 'inbox', view: C.cases, show: can.staff, badge: () => C.openCases().length + C.followUpsDue().length },
     { id: 'mutadawiciinta', label: 'Mutadawiciinta', icon: 'hand', view: V.volunteers, show: can.staff, badge: () => V.newVolunteers().length },
     { id: 'munaasabadaha', label: 'Munaasabadaha', icon: 'clock', view: E.events, show: can.staff },
+    { id: 'bulshada', label: 'Codbixin iyo ogeysiisyo', icon: 'chart', view: Y.community, show: can.staff, badge: () => Y.pendingNotices().length },
     { id: 'ceelasha', label: 'Diiwaanka Ceelasha', icon: 'water', view: O.wells, show: can.staff, badge: () => pendingWells().length },
     { id: 'fariimaha', label: 'Fariimaha', icon: 'mail', view: O.messages, show: can.staff, badge: () => newMessages().length },
   ] },

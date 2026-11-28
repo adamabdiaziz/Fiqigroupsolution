@@ -70,7 +70,7 @@ export default function GivingPlanScreen() {
       <View style={{ gap: 6 }}>
         <Txt v="eyebrow">{tr('Qorshaha deeqda', 'Giving plan')}</Txt>
         <Txt v="h1">{tr('Deeq joogto ah — xitaa mid yar', 'Give regularly — even a little')}</Txt>
-        <Txt>{tr('“Camalka Alle u jecel yahay waa kan joogtada ah, xitaa haddii uu yar yahay.” Dooro inta, goorta iyo meesha — taleefankaaga ayaa ku xusuusinaya, deeqdaduna laba riix ayay ku jirtaa.', '“The deeds most loved by God are those done regularly, even if small.” Choose how much, when and where — your phone reminds you, and giving is two taps away.')}</Txt>
+        <Txt>{tr('“Camalka Alle ugu jecel yahay waa kan joogtada ah, xitaa haddii uu yar yahay.” Dooro inta, goorta iyo meesha — taleefankaaga ayaa ku xusuusinaya, deeqdaduna laba riix ayay ku jirtaa.', '“The deeds most loved by God are those done regularly, even if small.” Choose how much, when and where — your phone reminds you, and giving is two taps away.')}</Txt>
       </View>
 
       {plan ? (

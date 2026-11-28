@@ -3,7 +3,11 @@
  * white buttons, then a sheet with the title, a money card (big figure,
  * thick progress bar, three coloured facts), what each gift does as
  * pressable amounts, the story / news / gifts / spending, and following by
- * email. The green "give" button stays at the bottom.
+ * email. The "give" button stays at the bottom.
+ * Like GoFundMe and LaunchGood: a sponsor's match is announced ("every gift
+ * doubled"), people can start their own page for the project and see
+ * others' pages, write words of support, and see where the money went as a
+ * chart before the list of expenses.
  */
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -12,10 +16,13 @@ import { RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { catIcon, Cover, GiftRow } from '@/components/campaign';
+import { HBars } from '@/components/charts';
+import { FundraiserCard, StartFundraiser } from '@/components/fundraiser';
+import { SupportComposer } from '@/components/support';
 import { MediaCarousel, mediaOf } from '@/components/media';
 import { Reactions } from '@/components/reactions';
 import { catColor, MaxWidth, Radius, Space } from '@/constants/theme';
-import { getCampaign, getOrg, useLoad } from '@/lib/api';
+import { getCampaign, getFundraisers, getMatches, getOrg, useLoad } from '@/lib/api';
 import { SITE } from '@/lib/config';
 import { useCountry } from '@/lib/country';
 import { isEmail, money, moneyShort, soDate } from '@/lib/format';
@@ -38,8 +45,11 @@ export default function CampaignScreen() {
   const toast = useToast();
   const { data, loading, refreshing, refresh, error } = useLoad(async () => {
     const [d, org] = await Promise.all([getCampaign(String(slug)), getOrg()]);
-    return d ? { ...d, org } : null;
-  }, [slug], 'olole');
+    if (!d) return null;
+    const [matches, frs] = await Promise.all([getMatches(d.campaign.campaign_id).catch(() => []), getFundraisers(d.campaign.campaign_id).catch(() => [])]);
+    return { ...d, org, matches, frs };
+  }, [slug], 'olole-v2');
+  const [writing, setWriting] = useState(false);
   const [tab, setTab] = useState<TabKey>('story');
   const [isSaved, setIsSaved] = useState(() => saved.has(String(slug)));
   const counts = useCounts((data?.updates || []).map((u) => u.id));
@@ -58,7 +68,8 @@ export default function CampaignScreen() {
     );
   }
 
-  const { campaign: c, gifts, spends, updates, support, org } = data;
+  const { campaign: c, gifts, spends, updates, support, org, matches, frs } = data;
+  const match = matches[0];
   const cc = catColor(c.category);
   const goal = Number(c.goal_amount || 0);
   const raised = Number(c.total_raised || 0);
@@ -117,6 +128,16 @@ export default function CampaignScreen() {
               {gifts.length ? <View style={{ marginTop: 10 }}>{gifts.slice(0, 3).map((g, i) => <GiftRow key={g.id} g={g} first={i === 0} />)}</View> : null}
             </Card>
 
+            {match && !closed ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: Radius.xl, backgroundColor: t.ink }}>
+                <Text style={{ fontSize: 24, color: '#FFFFFF', fontWeight: '700' }}>×2</Text>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>{tr('Deeq kasta waa la labanlaabayaa', 'Every gift is doubled')}</Text>
+                  <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 13.5, lineHeight: 19 }}>{tr(`${match.sponsor} ayaa ku daraya inta la mid ah — ${moneyShort(match.remaining, match.currency)} ayaa haray.`, `${match.sponsor} matches each gift — ${moneyShort(match.remaining, match.currency)} left.`)}</Text>
+                </View>
+              </View>
+            ) : null}
+
             {/* what a gift does */}
             {impact.length && !closed ? (
               <View style={{ gap: 10 }}>
@@ -140,6 +161,19 @@ export default function CampaignScreen() {
               <Button title={tr('Koobi', 'Copy')} kind="secondary" icon="link" style={{ flex: 1 }} full={false} onPress={async () => { await Clipboard.setStringAsync(url); toast(tr('Xiriirka waa la koobiyeeyay', 'Link copied')); }} />
             </View>
 
+            {/* people raising for it */}
+            {frs.length || !closed ? (
+              <View style={{ gap: 12 }}>
+                {frs.length ? <Txt v="h2">{tr(`${frs.length} qof ayaa u ururinaya`, `${frs.length} ${frs.length === 1 ? 'person is' : 'people are'} raising for it`)}</Txt> : null}
+                {frs.length ? (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: Space.xl }} style={{ marginRight: -Space.xl }}>
+                    {frs.map((f) => <FundraiserCard key={f.id} f={f} wide />)}
+                  </ScrollView>
+                ) : null}
+                {!closed ? <StartFundraiser slug={c.slug} title={c.title} /> : null}
+              </View>
+            ) : null}
+
             {/* the record */}
             <Segmented<TabKey> value={tab} onChange={setTab} options={[
               ['story', tr('Sheekada', 'Story')], ['news', `${tr('War', 'News')}${updates.length ? ` ${updates.length}` : ''}`], ['gifts', `${tr('Bixiye', 'Donors')}${gifts.length ? ` ${gifts.length}` : ''}`], ['spend', tr('Kharash', 'Spending')],
@@ -147,9 +181,16 @@ export default function CampaignScreen() {
             {tab === 'story' ? (
               <View style={{ gap: 12 }}>
                 {(c.description || c.summary || tr('Faahfaahin dheeraad ah weli lama qorin.', 'No further details yet.')).split(/\n{2,}/).map((p, i) => <Txt key={i}>{p.trim()}</Txt>)}
+                <View style={{ gap: 10, marginTop: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Txt v="h3">{tr('Erayada taageerada', 'Words of support')}{support.length ? ` · ${support.length}` : ''}</Txt>
+                    {!closed ? <Text onPress={() => setWriting((v) => !v)} accessibilityRole="button" style={{ fontSize: 14.5, fontWeight: '600', color: t.ink }}>{writing ? tr('Xir', 'Close') : tr('Qor', 'Write')}</Text> : null}
+                  </View>
+                  {writing ? <SupportComposer camps={[c]} fixed onDone={() => setWriting(false)} /> : null}
+                  {!support.length && !writing ? <Txt v="small">{tr('Noqo qofka ugu horreeya ee dhiirrigeliya dadka mashruucan ka shaqeeya.', 'Be the first to encourage the people behind this project.')}</Txt> : null}
+                </View>
                 {support.length ? (
-                  <View style={{ gap: 10, marginTop: 6 }}>
-                    <Txt v="h3">{tr('Erayada taageerada', 'Words of support')}</Txt>
+                  <View style={{ gap: 10 }}>
                     {support.slice(0, 8).map((s) => (
                       <View key={s.id} style={{ gap: 4, paddingVertical: 4 }}>
                         <Txt v="quote">“{s.message}”</Txt>
@@ -177,7 +218,14 @@ export default function CampaignScreen() {
               gifts.length ? <Card pad={14}>{gifts.map((g, i) => <GiftRow key={g.id} g={g} first={i === 0} sub={g.fund !== 'Guud' ? g.fund : undefined} />)}</Card>
                 : <Empty icon="heart" title={tr('Noqo kii ugu horreeyay', 'Be the first')} text={tr('Weli tabaruc lama diiwaan gelin.', 'No gifts recorded yet.')} />
             ) : (
-              spends.length ? spends.map((s) => (
+              spends.length ? [
+                <View key="chart" style={{ gap: 12, paddingBottom: 6 }}>
+                  <Txt v="h3">{tr('Halka lacagtu tagtay', 'Where the money went')}</Txt>
+                  <Txt v="small">{tr(`${moneyShort(spent, c.currency)} ayaa la bixiyay — ${raised ? Math.round((spent / raised) * 100) : 0}% inta la ururiyay.`, `${moneyShort(spent, c.currency)} spent — ${raised ? Math.round((spent / raised) * 100) : 0}% of what was raised.`)}</Txt>
+                  <HBars rows={Object.entries(spends.reduce<Record<string, number>>((m, x) => { m[x.title] = (m[x.title] || 0) + Number(x.amount); return m; }, {}))
+                    .sort((a, b) => b[1] - a[1]).slice(0, 6).map(([label, value]) => ({ label, value }))} />
+                </View>,
+                ...spends.map((s) => (
                 <Card key={s.id} pad={14}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
                     <Txt v="h3" style={{ flex: 1 }}>{s.title}</Txt>
@@ -192,7 +240,7 @@ export default function CampaignScreen() {
                     </View>
                   ) : null}
                 </Card>
-              )) : <Empty icon="receipt" title={tr('Weli kharash lama ansixin', 'No approved spending yet')} text={tr('Kharash kasta waxaa ansixiya xubin guddi oo aan ahayn qofka diiwaan geliyay.', 'Every expense is approved by a committee member other than the person who recorded it.')} />
+              ))] : <Empty icon="receipt" title={tr('Weli kharash lama ansixin', 'No approved spending yet')} text={tr('Kharash kasta waxaa ansixiya xubin guddi oo aan ahayn qofka diiwaan geliyay.', 'Every expense is approved by a committee member other than the person who recorded it.')} />
             )}
 
             <Follow slug={c.slug} onDone={(m) => toast(m)} />
@@ -207,8 +255,8 @@ export default function CampaignScreen() {
       <View pointerEvents="box-none" style={{ position: 'absolute', top: ins.top + 8, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between' }}>
         <RoundBtn icon="back" label={tr('Dib u noqo', 'Go back')} onPress={back} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <RoundBtn icon="bookmark" label={isSaved ? tr('Ka saar kaydka', 'Remove from saved') : 'Keydi'} active={isSaved}
-            onPress={() => { const on = saved.toggle(c.slug, c.title); setIsSaved(on); toast(on ? tr('Waa la keydiyay — ka eeg “Aniga”', 'Saved — find it under “Me”') : tr('Kaydka waa laga saaray', 'Removed from saved')); }} />
+          <RoundBtn icon="bookmark" label={isSaved ? tr('Ka saar kaydka', 'Remove from saved') : 'Kaydi'} active={isSaved}
+            onPress={() => { const on = saved.toggle(c.slug, c.title); setIsSaved(on); toast(on ? tr('Waa la kaydiyay — ka eeg “Aniga”', 'Saved — find it under “Me”') : tr('Kaydka waa laga saaray', 'Removed from saved')); }} />
           <RoundBtn icon="share" label={tr('Wadaag', 'Share')} onPress={share} />
         </View>
       </View>

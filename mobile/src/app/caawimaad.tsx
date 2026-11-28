@@ -83,7 +83,7 @@ function Wizard() {
     if (step === 0 && !s.category) return tr('Dooro nooca caawimaadda aad u baahan tahay.', 'Choose the kind of help you need.');
     if (step === 1) {
       if (s.description.trim().length < 10) return tr('Wax yar ka sheeg xaaladda (ugu yaraan 10 xaraf).', 'Tell us a little about the situation (at least 10 characters).');
-      if (s.household && !(Number.isInteger(Number(s.household)) && Number(s.household) >= 1 && Number(s.household) <= 100)) return tr('Tirada qoysku waa inay noqotaa 1 ilaa 100.', 'Household size must be between 1 and 100.');
+      if (s.household && !(Number.isInteger(Number(s.household)) && Number(s.household) >= 1 && Number(s.household) <= 100)) return tr('Tirada qoysku waa inay noqoto 1 ilaa 100.', 'Household size must be between 1 and 100.');
     }
     if (step === 2) {
       if (s.forOther && s.subject.trim().length < 2) return tr('Geli magaca qofka caawimaadda u baahan.', 'Enter the name of the person who needs help.');

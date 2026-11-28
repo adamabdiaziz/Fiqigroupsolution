@@ -82,7 +82,8 @@ function notesPanel(c, ctx) {
     can.staff() ? h('div', { class: 'case-note-add' }, h('div', { style: 'display:flex;gap:8px;align-items:flex-start' }, kind, body), add) : null);
 }
 export const pendingModeration = () =>
-  (store.fundraisers || []).filter((f) => f.status === 'sugaya').length + (store.support || []).filter((s) => s.status === 'sugaya').length;
+  (store.fundraisers || []).filter((f) => f.status === 'sugaya').length + (store.support || []).filter((s) => s.status === 'sugaya').length
+  + (store.notices || []).filter((n) => n.status === 'sugaya').length;
 
 /* ============================================================ board */
 
@@ -306,13 +307,14 @@ function caseDrawer(c, ctx) {
 export function moderationPanel(ctx) {
   const pages = (store.fundraisers || []).filter((f) => f.status === 'sugaya');
   const words = (store.support || []).filter((s) => s.status === 'sugaya');
-  if (!pages.length && !words.length) return null;
+  const notes = (store.notices || []).filter((n) => n.status === 'sugaya');
+  if (!pages.length && !words.length && !notes.length) return null;
   const set = (table, id, status, msg) => async () => {
     try { await write(supabase.from(table).update({ status }).eq('id', id)); toast(msg); await ctx.refresh(); } catch (e) { toast(e.message); }
   };
   return h('div', { class: 'panel', style: 'margin-top:18px' },
-    h('div', { class: 'panel-h' }, h('div', {}, h('h2', {}, 'Sugaya ansixin dadweyne ', tag(String(pages.length + words.length), 'warn')),
-      h('p', { text: 'Bogag shakhsi ah iyo erayo taageero — lama muujiyo ilaa la ansixiyo' }))),
+    h('div', { class: 'panel-h' }, h('div', {}, h('h2', {}, 'Sugaya ansixin dadweyne ', tag(String(pages.length + words.length + notes.length), 'warn')),
+      h('p', { text: 'Bogag shakhsi ah, erayo taageero iyo ogeysiisyo bulsho — lama muujiyo ilaa la ansixiyo' }))),
     h('div', { class: 'panel-b' },
       pages.map((f) => h('div', { class: 'todo', style: 'align-items:flex-start' },
         h('span', { class: 'todo-n', text: 'Bog' }),
@@ -328,5 +330,12 @@ export function moderationPanel(ctx) {
           h('small', { text: `“${s.message}” · ${campaignTitle(s.campaign_id)}` })),
         h('span', { style: 'display:flex;gap:6px' },
           btn('Muuji', 'ok', set('support_messages', s.id, 'la ansixiyay', 'Waa la muujiyay'), { sm: true, icon: 'check' }),
-          btn('Diid', 'bad', set('support_messages', s.id, 'la diiday', 'Waa la diiday'), { sm: true, icon: 'x' }))))));
+          btn('Diid', 'bad', set('support_messages', s.id, 'la diiday', 'Waa la diiday'), { sm: true, icon: 'x' })))),
+      notes.map((n) => h('div', { class: 'todo', style: 'align-items:flex-start' },
+        h('span', { class: 'todo-n', text: ({ geeri: 'Geeri', aroos: 'Aroos', dhalasho: 'Dhalasho', guul: 'Guul' })[n.kind] || 'Ogeysiis' }),
+        h('span', { style: 'flex:1;min-width:0' }, h('b', { text: n.title }),
+          h('small', { text: `${n.body ? n.body.slice(0, 160) + ' · ' : ''}${n.name} · ${n.contact}` })),
+        h('span', { style: 'display:flex;gap:6px' },
+          btn('Ansixi', 'ok', set('notices', n.id, 'la ansixiyay', 'Waa la muujiyay'), { sm: true, icon: 'check' }),
+          btn('Diid', 'bad', set('notices', n.id, 'la diiday', 'Waa la diiday'), { sm: true, icon: 'x' }))))));
 }

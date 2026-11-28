@@ -49,17 +49,17 @@ export default function Kept() {
       ) : null}
 
       {local.saved.length ? (
-        <Section title={tr('Ololayaasha aan keydiyay', 'Saved campaigns')}>
+        <Section title={tr('Ololeyaasha aan kaydiyay', 'Saved campaigns')}>
           {local.saved.map((s, i) => (
-            <ListRow key={s.slug} first={i === 0} icon="bookmark" title={s.title} sub={tr(`La keydiyay ${soDate(s.at)}`, `Saved ${soDate(s.at)}`)}
+            <ListRow key={s.slug} first={i === 0} icon="bookmark" title={s.title} sub={tr(`La kaydiyay ${soDate(s.at)}`, `Saved ${soDate(s.at)}`)}
               onPress={() => router.push({ pathname: '/olole/[slug]', params: { slug: s.slug } })} />
           ))}
         </Section>
       ) : null}
 
       {nothing && !loading ? (
-        <Empty icon="bookmark" title={tr('Weli waxba lama keydin', 'Nothing kept yet')}
-          text={tr('Rasiidyada deeqahaaga iyo ololayaasha aad keydiso (calaamadda keydinta ee bogga ololaha) halkan ayay ku jiraan.', 'Receipts for your gifts and campaigns you save (the bookmark on a campaign page) are kept here.')} />
+        <Empty icon="bookmark" title={tr('Weli waxba lama kaydin', 'Nothing kept yet')}
+          text={tr('Rasiidyada deeqahaaga iyo ololeyaasha aad kaydiso (calaamadda kaydinta ee bogga ololaha) halkan ayay ku jiraan.', 'Receipts for your gifts and campaigns you save (the bookmark on a campaign page) are kept here.')} />
       ) : null}
     </Screen>
   );

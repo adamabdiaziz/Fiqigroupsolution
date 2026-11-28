@@ -4,21 +4,27 @@
  * account; then shows the campaigns they went to and those campaigns'
  * latest news and proofs of work. Read-only, from the public views plus
  * your own receipts — nobody else's gifts.
+ * Also: your giving month by month, and quiet milestones ("calaamado") —
+ * private, for encouragement, never shown to anyone else (giving is not a
+ * show).
  */
 import { router } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 
 import { CampaignCard, CountUp } from '@/components/campaign';
+import { lastMonths, MonthBars } from '@/components/charts';
 import { Reactions } from '@/components/reactions';
 import { Space } from '@/constants/theme';
 import { type Campaign, type Update, useLoad } from '@/lib/api';
 import { ago, money, moneyShort } from '@/lib/format';
+import { myVotes } from '@/lib/community';
 import { receipts } from '@/lib/prefs';
+import { challenge, givingPlan } from '@/lib/push';
 import { useCounts } from '@/lib/reactions';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { tr } from '@/lib/i18n';
-import { Icon } from '@/ui/icon';
+import { Icon, type IconName } from '@/ui/icon';
 import { Button, Card, Empty, Notice, Screen, SectionHead, Skeleton, Tag, Txt, useTheme } from '@/ui/kit';
 
 type Gift = { key: string; amount: number; currency: string; fund: string; date: string; slug: string | null; campaign_id: string | null };
@@ -64,7 +70,7 @@ export default function Impact() {
   if (!gifts.length) {
     return (
       <Screen top>
-        <Empty icon="heart" title={tr('Halkan waxaad ku arki doontaa saamaynta deeqdaada', 'Your impact will show here')} text={tr('Marka aad wax bixiso, waxaad halkan ka arkaysaa ololayaasha aad taageertay iyo waxa lacagtaadu qabatay — sawirro iyo caddaymo.', 'Once you give, you’ll see the campaigns you backed and what your money did — photos and proof.')}>
+        <Empty icon="heart" title={tr('Halkan waxaad ku arki doontaa saamaynta deeqdaada', 'Your impact will show here')} text={tr('Marka aad wax bixiso, waxaad halkan ka arkaysaa ololeyaasha aad taageertay iyo waxa lacagtaadu qabatay — sawirro iyo caddaymo.', 'Once you give, you’ll see the campaigns you backed and what your money did — photos and proof.')}>
           <Button title={tr('Bixi deeq', 'Give')} icon="heart" full={false} onPress={() => router.replace('/ololeyaasha')} />
         </Empty>
         {error ? <Notice tone="warn" text={error} /> : null}
@@ -83,7 +89,7 @@ export default function Impact() {
     <Screen top refreshing={refreshing} onRefresh={refresh}>
       <View style={{ gap: 6 }}>
         <Txt v="eyebrow">{tr('Saamaynta', 'Impact')}</Txt>
-        <Txt v="display">{tr('Waad ku mahadsan tahay.', 'Thank you.')}</Txt>
+        <Txt v="display">{tr('Mahadsanid.', 'Thank you.')}</Txt>
         <Txt>{tr(`Deeqdaadu waxay gaartay ${camps.length} olole${done ? ` — ${done} shaqo oo la dhammeeyay ayaa caddayn sawir leh lagu soo daabacay` : ''}.`, `Your giving reached ${camps.length} campaign${camps.length === 1 ? '' : 's'}${done ? ` — ${done} finished with photo proof` : ''}.`)}</Txt>
       </View>
 
@@ -105,9 +111,16 @@ export default function Impact() {
         </Card>
       ) : null}
 
+      <View style={{ gap: 12 }}>
+        <SectionHead title={tr('Deeqdaada bil kasta', 'Your giving by month')} />
+        <MonthBars months={lastMonths(12)} a={lastMonths(12).map((m) => gifts.filter((g) => g.currency !== 'SOS' && g.date?.startsWith(m)).reduce((x, g) => x + g.amount, 0))} height={90} aLabel={tr('Waxaad bixisay', 'You gave')} />
+      </View>
+
+      <Badges gifts={gifts.length} projects={camps.length} zakat={zakat > 0} />
+
       {camps.length ? (
         <View style={{ gap: 12 }}>
-          <SectionHead title={tr('Ololayaasha aad taageertay', 'Campaigns you backed')} />
+          <SectionHead title={tr('Mashaariicda aad taageertay', 'Projects you backed')} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: Space.xl }} style={{ marginRight: -Space.xl }}>
             {camps.map((c) => <CampaignCard key={c.campaign_id} c={c} wide />)}
           </ScrollView>
@@ -127,10 +140,44 @@ export default function Impact() {
             {u.body ? <Txt style={{ marginTop: 6 }} numberOfLines={3}>{u.body}</Txt> : null}
             <View style={{ marginTop: 10 }}><Reactions id={u.id} counts={counts[u.id]} /></View>
           </Card>
-        )) : <Notice text={tr('Ololayaasha aad taageertay weli war cusub ma soo dhigin. Riix “La soco” bogga ololaha si aad ogeysiis u hesho marka war yimaado.', 'The campaigns you backed haven’t posted news yet. Tap “Follow” on a campaign page to be notified when they do.')} />}
+        )) : <Notice text={tr('Ololeyaasha aad taageertay weli war cusub ma soo dhigin. Riix “La soco” bogga ololaha si aad ogeysiis u hesho marka war yimaado.', 'The campaigns you backed haven’t posted news yet. Tap “Follow” on a campaign page to be notified when they do.')} />}
       </View>
 
       <Txt v="small" center>{tr(`Waxaa halkan ku jira tabarucyada taleefankan lagu bixiyay${uid ? ' iyo kuwa akoonkaaga lagu diiwaan geliyay' : ''}. Cid kale ma arki karto.`, `This shows gifts given on this phone${uid ? ' and those recorded to your account' : ''}. Nobody else can see it.`)}</Txt>
     </Screen>
+  );
+}
+
+/** Quiet milestones — private encouragement, earned on this phone. */
+function Badges({ gifts, projects, zakat }: { gifts: number; projects: number; zakat: boolean }) {
+  const t = useTheme();
+  const c = challenge();
+  const days = c?.given.length || 0;
+  const list: [IconName, string, string, boolean][] = [
+    ['heart', tr('Tabarucii ugu horreeyay', 'First gift'), tr('Bilow wanaagsan', 'A good start'), gifts >= 1],
+    ['flag', tr('Saddex mashruuc', 'Three projects'), tr('Saddex meelood ayaad gaartay', 'You reached three places'), projects >= 3],
+    ['calendar', tr('Deeq joogto ah', 'Regular giver'), tr('Qorshe deeq ayaad leedahay', 'You have a giving plan'), !!givingPlan()],
+    ['sparkle', tr('Toddobaad khayr ah', 'A week of good'), tr('7 maalmood oo deeq ah', '7 days of giving'), days >= 7],
+    ['checkCircle', tr('30 maalmood', '30 days'), tr('Waad dhammaystirtay', 'You completed it'), days >= 30],
+    ['calc', tr('Zakada sannadkan', 'This year’s zakat'), tr('Zakadaada waad bixisay', 'You gave your zakat'), zakat],
+    ['chart', tr('Codkaaga', 'Your voice'), tr('Codbixin ayaad ka qayb qaadatay', 'You voted in a poll'), Object.keys(myVotes()).length > 0],
+    ['receipt', tr('Toban tabaruc', 'Ten gifts'), tr('Joogtaynta ayaa barako leh', 'Steadiness is a blessing'), gifts >= 10],
+  ];
+  const got = list.filter((b) => b[3]).length;
+  return (
+    <View style={{ gap: 12 }}>
+      <SectionHead title={tr(`Calaamadahaaga · ${got}/${list.length}`, `Your milestones · ${got}/${list.length}`)} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 }}>
+        {list.map(([icon, title, sub, on]) => (
+          <View key={title} style={{ width: '25%', alignItems: 'center', gap: 6, opacity: on ? 1 : 0.45 }} accessible accessibilityLabel={`${title}: ${on ? sub : tr('weli', 'not yet')}`}>
+            <View style={{ width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.ink : t.surface2 }}>
+              <Icon name={on ? icon : 'lock'} size={22} color={on ? '#FFFFFF' : t.muted} width={1.8} />
+            </View>
+            <Text numberOfLines={2} style={{ fontSize: 11.5, lineHeight: 15, textAlign: 'center', color: t.ink, paddingHorizontal: 2 }}>{title}</Text>
+          </View>
+        ))}
+      </View>
+      <Txt v="small">{tr('Adiga keliya ayaa arka — bandhig maaha, waa dhiirrigelin.', 'Only you see these — not a show, just encouragement.')}</Txt>
+    </View>
   );
 }

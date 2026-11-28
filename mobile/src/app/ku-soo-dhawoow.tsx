@@ -294,7 +294,7 @@ function PageYou({ width, height, top, active, wants, toggle }: PageProps & { wa
   return (
     <View style={{ width, height, paddingTop: top + 64, paddingHorizontal: 24, gap: 12 }}>
       <Reveal show={active} delay={80}><Title>{tr('Maxaa ku keenay?', 'What brings you here?')}</Title></Reveal>
-      <Reveal show={active} delay={200}><Lead>{tr('Dooro inta ku habboon — app-ka ayaa sidaas kuu habaynaya. Waad bedeli kartaa goor walba.', 'Pick what fits — the app will shape itself around it. You can change this any time.')}</Lead></Reveal>
+      <Reveal show={active} delay={200}><Lead>{tr('Dooro inta ku habboon — app-ka ayaa sidaas kuu habaynaya. Waad beddeli kartaa goor walba.', 'Pick what fits — the app will shape itself around it. You can change this any time.')}</Lead></Reveal>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 8 }}>
         {WANTS().map(([k, ic, label], n) => {
           const on = wants.includes(k);

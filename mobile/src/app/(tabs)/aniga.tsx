@@ -4,7 +4,7 @@
  * groups, each a few rows with the current value on the right:
  *   my giving    impact · giving plan · receipts and saved
  *   settings     country · language · notifications
- *   community    events · contact us · how we stay accountable
+ *   community    events · contact us · the accounts · raise with friends
  * The services (give, help, volunteer, zakat) live on Hoyga; the contact
  * details, saved campaigns and receipts each have their own page.
  */
@@ -21,7 +21,7 @@ import { money, moneyShort } from '@/lib/format';
 import { currentLang, tr } from '@/lib/i18n';
 import { loadMember, MONTHS_SO } from '@/lib/member';
 import { receipts, saved } from '@/lib/prefs';
-import { givingPlan } from '@/lib/push';
+import { challenge, givingPlan } from '@/lib/push';
 import { can, ROLE_LABEL, useSession } from '@/lib/session';
 import { Icon, type IconName } from '@/ui/icon';
 import { Avatar, Button, hair, Screen, Skeleton, tap, Txt, useTheme } from '@/ui/kit';
@@ -69,6 +69,7 @@ export default function Me() {
       <Group title={tr('Deeqdayda', 'My giving')}>
         <Row first icon="sparkle" title={tr('Saamaynta deeqdayda', 'My impact')} to="/saamayn" />
         <Row icon="calendar" title={tr('Qorshaha deeqda', 'Giving plan')} value={planLabel} to="/qorshe" />
+        <Row icon="flag" title={tr('30 maalmood oo khayr ah', '30 days of good')} value={challenge() ? `${challenge()!.given.length}/30` : undefined} to="/khayr30" />
         <Row icon="receipt" title={tr('Rasiidyada iyo kaydka', 'Receipts and saved')} value={kept ? String(kept) : undefined} to="/kayd" />
       </Group>
 
@@ -81,7 +82,8 @@ export default function Me() {
       <Group title={tr('Bulshada', 'Community')}>
         <Row first icon="calendar" title={tr('Munaasabadaha', 'Events')} to="/munaasabado" />
         <Row icon="chat" title={tr('Nala soo xiriir', 'Contact us')} to="/xiriir" />
-        <Row icon="shield" title={tr('Sida aan u xisaabtanno', 'How we stay accountable')} onPress={() => Linking.openURL(`${SITE}/xisaabtanka.html`)} />
+        <Row icon="chart" title={tr('Xisaabta bulshada', 'The community’s accounts')} to="/xisaab" />
+        <Row icon="people" title={tr('U ururi saaxiibbadaa', 'Raise with your friends')} to="/ururi" />
       </Group>
 
       {session ? (

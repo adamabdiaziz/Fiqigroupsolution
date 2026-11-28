@@ -9,6 +9,8 @@
  *   gifts      "Amina, Hodan and 3 others gave to …" this week
  *   event      a community event, a week before it happens
  *   word       words of support someone wrote
+ *   poll       a question the community votes on
+ *   notice     a passing, a wedding, a birth, an achievement
  *
  * Newest first; posts from the person's own country are lifted a little
  * (three days) instead of pushing everything else to the bottom, and the
@@ -21,11 +23,12 @@ import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { Cover, catIcon } from '@/components/campaign';
+import { NoticeCard, PollCard } from '@/components/community';
 import { EventCard } from '@/components/events';
 import { MediaCarousel, mediaOf } from '@/components/media';
 import { Reactions } from '@/components/reactions';
 import { Radius } from '@/constants/theme';
-import { type Campaign, type Event, type Gift, type SupportWord, type Update } from '@/lib/api';
+import { type Campaign, type Event, type Gift, type Notice, type Poll, type SupportWord, type Update } from '@/lib/api';
 import { flag } from '@/lib/country';
 import { ago, moneyShort } from '@/lib/format';
 import { tr } from '@/lib/i18n';
@@ -39,9 +42,11 @@ export type Post = { id: string; at: string; country: string | null } & (
   | { kind: 'milestone'; camp: Campaign; pct: number }
   | { kind: 'gifts'; camp: Campaign; names: string[]; count: number; total: number }
   | { kind: 'event'; e: Event }
-  | { kind: 'word'; w: SupportWord; camp?: Campaign });
+  | { kind: 'word'; w: SupportWord; camp?: Campaign }
+  | { kind: 'poll'; poll: Poll }
+  | { kind: 'notice'; n: Notice });
 
-export type FeedData = { updates: Update[]; camps: Campaign[]; gifts?: Gift[]; events?: Event[]; words?: SupportWord[] };
+export type FeedData = { updates: Update[]; camps: Campaign[]; gifts?: Gift[]; events?: Event[]; words?: SupportWord[]; polls?: Poll[]; notices?: Notice[] };
 
 const DAY = 864e5;
 
@@ -80,6 +85,9 @@ export function buildFeed(d: FeedData, code: string | null): Post[] {
     const camp = bySlug.get(w.campaign_slug) || byId.get(w.campaign_id);
     out.push({ kind: 'word', id: `w${w.id}`, at: w.created_at, country: camp?.country ?? null, w, camp });
   }
+  // An open poll stays near the top for its first three days.
+  for (const poll of d.polls || []) out.push({ kind: 'poll', id: `p${poll.id}`, at: poll.closed ? poll.created_at : new Date(Math.min(now, new Date(poll.created_at).getTime() + 3 * DAY)).toISOString(), country: poll.country, poll });
+  for (const n of d.notices || []) out.push({ kind: 'notice', id: `n${n.id}`, at: n.created_at, country: n.country, n });
   const LOWER: Partial<Record<Post['kind'], number>> = { milestone: DAY, gifts: DAY / 2, word: DAY / 4 };
   const score = (p: Post) => new Date(p.at).getTime() + (code && p.country === code ? 3 * DAY : 0) - (LOWER[p.kind] || 0);
   return out.sort((a, b) => score(b) - score(a));
@@ -255,6 +263,9 @@ export function FeedPost({ p, counts }: { p: Post; counts: Record<string, Counts
     );
   }
 
+  if (p.kind === 'poll') return <PollCard p={p.poll} />;
+  if (p.kind === 'notice') return <NoticeCard n={p.n} />;
+
   if (p.kind === 'event') {
     return (
       <View style={{ gap: 4 }}>
@@ -323,7 +334,7 @@ export function weekly(rows: { amount: number; received_on: string }[], n = 8) {
 }
 
 /** The community at a glance: this month's gifts, eight weeks as bars, and where the money went. */
-export function Pulse({ weeks, raised, spent, projects, done, gifts }: { weeks: number[]; raised: number; spent: number; projects: number; done: number; gifts: number }) {
+export function Pulse({ weeks, raised, spent, projects, done, gifts, onMore }: { weeks: number[]; raised: number; spent: number; projects: number; done: number; gifts: number; onMore?: () => void }) {
   const t = useTheme();
   const recent = weeks.slice(-4).reduce((s, x) => s + x, 0);
   const before = weeks.slice(0, 4).reduce((s, x) => s + x, 0);
@@ -372,8 +383,15 @@ export function Pulse({ weeks, raised, spent, projects, done, gifts }: { weeks: 
       <View style={{ flexDirection: 'row', gap: 10, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#E4E4E7' }}>
         <Mini n={String(projects)} l={tr('mashruuc furan', 'open projects')} />
         <Mini n={String(done)} l={tr('shaqo la dhammeeyay', 'jobs completed')} />
-        <Mini n={String(gifts)} l={tr('tabaruc 2dii bilood', 'gifts in 2 months')} />
+        <Mini n={String(gifts)} l={tr('tabaruc labadii bilood', 'gifts in 2 months')} />
       </View>
+      {onMore ? (
+        <Pressable onPress={() => { tap(); onMore(); }} accessibilityRole="link" hitSlop={6}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: Radius.pill, backgroundColor: t.bg, opacity: pressed ? 0.7 : 1 })}>
+          <Icon name="chart" size={16} color={t.ink} width={1.9} />
+          <Text style={{ fontSize: 14.5, fontWeight: '600', color: t.ink }}>{tr('Eeg xisaabta oo dhan', 'See all the accounts')}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

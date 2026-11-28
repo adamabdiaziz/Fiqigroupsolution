@@ -7,7 +7,7 @@
  *   pulse       eight weeks of gifts as bars, and how much already reached
  *               the projects
  *   feed        news with photos and clips, new projects, milestones, this
- *               week's givers, events, words of support — with ONE gentle
+ *               week's givers, events, words of support, polls, notices — with ONE gentle
  *               suggestion slotted in after the second post
  */
 import { Image } from 'expo-image';
@@ -19,11 +19,11 @@ import { CountryPrompt } from '@/components/country';
 import { buildFeed, Feed, Pulse, weekly } from '@/components/feed';
 import { StoriesRow } from '@/components/stories';
 import { MaxWidth, Radius, Space } from '@/constants/theme';
-import { getCampaigns, getEvents, getPulse, getRecentGifts, getSupportWords, getUpdates, useLoad } from '@/lib/api';
+import { getCampaigns, getEvents, getNotices, getPolls, getPulse, getRecentGifts, getSupportWords, getUpdates, useLoad } from '@/lib/api';
 import { useCountry } from '@/lib/country';
 import { tr } from '@/lib/i18n';
 import { receipts } from '@/lib/prefs';
-import { givingPlan } from '@/lib/push';
+import { challenge, givingPlan } from '@/lib/push';
 import { useCounts } from '@/lib/reactions';
 import { useSession } from '@/lib/session';
 import { Icon, type IconName } from '@/ui/icon';
@@ -45,11 +45,12 @@ export default function Home() {
   const { code, settled } = useCountry();
   const { data, loading, refreshing, refresh, error } = useLoad(async () => {
     const soft = <T,>(p: Promise<T>, empty: T) => p.catch(() => empty);
-    const [camps, gifts, updates, events, words, pulse] = await Promise.all([
+    const [camps, gifts, updates, events, words, pulse, polls, notices] = await Promise.all([
       getCampaigns(), soft(getRecentGifts(40), []), soft(getUpdates(40), []), soft(getEvents(), []), soft(getSupportWords(20), []), soft(getPulse(8), []),
+      soft(getPolls(), []), soft(getNotices(20), []),
     ]);
-    return { camps, gifts, updates, events, words, pulse };
-  }, [], 'hoyga-feed');
+    return { camps, gifts, updates, events, words, pulse, polls, notices };
+  }, [], 'hoyga-feed-v2');
 
   const camps = data?.camps || [];
   const raised = camps.reduce((s, c) => s + Number(c.total_raised || 0), 0);
@@ -59,11 +60,13 @@ export default function Home() {
 
   const first = profile?.full_name.split(' ')[0];
   const hour = new Date().getHours();
-  const hello = hour < 12 ? tr('Subax wanaagsan', 'Good morning') : hour < 17 ? tr('Galab wanaagsan', 'Good afternoon') : tr('Habeen wanaagsan', 'Good evening');
+  const hello = hour < 12 ? tr('Subax wanaagsan', 'Good morning') : hour < 17 ? tr('Galab wanaagsan', 'Good afternoon') : hour < 21 ? tr('Fiid wanaagsan', 'Good evening') : tr('Habeen wanaagsan', 'Good evening');
   const hasGiven = receipts.list().length > 0;
+  const openCamps = camps.filter((c) => c.status === 'furan').length;
   const suggestion = !settled ? <CountryPrompt />
+    : !challenge() && openCamps ? <Suggestion icon="flag" title={tr('30 maalmood oo khayr ah', '30 days of good')} text={tr('$1–$10 maalintii, maalin kasta mashruuc kale — xusuusin ayaa lagu siinayaa.', '$1–$10 a day, a different project each day — with a daily reminder.')} to="/khayr30" />
     : hasGiven && !givingPlan() ? <Suggestion icon="calendar" title={tr('Ka dhig deeqdaada mid joogto ah', 'Make your giving regular')} text={tr('Bil walba, Jimce walba ama habeennada Ramadaan — waan ku xusuusinaynaa.', 'Monthly, on Fridays or in Ramadan — we’ll remind you.')} to="/qorshe" />
-      : hasGiven ? <Suggestion icon="sparkle" title={tr('Eeg saamaynta deeqdaada', 'See your impact')} text={tr('Ololayaasha aad taageertay iyo waxa lacagtaadu qabatay.', 'The projects you backed and what your money did.')} to="/saamayn" />
+      : hasGiven ? <Suggestion icon="sparkle" title={tr('Eeg saamaynta deeqdaada', 'See your impact')} text={tr('Ololeyaasha aad taageertay iyo waxa lacagtaadu qabatay.', 'The projects you backed and what your money did.')} to="/saamayn" />
         : null;
 
   return (
@@ -100,7 +103,7 @@ export default function Home() {
 
         {/* the community at a glance (once there is any money to show) */}
         {loading ? <Skeleton h={190} r={Radius.xl} /> : data && (raised || data.pulse.length) ? (
-          <Pulse weeks={weekly(data.pulse, 8)} raised={raised} spent={spent} gifts={data.pulse.length}
+          <Pulse weeks={weekly(data.pulse, 8)} raised={raised} spent={spent} gifts={data.pulse.length} onMore={() => router.push('/xisaab')}
             projects={camps.filter((c) => c.status === 'furan').length} done={data.updates.filter((u) => u.kind === 'dhammays').length} />
         ) : null}
 

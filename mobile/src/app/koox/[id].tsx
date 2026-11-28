@@ -88,7 +88,7 @@ export default function GroupInfo() {
         <Card style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Txt v="h3">Dejinta kooxda</Txt>
-            <Button title={edit ? 'Xir' : 'Wax ka bedel'} kind="ghost" small full={false} onPress={() => setEdit((v) => !v)} />
+            <Button title={edit ? 'Xir' : 'Wax ka beddel'} kind="ghost" small full={false} onPress={() => setEdit((v) => !v)} />
           </View>
           {edit ? <Settings g={g} onSaved={async () => { setEdit(false); await load(); toast('Waa la kaydiyay'); }} onError={fail} /> : (
             <Txt v="small">Magaca, sharaxaadda, cid ku biiri karta iyo cid wax qori karta.</Txt>

@@ -63,7 +63,7 @@ export function setupNotifications() {
   });
   if (Platform.OS === 'android') {
     // The server names these channels (channelId); a missing one means no notification.
-    N.setNotificationChannelAsync('war', { name: 'Wararka ololayaasha', importance: N.AndroidImportance.DEFAULT }).catch(() => {});
+    N.setNotificationChannelAsync('war', { name: 'Wararka ololeyaasha', importance: N.AndroidImportance.DEFAULT }).catch(() => {});
     N.setNotificationChannelAsync('codsi', { name: 'Codsigayga caawimaadda', importance: N.AndroidImportance.HIGH }).catch(() => {});
     N.setNotificationChannelAsync('fariin', { name: 'Fariimaha', importance: N.AndroidImportance.HIGH }).catch(() => {});
     N.setNotificationChannelAsync('xasuus', { name: 'Xasuusin', importance: N.AndroidImportance.DEFAULT }).catch(() => {});
@@ -285,6 +285,92 @@ export async function setGivingPlan(plan: Omit<GivingPlan, 'ids' | 'at'>, lang: 
   const saved: GivingPlan = { ...plan, ids, at: Date.now() };
   setPref('giving-plan', saved);
   return saved;
+}
+
+/* ------------------------------------------------ 30 days of good */
+
+/**
+ * "30 maalmood oo khayr ah" — the LaunchGood-style giving challenge, kept on
+ * the phone: a small amount every day for 30 days, a different open project
+ * each day, a reminder at the chosen hour, and a tick for each day given.
+ */
+export type Challenge = {
+  start: string;              // YYYY-MM-DD, day 1
+  amount: number;
+  hour: number; minute: number;
+  plan: { slug: string; title: string }[];   // day n → plan[n % plan.length]
+  given: string[];            // YYYY-MM-DD days ticked
+  ids: string[];
+  at: number;
+};
+export const challenge = () => getPref<Challenge | null>('khayr30', null);
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const todayYmd = () => ymd(new Date());
+/** Day number (1–30) for a date, or 0 before the start / 31 after the end. */
+export function challengeDay(c: Challenge, date = new Date()) {
+  const start = new Date(`${c.start}T00:00:00`);
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const n = Math.round((d.getTime() - start.getTime()) / 864e5) + 1;
+  return Math.max(0, Math.min(31, n));
+}
+export const challengeCause = (c: Challenge, day: number) => c.plan.length ? c.plan[(day - 1) % c.plan.length] : null;
+
+export async function clearChallenge() {
+  const N = notif();
+  const c = challenge();
+  if (N && c) for (const id of c.ids) await N.cancelScheduledNotificationAsync(id).catch(() => {});
+  setPref('khayr30', null);
+}
+
+export async function startChallenge(p: { start: string; amount: number; hour: number; minute: number; plan: { slug: string; title: string }[] }, lang: 'so' | 'en') {
+  await clearChallenge();
+  const ids: string[] = [];
+  // Reminders are a help, not a condition: without notifications the challenge still works.
+  const N = await allowLocal().catch(() => null);
+  if (N) {
+    const first = new Date(`${p.start}T00:00:00`);
+    for (let n = 0; n < 30; n++) {
+      const d = new Date(first);
+      d.setDate(first.getDate() + n);
+      d.setHours(p.hour, p.minute, 0, 0);
+      if (d.getTime() <= Date.now() + 60e3) continue;
+      const cause = p.plan.length ? p.plan[n % p.plan.length] : null;
+      ids.push(await N.scheduleNotificationAsync({
+        content: {
+          title: lang === 'en' ? `Day ${n + 1} of 30` : `Maalinta ${n + 1}aad ee 30-ka`,
+          body: cause
+            ? (lang === 'en' ? `Today’s cause: ${cause.title} — ${p.amount}. Tap to give.` : `Mashruuca maanta: ${cause.title} — ${p.amount}. Riix si aad u bixiso.`)
+            : (lang === 'en' ? `Your ${p.amount} for today — tap to give.` : `${p.amount}-ka maanta — riix si aad u bixiso.`),
+          data: { url: cause ? `/bixi/${cause.slug}?lacag=${p.amount}` : '/khayr30' },
+        },
+        trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: d, channelId: 'xasuus' },
+      }));
+    }
+  }
+  const saved: Challenge = { ...p, given: [], ids, at: Date.now() };
+  setPref('khayr30', saved);
+  return saved;
+}
+
+/** Tick (or untick) a day as given. Returns the updated challenge. */
+export function markGiven(date = todayYmd(), on = true) {
+  const c = challenge();
+  if (!c) return null;
+  const given = new Set(c.given);
+  if (on) given.add(date); else given.delete(date);
+  const next = { ...c, given: [...given].sort() };
+  setPref('khayr30', next);
+  return next;
+}
+
+/** Days in a row up to today (or yesterday, if today isn't ticked yet). */
+export function streak(c: Challenge) {
+  const set = new Set(c.given);
+  const d = new Date();
+  if (!set.has(ymd(d))) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (set.has(ymd(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
 }
 
 /* ------------------------------------------------------------- taps */

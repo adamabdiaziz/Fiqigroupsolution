@@ -582,3 +582,11 @@
 .gv-dedk b { font-size: 14px; }
 .gv-dedk small { font-size: 12px; color: var(--muted); line-height: 1.35; }
 @media (max-width: 480px) { .gv-dedk { grid-template-columns: 1fr; } }
+
+/* reactions under news and proofs (js/updates-feed.js) */
+.uf-react { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.uf-rx { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); font: inherit; font-size: 13.5px; cursor: pointer; transition: transform .12s ease, background .2s ease, border-color .2s ease; }
+.uf-rx b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.uf-rx:hover { border-color: var(--mint-300); }
+.uf-rx:active { transform: scale(.92); }
+.uf-rx.is-on { background: var(--mint); border-color: var(--mint); color: #fff; }

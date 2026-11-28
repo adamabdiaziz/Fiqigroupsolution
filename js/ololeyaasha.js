@@ -10,6 +10,7 @@
 import { icon } from './icons.js';
 import { supabase } from './supabase-client.js';
 import { money, soDate } from './auth.js';
+import { mineFirst, nameOf, onCountry } from './country.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -41,7 +42,7 @@ function card(c) {
 
   const node = el('article', { className: 'p-card p-card-hover camp-card', tabIndex: 0, role: 'button' },
     el('div', { className: 'p-spread', style: 'margin-bottom:6px' },
-      el('span', { className: 'cat', textContent: c.category }),
+      el('span', { className: 'cat', textContent: c.country ? `${c.category} · ${nameOf(c.country)}` : c.category }),
       pill(STATUS_LABEL[c.status] || c.status, c.status === 'furan' ? 'pill-ok' : 'pill-mute')),
     el('h3', { textContent: c.title }),
     c.summary ? el('p', { className: 'p-muted p-small', style: 'margin-top:8px; line-height:1.6', textContent: c.summary }) : null,
@@ -182,7 +183,10 @@ async function showDetail(c) {
       return;
     }
     $('state').hidden = true;
-    $('campaigns').replaceChildren(...campaigns.map(card));
+    // The visitor's country first (then campaigns for everyone), best-funded first within each.
+    const show = () => $('campaigns').replaceChildren(...mineFirst(campaigns).map(card));
+    show();
+    onCountry(show);
   } catch (error) {
     console.error('[fiqi] accountability page failed:', error);
     $('state').textContent = 'Xogta lama soo dejin karin. Fadlan cusboonaysii boggan.';

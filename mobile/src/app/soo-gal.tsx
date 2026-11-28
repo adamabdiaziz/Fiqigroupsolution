@@ -13,6 +13,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Radius } from '@/constants/theme';
 import { SITE } from '@/lib/config';
+import { phoneHint, useCountry } from '@/lib/country';
 import { can, useSession } from '@/lib/session';
 import { signInWithGoogle } from '@/lib/google';
 import { friendly, supabase } from '@/lib/supabase';
@@ -63,6 +64,7 @@ function strength(pw: string): [number, string] {
 function SignIn() {
   const t = useTheme();
   const { signIn } = useSession();
+  const { code: country, countries } = useCountry();
   const { mode: start } = useLocalSearchParams<{ mode?: string }>();
   const [mode, setMode] = useState<Mode>(start === 'signup' ? 'signup' : 'login');
   const [gBusy, setGBusy] = useState(false);
@@ -96,7 +98,7 @@ function SignIn() {
     setBusy(true); setErr(null);
     const { data, error } = await supabase.auth.signUp({
       email: email.trim().toLowerCase(), password: pw,
-      options: { data: { full_name: name.trim(), phone: phone.trim() || null }, emailRedirectTo: `${SITE}/akoon.html` },
+      options: { data: { full_name: name.trim(), phone: phone.trim() || null, country }, emailRedirectTo: `${SITE}/akoon.html` },
     });
     setBusy(false);
     if (error) { tap('warning'); return setErr(/rate|many/i.test(error.message) ? 'Codsiyo badan. Sug dhowr daqiiqo.' : /password/i.test(error.message) ? 'Furahan lama aqbalin — dooro mid dheer.' : friendly(error, 'Akoonka lama samayn karin. Isku day mar kale.')); }
@@ -152,7 +154,7 @@ function SignIn() {
 
       {mode === 'signup' ? <Field label="Magacaaga oo dhan" value={name} onChangeText={setName} autoComplete="name" textContentType="name" /> : null}
       <Field label="Iimaylka" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType={mode === 'signup' ? 'emailAddress' : 'username'} />
-      {mode === 'signup' ? <Field label="Taleefan" optional value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="61 xxx xxxx" /> : null}
+      {mode === 'signup' ? <Field label="Taleefan" optional value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder={phoneHint(country, countries)} /> : null}
       {mode !== 'forgot' ? (
         <View style={{ gap: 8 }}>
           <View>

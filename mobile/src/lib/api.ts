@@ -16,6 +16,8 @@ export type Campaign = {
   created_at: string; total_raised: number; total_pledged: number; contributor_count: number; last_gift_at: string | null;
   total_spent: number; expense_count: number; balance: number; percent_funded: number | null; days_left: number | null;
   impact: Impact[] | null;
+  /** The campaign's country (branch); null = head office / everyone. */
+  country: string | null;
 };
 export type Gift = {
   id: string; campaign_id: string; campaign_slug: string; display_name: string; is_anonymous: boolean; amount: number;
@@ -28,6 +30,7 @@ export type Spend = {
 export type Update = {
   id: string; campaign_id: string; campaign_slug: string; campaign_title: string; kind: 'war' | 'dhammays'; title: string; body: string | null;
   photos: string[] | null; happened_on: string | null; location: string | null; author_name: string | null; confirmed_by_name: string | null; created_at: string;
+  country: string | null;
 };
 export type Support = { id: string; campaign_id: string; name: string; message: string; created_at: string };
 export type Org = {
@@ -79,6 +82,23 @@ export async function getOrg() {
     .select('org_name, tagline, phone, whatsapp, email, address, evc_number, zaad_number, sahal_number, edahab_number, hawala_details, bank_details, payment_note, online_payments_enabled, online_payment_note, nisab_usd')
     .eq('id', 1).maybeSingle()) as Org | null;
 }
+
+export type Event = {
+  id: string; title: string; description: string | null; kind: 'kulan' | 'tababar' | 'xaflad' | 'duco' | 'mutadawac' | 'kale';
+  starts_at: string; ends_at: string | null; location: string | null; online_url: string | null; cover_url: string | null;
+  capacity: number | null; country: string | null; campaign_slug: string | null; campaign_title: string | null; going: number;
+};
+
+/** Published events still to come (and those that ended in the last month), soonest first. */
+export async function getEvents() {
+  return must(await supabase.from('events_public').select('*').order('starts_at', { ascending: true }).limit(100)) as Event[];
+}
+
+export async function getEvent(id: string) {
+  return must(await supabase.from('events_public').select('*').eq('id', id).maybeSingle()) as Event | null;
+}
+
+export const eventEnd = (e: Pick<Event, 'starts_at' | 'ends_at'>) => new Date(e.ends_at || new Date(new Date(e.starts_at).getTime() + 3 * 3600e3).toISOString());
 
 export async function getWells() {
   const r = await supabase.from('wells').select('status');

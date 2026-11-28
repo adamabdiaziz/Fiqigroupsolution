@@ -8,6 +8,7 @@
  */
 import { supabase } from './supabase-client.js';
 import { money } from './auth.js';
+import { current, mineFirst, nameOf, onCountry } from './country.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -102,6 +103,7 @@ function campaignCard(c) {
       c.cover_url ? el('img', { src: c.cover_url, alt: '', loading: 'lazy' }) : null,
       el('span', { textContent: c.status === 'xiran' ? 'La xiray' : c.category })),
     el('div', { className: 'hm-camp-b' },
+      c.country ? el('span', { className: 'cn-tag', textContent: nameOf(c.country) }) : null,
       el('h3', { textContent: c.title }),
       c.summary ? el('p', { textContent: c.summary }) : null,
       el('div', { className: 'hm-camp-m' },
@@ -125,12 +127,19 @@ function campaignCard(c) {
     ledger(rows, spends.count || 0, spends.data?.[0]?.approved_at);
     feed(recent.data || [], Object.fromEntries(rows.map((r) => [r.campaign_id, r.title])));
 
-    // Open campaigns first, then the best-funded.
+    // Open campaigns first, then the best-funded — the visitor's country before the rest.
     const grid = $('liveCampaigns');
-    const featured = [...rows].sort((a, b) =>
-      (a.status === 'furan' ? 0 : 1) - (b.status === 'furan' ? 0 : 1) || Number(b.total_raised) - Number(a.total_raised)).slice(0, 3);
-    if (featured.length) grid.replaceChildren(...featured.map(campaignCard));
-    else { grid.hidden = true; $('campPreview').hidden = false; }
+    const showFeatured = () => {
+      const byMoney = [...rows].sort((a, b) =>
+        (a.status === 'furan' ? 0 : 1) - (b.status === 'furan' ? 0 : 1) || Number(b.total_raised) - Number(a.total_raised));
+      const mine = current();
+      const featured = mineFirst(mine ? byMoney.filter((c) => c.status === 'furan') : byMoney).concat(byMoney)
+        .filter((c, i, all) => all.indexOf(c) === i).slice(0, 3);
+      if (featured.length) grid.replaceChildren(...featured.map(campaignCard));
+      else { grid.hidden = true; $('campPreview').hidden = false; }
+    };
+    showFeatured();
+    onCountry(showFeatured);
 
     // Wells: approved rows only, which is all the public can read.
     const w = wells.data || [];

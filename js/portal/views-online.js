@@ -161,7 +161,7 @@ export function onlineSettings(ctx) {
       return;
     }
     const s = store.settings || {};
-    const admin = can.admin();
+    const admin = can.hqAdmin();   // online payments are organisation-wide: head office
 
     const checklist = h('div', { class: 'olist' }, Object.entries(SECRET_LABEL).map(([k, label]) =>
       h('div', { class: 'olist-row' }, h('span', { class: `tag t-${cfg.secrets[k] ? 'ok' : 'mute'}` }, cfg.secrets[k] ? icon('check', 13) : '—'), h('span', { text: label }),

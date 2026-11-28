@@ -15,6 +15,7 @@
  */
 import { supabase } from './supabase-client.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { current, phonePlaceholder } from './country.js';
 
 const LAST = 'fiqi-last-signin';   // only which method was used last — never who
 const remember = (m) => { try { localStorage.setItem(LAST, m); } catch { /* private mode */ } };
@@ -237,6 +238,9 @@ function showCheck(email, fromLogin) {
   show('check');
 }
 
+// The phone hint follows the visitor's country (set on the public site).
+if ($('suPhone')) $('suPhone').placeholder = phonePlaceholder(current());
+
 $('suForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   say('suMsg', '');
@@ -252,7 +256,7 @@ $('suForm').addEventListener('submit', async (e) => {
   busy($('suBtn'), true);
   const { data, error } = await supabase.auth.signUp({
     email, password: pw,
-    options: { data: { full_name: name, phone: phone || null }, emailRedirectTo: back('akoon.html') },
+    options: { data: { full_name: name, phone: phone || null, country: current() }, emailRedirectTo: back('akoon.html') },
   });
   busy($('suBtn'), false, 'Samee akoon');
   if (error) {

@@ -32,6 +32,10 @@
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.BLUETOOTH_CONNECT",
         "android.permission.ACCESS_NETWORK_STATE"
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
       ]
     },
     "web": {
@@ -59,7 +63,25 @@
           "microphonePermission": "Fiqi Group wuxuu u baahan yahay makarafoonka si aad ula hadasho kooxda."
         }
       ],
-      "@livekit/react-native-expo-plugin"
+      "@livekit/react-native-expo-plugin",
+      "expo-image",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Fiqi Group wuxuu isticmaalaa goobtaada (qiyaas ahaan) si uu kuu tuso hababka deeqda, lambarrada iyo ololeyaasha dalkaaga. Goobtu taleefankaaga kama baxdo.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "locationAlwaysAndWhenInUsePermission": "Fiqi Group wuxuu isticmaalaa goobtaada (qiyaas ahaan) si uu kuu tuso hababka deeqda, lambarrada iyo ololeyaasha dalkaaga. Goobtu taleefankaaga kama baxdo."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0A0A0B",
+          "enableBackgroundRemoteNotifications": false
+        }
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

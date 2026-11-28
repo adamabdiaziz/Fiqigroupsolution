@@ -15,6 +15,7 @@
 import { icon } from './icons.js';
 import { supabase } from './supabase-client.js';
 import { money, soDate } from './auth.js';
+import { current, phonePlaceholder } from './country.js';
 
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
@@ -102,7 +103,7 @@ export function startFundraiser(c) {
   const story = el('textarea', { maxLength: 1500, rows: 4, placeholder: 'Maxaad u xiisaynaysaa ololahan? Dadka u sheeg sababta.' });
   story.style.cssText = 'font:inherit;font-size:16px;padding:12px;border:1px solid var(--line-2);border-radius:var(--r-md);resize:vertical';
   const goal = el('input', { type: 'number', min: 1, inputMode: 'decimal', placeholder: '500' });
-  const phone = el('input', { type: 'tel', inputMode: 'tel', placeholder: '+252 61 xxx xxxx' });
+  const phone = el('input', { type: 'tel', inputMode: 'tel', placeholder: phonePlaceholder(current()) });
   const err = el('p', { className: 'gv-err', role: 'alert' });
   const go = el('button', { type: 'submit', className: 'gv-pay', textContent: 'Codso bogga' });
   const body = el('div', { className: 'gv-body' });

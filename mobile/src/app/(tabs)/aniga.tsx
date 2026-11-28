@@ -7,7 +7,7 @@
  */
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Radius } from '@/constants/theme';
@@ -17,7 +17,9 @@ import { intlPhone, isEmail, money, moneyShort, soDate } from '@/lib/format';
 import { loadMember, MONTHS_SO } from '@/lib/member';
 import { receipts, saved } from '@/lib/prefs';
 import { can, ROLE_LABEL, useSession } from '@/lib/session';
+import { contactFor, dialOf, flag, nameOf, useCountry } from '@/lib/country';
 import { friendly, supabase } from '@/lib/supabase';
+import { tr } from '@/lib/i18n';
 import { Icon, type IconName } from '@/ui/icon';
 import { Avatar, Button, Field, ListRow, Notice, Screen, Skeleton, tap, Txt, useTheme } from '@/ui/kit';
 
@@ -27,6 +29,10 @@ export default function Me() {
   const [local, setLocal] = useState({ saved: saved.list(), receipts: receipts.list() });
   useFocusEffect(useCallback(() => { setLocal({ saved: saved.list(), receipts: receipts.list() }); }, []));
   const { data: org } = useLoad(getOrg);
+  // The contact person / numbers of the person's country, head office's otherwise.
+  const { code, settled, countries, info } = useCountry();
+  const k = contactFor(org, info);
+  const dial = dialOf(info?.phone || info?.whatsapp ? code : 'SO', countries);
   const staff = can.staff(profile);
   const member = !!session && profile?.role === 'xubin';
 
@@ -39,13 +45,13 @@ export default function Me() {
               <Icon name="user" size={26} color={t.ink2} width={1.7} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <Txt v="h2">Ku biir Fiqi Group</Txt>
-              <Txt v="small">Tabarucyadaada, rasiidyada iyo wada-hadalka — meel keliya.</Txt>
+              <Txt v="h2">{tr('Ku biir Fiqi Group', 'Join Fiqi Group')}</Txt>
+              <Txt v="small">{tr('Tabarucyadaada, rasiidyada iyo wada-hadalka — meel keliya.', 'Your gifts, receipts and chat — in one place.')}</Txt>
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button title="Samee akoon" full={false} style={{ flex: 1 }} onPress={() => router.push({ pathname: '/soo-gal', params: { mode: 'signup' } })} />
-            <Button title="Soo gal" kind="secondary" full={false} style={{ flex: 1 }} onPress={() => router.push('/soo-gal')} />
+            <Button title={tr('Samee akoon', 'Create account')} full={false} style={{ flex: 1 }} onPress={() => router.push({ pathname: '/soo-gal', params: { mode: 'signup' } })} />
+            <Button title={tr('Soo gal', 'Sign in')} kind="secondary" full={false} style={{ flex: 1 }} onPress={() => router.push('/soo-gal')} />
           </View>
         </View>
       ) : staff ? (
@@ -57,40 +63,60 @@ export default function Me() {
               <Txt v="small">{ROLE_LABEL[profile!.role]}</Txt>
             </View>
           </View>
-          <Button title="Fur goobta shaqada" icon="grid" onPress={() => router.replace('/maamul')} />
+          <Button title={tr('Fur goobta shaqada', 'Open workspace')} icon="grid" onPress={() => router.replace('/maamul')} />
         </View>
       ) : member ? <Membership pid={profile!.id} name={profile!.full_name} /> : null}
 
-      <Group title="Adeegyada">
-        <Row first icon="hand" title="Codso caawimaad" sub="Caafimaad, aas, cunto, hoy, biyo" onPress={() => router.push('/caawimaad')} />
-        <Row icon="people" title="Noqo mutadawac" onPress={() => router.push('/mutadawac')} />
-        <Row icon="calc" title="Xisaabi zakada" onPress={() => router.push('/zakat')} />
+      <Group title={tr('Dalkaaga', 'Your country')}>
+        <Pressable onPress={() => { tap(); router.push('/dalka'); }} accessibilityRole="button" accessibilityLabel={tr('Dalkaaga — beddel', 'Your country — change')}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 56, opacity: pressed ? 0.55 : 1 })}>
+          <Text style={{ fontSize: 22 }}>{flag(settled ? code : null)}</Text>
+          <View style={{ flex: 1, gap: 1 }}>
+            <Text style={{ fontSize: 16, color: t.ink }}>{settled ? nameOf(code, countries) : tr('Dooro dalkaaga', 'Choose your country')}</Text>
+            <Text style={{ fontSize: 13.5, color: t.muted }}>{tr('Hababka deeqda, lambarrada iyo ololeyaasha dalkaaga', 'Ways to give, numbers and campaigns for your country')}</Text>
+          </View>
+          <Icon name="chevron" size={16} color={t.muted} width={1.8} />
+        </Pressable>
       </Group>
 
-      <Group title="Kaydkayga">
+      <Group title={tr('Adeegyada', 'Services')}>
+        <Row first icon="hand" title={tr('Codso caawimaad', 'Ask for help')} sub={tr('Caafimaad, aas, cunto, hoy, biyo', 'Health, funerals, food, shelter, water')} onPress={() => router.push('/caawimaad')} />
+        <Row icon="people" title={tr('Noqo mutadawac', 'Volunteer')} onPress={() => router.push('/mutadawac')} />
+        <Row icon="calc" title={tr('Xisaabi zakada', 'Zakat calculator')} onPress={() => router.push('/zakat')} />
+      </Group>
+
+      <Group title={tr('Saamaynta iyo ogeysiisyada', 'Impact and notifications')}>
+        <Row first icon="sparkle" title={tr('Saamaynta deeqdayda', 'My impact')} sub={tr('Ololayaasha aan taageeray iyo waxa lacagtaydu qabatay', 'Campaigns I backed and what my money did')} onPress={() => router.push('/saamayn')} />
+        <Row icon="bell" title={tr('Ogeysiisyada', 'Notifications')} sub={tr('Wararka ololayaasha, codsigayga, fariimaha', 'Campaign news, my request, messages')} onPress={() => router.push('/ogeysiisyada')} />
+        <Row icon="calendar" title={tr('Munaasabadaha', 'Events')} sub={tr('Kulamada iyo munaasabadaha bulshada', 'Community meetings and events')} onPress={() => router.push('/munaasabado')} />
+        <Row icon="globe" title={tr('Luqadda · Language', 'Language · Luqadda')} sub={tr('Soomaali', 'English')} onPress={() => router.push('/luqadda')} />
+      </Group>
+
+      <Group title={tr('Kaydkayga', 'Saved')}>
         {local.saved.length ? local.saved.slice(0, 5).map((s, i) => (
           <Row key={s.slug} first={i === 0} icon="bookmark" title={s.title} sub={`La keydiyay ${soDate(s.at)}`} onPress={() => router.push({ pathname: '/olole/[slug]', params: { slug: s.slug } })} />
-        )) : <Row first icon="bookmark" title="Ololayaasha aan keydiyay" sub="Riix calaamadda keydinta ee bogga ololaha" />}
+        )) : <Row first icon="bookmark" title={tr('Ololayaasha aan keydiyay', 'Campaigns I saved')} sub={tr('Riix calaamadda keydinta ee bogga ololaha', 'Tap the bookmark on a campaign page')} />}
         {local.receipts.slice(0, 5).map((r) => (
           <Row key={r.token} icon="receipt" title={`${money(r.amount)} · ${r.title}`} sub={`Rasiid · ${soDate(r.at)}`} onPress={() => router.push({ pathname: '/rasiid/[token]', params: { token: r.token } })} />
         ))}
       </Group>
 
-      <Group title="Nala soo xiriir">
-        <Row first icon="chat" title="Wada-hadal" onPress={() => router.push('/wadahadal')} />
-        {org?.phone ? <Row icon="phone" title="Wac" sub={org.phone} onPress={() => Linking.openURL(`tel:+${intlPhone(org.phone)}`)} /> : null}
-        {org?.whatsapp || org?.phone ? <Row icon="wa" title="WhatsApp" sub={org?.whatsapp || org?.phone || ''} onPress={() => Linking.openURL(`https://wa.me/${intlPhone(org?.whatsapp || org?.phone)}`)} /> : null}
+      <Group title={tr('Nala soo xiriir', 'Contact us')}>
+        <Row first icon="chat" title={tr('Wada-hadal', 'Chat')} onPress={() => router.push('/wadahadal')} />
+        {k.contact_name ? <Row icon="user" title={k.contact_name} sub={`Xiriirka ${nameOf(code, countries)}`} /> : null}
+        {k.phone ? <Row icon="phone" title={tr('Wac', 'Call')} sub={k.phone} onPress={() => Linking.openURL(`tel:+${intlPhone(k.phone, dial)}`)} /> : null}
+        {k.whatsapp ? <Row icon="wa" title="WhatsApp" sub={k.whatsapp} onPress={() => Linking.openURL(`https://wa.me/${intlPhone(k.whatsapp, dial)}`)} /> : null}
         <FollowRow email0={session?.user.email || ''} />
       </Group>
 
-      <Group title="Ku saabsan">
-        <Row first icon="shield" title="Sida aan u xisaabtanno" onPress={() => Linking.openURL(`${SITE}/xisaabtanka.html`)} />
-        <Row icon="lock" title="Asturnaanta" onPress={() => Linking.openURL(`${SITE}/siyaasadda.html`)} />
-        <Row icon="globe" title="Website-ka" sub={SITE.replace('https://', '')} onPress={() => Linking.openURL(SITE)} />
-        <Row icon="sparkle" title="Dib u eeg hordhaca" onPress={() => router.push('/ku-soo-dhawoow')} />
+      <Group title={tr('Ku saabsan', 'About')}>
+        <Row first icon="shield" title={tr('Sida aan u xisaabtanno', 'How we stay accountable')} onPress={() => Linking.openURL(`${SITE}/xisaabtanka.html`)} />
+        <Row icon="lock" title={tr('Asturnaanta', 'Privacy')} onPress={() => Linking.openURL(`${SITE}/siyaasadda.html`)} />
+        <Row icon="globe" title={tr('Website-ka', 'Website')} sub={SITE.replace('https://', '')} onPress={() => Linking.openURL(SITE)} />
+        <Row icon="sparkle" title={tr('Dib u eeg hordhaca', 'See the introduction again')} onPress={() => router.push('/ku-soo-dhawoow')} />
       </Group>
 
-      {session ? <Button title="Ka bax" kind="ghost" icon="logout" onPress={signOut} /> : null}
+      {session ? <Button title={tr('Ka bax', 'Sign out')} kind="ghost" icon="logout" onPress={signOut} /> : null}
       <Txt v="small" center>Fiqi Group · Garasho Dhaqan iyo Guri Nabaddeed</Txt>
     </Screen>
   );
@@ -129,14 +155,14 @@ function Membership({ pid, name }: { pid: string; name: string }) {
         ) : null}
       </View>
       {data?.gifts.length ? (
-        <Group title="Tabarucyadayda">
+        <Group title={tr('Tabarucyadayda', 'My gifts')}>
           {data.gifts.slice(0, 8).map((g, i) => (
             <Row key={g.id} first={i === 0} icon={g.status === 'la helay' ? 'receipt' : 'clock'} title={`${money(g.amount, g.currency)} · ${data.title[g.campaign_id] || 'Olole'}`}
               sub={`${soDate(g.received_on)} · ${g.status === 'la helay' ? (g.period ? 'Xubinnimo' : g.fund) : 'Ballanqaad'}`}
               onPress={g.receipt_token && g.status === 'la helay' ? () => router.push({ pathname: '/rasiid/[token]', params: { token: g.receipt_token! } }) : undefined} />
           ))}
         </Group>
-      ) : <Notice text="Weli tabaruc kuguma xirna akoonkaaga. Marka xisaabiyuhu diiwaan geliyo, halkan ayuu ka muuqanayaa." />}
+      ) : <Notice text={tr('Weli tabaruc kuguma xirna akoonkaaga. Marka xisaabiyuhu diiwaan geliyo, halkan ayuu ka muuqanayaa.', 'No gifts are linked to your account yet. When the treasurer records one, it shows here.')} />}
     </Animated.View>
   );
 }
@@ -161,21 +187,21 @@ function FollowRow({ email0 }: { email0: string }) {
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const go = async () => {
-    if (!isEmail(email)) return setMsg({ text: 'Geli iimayl sax ah.', ok: false });
+    if (!isEmail(email)) return setMsg({ text: tr('Geli iimayl sax ah.', 'Enter a valid email.'), ok: false });
     setBusy(true);
     const { data, error } = await supabase.rpc('follow', { p_email: email.trim(), p_campaign_slug: null });
     setBusy(false);
     if (error) return setMsg({ text: friendly(error), ok: false });
     tap('success');
-    setMsg({ text: data === 'horay' ? 'Horeba waad la socotay.' : `Eeg sanduuqaaga: email xaqiijin ah ayaa loo diray ${email.trim()}.`, ok: true });
+    setMsg({ text: data === 'horay' ? tr('Horeba waad la socotay.', 'You were already following.') : `Eeg sanduuqaaga: email xaqiijin ah ayaa loo diray ${email.trim()}.`, ok: true });
   };
   return (
     <>
-      <Row icon="bell" title="La soco warka" sub="Email kooban marka ceel la qodo ama gargaar la qaybiyo" onPress={() => setOpen((v) => !v)} />
+      <Row icon="bell" title={tr('La soco warka', 'Follow the news')} sub={tr('Email kooban marka ceel la qodo ama gargaar la qaybiyo', 'A short email when a well is dug or aid is delivered')} onPress={() => setOpen((v) => !v)} />
       {open ? (
         <View style={{ gap: 10, paddingBottom: 12, paddingLeft: 38 }}>
-          <Field label="Iimaylkaaga" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
-          <Button title="La soco" kind="secondary" icon="bell" small loading={busy} onPress={go} />
+          <Field label={tr('Iimaylkaaga', 'Your email')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+          <Button title={tr('La soco', 'Follow')} kind="secondary" icon="bell" small loading={busy} onPress={go} />
           {msg ? <Notice tone={msg.ok ? 'ok' : 'bad'} text={msg.text} /> : null}
         </View>
       ) : null}

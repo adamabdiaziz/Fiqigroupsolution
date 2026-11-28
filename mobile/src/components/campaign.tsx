@@ -12,6 +12,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Radius } from '@/constants/theme';
 import { type Campaign, type Gift, publicFile } from '@/lib/api';
 import { ago, money, moneyShort } from '@/lib/format';
+import { tr } from '@/lib/i18n';
 import { Icon, type IconName } from '@/ui/icon';
 import { Avatar, hair, Progress, Tag, tap, useTheme } from '@/ui/kit';
 
@@ -58,7 +59,7 @@ export function CampaignCard({ c, wide }: { c: Campaign; wide?: boolean; lead?: 
       style={({ pressed }) => ({ width: wide ? 280 : undefined, gap: 10, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ aspectRatio: wide ? 4 / 3 : 3 / 2, borderRadius: Radius.lg, overflow: 'hidden', backgroundColor: t.surface2 }}>
         <Cover c={c} />
-        {closed ? <View style={{ position: 'absolute', top: 10, left: 10 }}><Tag text="La xiray" tone="mute" /></View> : null}
+        {closed ? <View style={{ position: 'absolute', top: 10, left: 10 }}><Tag text={tr('La xiray', 'Closed')} tone="mute" /></View> : null}
       </View>
       <View style={{ gap: 3 }}>
         <Text numberOfLines={2} style={{ fontSize: 16, lineHeight: 21, fontWeight: '600', color: t.ink }}>{c.title}</Text>
@@ -67,8 +68,8 @@ export function CampaignCard({ c, wide }: { c: Campaign; wide?: boolean; lead?: 
       {goal ? <Progress pct={pct} height={4} /> : null}
       <Text style={{ fontSize: 14.5, color: t.ink2, fontVariant: ['tabular-nums'] }}>
         <Text style={{ fontWeight: '700', color: t.ink }}>{moneyShort(raised, c.currency)}</Text>
-        {goal ? ` ee ${moneyShort(goal, c.currency)} · ${Math.round(pct)}%` : ` · ${c.contributor_count} tabaruc`}
-        {!closed && c.days_left != null ? ` · ${c.days_left} maalmood` : ''}
+        {goal ? ` ${tr('ee', 'of')} ${moneyShort(goal, c.currency)} · ${Math.round(pct)}%` : ` · ${c.contributor_count} ${tr('tabaruc', 'gifts')}`}
+        {!closed && c.days_left != null ? ` · ${c.days_left} ${tr('maalmood', 'days')}` : ''}
       </Text>
     </Pressable>
   );
@@ -117,5 +118,5 @@ export function LiveDot() {
 }
 
 export function StatusTag({ c }: { c: Campaign }) {
-  return c.status === 'furan' ? <Tag text="Furan" tone="ok" /> : <Tag text="La xiray" tone="mute" />;
+  return c.status === 'furan' ? <Tag text={tr('Furan', 'Open')} tone="ok" /> : <Tag text={tr('La xiray', 'Closed')} tone="mute" />;
 }

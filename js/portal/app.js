@@ -17,7 +17,9 @@ import * as C from './views-cases.js';
 import * as K from './views-accounts.js';
 import * as V from './views-volunteers.js';
 import * as U from './views-users.js';
+import * as E from './views-events.js';
 import { twoFactorGate } from './mfa-gate.js';
+import { viewPicker, branchLine } from './branch.js';
 
 /* ------------------------------------------------------------- the map */
 
@@ -43,6 +45,7 @@ const NAV = [
   { label: 'Adeegyada bulshada', show: can.staff, items: [
     { id: 'codsiyada', label: 'Codsiyada caawimaadda', icon: 'inbox', view: C.cases, show: can.staff, badge: () => C.openCases().length + C.followUpsDue().length },
     { id: 'mutadawiciinta', label: 'Mutadawiciinta', icon: 'hand', view: V.volunteers, show: can.staff, badge: () => V.newVolunteers().length },
+    { id: 'munaasabadaha', label: 'Munaasabadaha', icon: 'clock', view: E.events, show: can.staff },
     { id: 'ceelasha', label: 'Diiwaanka Ceelasha', icon: 'water', view: O.wells, show: can.staff, badge: () => pendingWells().length },
     { id: 'fariimaha', label: 'Fariimaha', icon: 'mail', view: O.messages, show: can.staff, badge: () => newMessages().length },
   ] },
@@ -162,7 +165,9 @@ function quickAdd() {
   }
   const search = h('button', { type: 'button', class: 'top-search', on: { click: openPalette }, 'aria-label': 'Raadi (Ctrl K)' },
     icon('search', 15), h('span', { text: 'Raadi…' }), h('kbd', { text: 'Ctrl K' }));
-  if (!items.length) { box.replaceChildren(search); return; }
+  // Head office: narrow everything to one country. A branch: its name (the database shows it nothing else).
+  const view = can.staff() ? viewPicker(() => ctx.refresh()) : null;
+  if (!items.length) { box.replaceChildren(...[view, search].filter(Boolean)); return; }
 
   const menu = h('div', { class: 'qa-menu', role: 'menu', hidden: true },
     items.map(([label, ic, fn]) => h('button', { type: 'button', role: 'menuitem', on: { click: () => { menu.hidden = true; fn(); } } }, icon(ic, 16), label)));
@@ -176,7 +181,7 @@ function quickAdd() {
     } },
   }, icon('plus', 16), 'Cusub');
   document.addEventListener('click', () => { menu.hidden = true; trigger.setAttribute('aria-expanded', 'false'); });
-  box.replaceChildren(search, h('div', { class: 'qa' }, trigger, menu));
+  box.replaceChildren(...[view, search].filter(Boolean), h('div', { class: 'qa' }, trigger, menu));
 }
 
 /* -------------------------------------------------- command palette --- */
@@ -294,7 +299,7 @@ function deny(title, text) {
   }
 
   const { data: profile, error } = await supabase.from('profiles')
-    .select('id, full_name, phone, role, is_active').eq('id', session.user.id).maybeSingle();
+    .select('id, full_name, phone, role, is_active, branch').eq('id', session.user.id).maybeSingle();
   if (error || !profile) { deny('Akoonka lama helin', 'Akoonkaaga xogtiisa lama soo dejin karin. Isku day mar kale, ama la xiriir maamulaha.'); return; }
   if (!profile.is_active) { deny('Akoonkaaga waa la joojiyay', 'Maamulaha ayaa joojiyay akoonkan. Haddii aad u malaynayso inay khalad tahay, la xiriir isaga.'); return; }
 
@@ -303,16 +308,17 @@ function deny(title, text) {
 
   me.profile = profile;
   document.getElementById('meName').textContent = profile.full_name;
-  document.getElementById('meRole').textContent = ROLE[profile.role]?.label || profile.role;
   document.getElementById('meAv').textContent = initials(profile.full_name);
 
-  quickAdd();
   try {
     await loadAll();
   } catch (e) {
     console.error(e);
     toast('Xogta qaar lama soo dejin karin');
   }
+  // After loading: the branch's name and the country filter need the list of countries.
+  document.getElementById('meRole').textContent = [ROLE[profile.role]?.label || profile.role, branchLine()].filter(Boolean).join(' · ');
+  quickAdd();
   render();
 
   // Keep badges honest if the tab is left open.

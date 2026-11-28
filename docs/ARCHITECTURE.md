@@ -147,6 +147,128 @@ and RLS decides. Errors come back in Somali through `dbMessage`.
 | Isticmaalayaasha | Invite, change role, deactivate, reset link | maamule |
 | Dejinta | Organisation, payment numbers, Online (WaafiPay), account, 2FA | all; editing is admin only |
 
+## 4a. Country branches
+
+Fiqi Group works in Somalia and with the diaspora, so the site, the app and
+the portal follow a **country** (`public.countries`: Somalia, Djibouti,
+Ethiopia, Kenya, Uganda, the Gulf, Türkiye, the UK, Scandinavia, the
+Netherlands, Germany, North America, Australia; head office adds more in
+Dejinta → Dalalka).
+
+**Visitors.** The website (`js/country.js`) and the app (`mobile/src/lib/country.tsx`)
+find the visitor's country from the device's location — only after they tap
+"Isticmaal goobtayda", or silently if they allowed it before — and the visitor
+can always choose instead. The position is matched to a country **on the
+device** (`js/geo.js`, `mobile/src/lib/geo.ts`, outlines in
+`assets/geo/countries.json`); it is never sent anywhere. Only the two-letter
+code is kept. It changes three things:
+
+| What | Where it comes from |
+|---|---|
+| Ways to give and the numbers to send to | `countries.payment_methods`; head office's (`org_settings`) when the country has none |
+| Contact person, phone, WhatsApp, email, address | `countries`; head office's for any empty field |
+| Which campaigns and news come first | `campaign_totals.country`, `campaign_updates_public.country` — the visitor's country, then campaigns for everyone, then the rest |
+
+Help requests, volunteer sign-ups, contact messages and new accounts carry the
+chosen country, so they reach that country's branch.
+
+**Staff.** `profiles.branch` is a staff member's country. **NULL = head
+office**, who see and manage every country. A branch's maamule, xisaabiye and
+guddi see and change **only their country's rows** — enforced in Postgres:
+
+- Branch-owned tables have a `country` column. Child rows take it from their
+  parent in a trigger (`set_row_country`): gifts and expenses from the
+  campaign (dues from the member), notes from the help request, checks and
+  transfers from the account. The browser never decides it.
+- One RESTRICTIVE policy per table, `branch scope`, is ANDed with every
+  existing role and 2FA policy: `my_branch() is null or country = my_branch()`.
+  It applies to signed-in users only; the public views and the payment
+  gateway are unaffected.
+- A branch's money account only holds that branch's money; a head-office
+  account may hold any. A branch moves money only between its own accounts;
+  head office moves it between branches (the receiving branch sees it arrive).
+- A campaign or account with money booked to it cannot change country.
+  Moving a help request to another branch takes its notes along.
+- Organisation-wide settings, closing months, the email outbox and gateway
+  events are head office only. A branch maamule edits only their own country
+  (Dejinta → Dalkaaga) and manages only the people of their branch; only head
+  office changes someone's branch, and there is always at least one active
+  head-office maamule (`guard_last_admin`). `maamul-isticmaale` applies the
+  same rules, because it runs with the service key.
+- Staff emails (`ogeysiis`) about a country's request, message, expense or
+  volunteer go to that branch and head office.
+
+In the portal, head office can narrow every page to one country (top bar);
+campaign, account and member forms ask head office for the country and file a
+branch's own under the branch automatically.
+
+Tests: `npm test` runs `supabase/tests/branches.test.mjs` (every migration on
+a local PGlite database, then 61 checks of who can see and change what) and
+`scripts/country-shapes.test.mjs` (70 real places, border towns included).
+After adding a country to `SERVED` in `scripts/build-country-shapes.mjs`,
+rebuild the outlines with `npm run geo:build -- <ne_10m.geojson> <ne_50m.geojson>`
+(Natural Earth admin-0 countries, public domain).
+
+## 4b. Engagement: notifications, reactions, stories, impact
+
+**Push notifications (app).** Never asked for at first launch — only when
+someone follows a campaign ("La soco"), asks to hear about their help request,
+sets a zakat reminder, or opens Aniga → Ogeysiisyada.
+
+| Kind (`push_devices.prefs`) | Who gets it |
+|---|---|
+| `war` — news and proof of work | phones following the campaign, and donors who gave to it while signed in |
+| `olole_cusub` — a new campaign | phones in its country (all phones for a head-office campaign) |
+| `codsi` — a help request's status | phones that proved the request (reference + last 4 digits of the phone; 5 wrong tries an hour) — status only, never names or stories |
+| `fariin` — a chat message | the other members of a group or direct conversation; the member when the organisation replies (bursts collapse to one) |
+
+The phone's Expo push token is its credential: every `push_*` function takes
+it, and no API key can read `push_devices`, `push_follows` or `push_watches`.
+Signing in links the phone to the account, signing out unlinks it. Triggers
+queue events in `push_outbox` and wake `ogeysiis` with `{ push: id }` through
+the same pg_net hook and key as email (no email setup needed);
+`supabase/functions/_shared/push.ts` sends through Expo in batches of 100 and
+switches off phones Expo reports as gone. The zakat reminder is a local,
+yearly notification — it never leaves the phone.
+
+**Reactions.** 🤲 Duco, 🙏 Mahadsanid, ❤️ under news and proofs, in the app and
+on the website (`js/updates-feed.js`). A random id kept on the device counts
+each kind once; `react()` is throttled (120 an hour per device) and only the
+totals are public (`update_reaction_counts`).
+
+**Stories (app, Hoyga).** One circle per campaign that posted photos in the
+last 60 days, proofs marked ✅, the visitor's country first; full-screen viewer
+`src/app/sheeko.tsx` (tap to move, hold to pause).
+
+**Saamaynta (app).** What your giving did: the gifts given on this phone
+(their receipts) and those recorded to your account, the campaigns they went
+to, and those campaigns' latest news and proofs.
+
+**Events (munaasabado).** Staff publish community meetings, trainings,
+celebrations, du'a gatherings and volunteer days in the portal (Adeegyada
+bulshada → Munaasabadaha), per branch like everything else. The app lists them
+(Hoyga "Munaasabadaha soo socda", `/munaasabado`, `/munaasabad/[id]`), and
+people say "Waan imanayaa" — anonymous (the same random device id as
+reactions) with an optional first name only the organisers see, capacity
+enforced, and a local reminder on the phone two hours before. Publishing an
+event notifies phones in its country (push `munaasabad`, under the
+"olole_cusub" switch). Public: `events_public` (with the "going" count) and
+`rsvp()`; tables `events`, `event_rsvps`.
+
+**Share cards (app).** `/wadaag/[slug]` draws a 4:5 picture — the campaign
+photo, title, progress, short link and mark — on the phone
+(react-native-view-shot) and hands it to the share sheet (expo-sharing). After
+giving, the card says "Waxaan taageeray" and never shows the amount.
+
+**Language (app).** Somali (default) or English — Aniga → Luqadda. Strings are
+written in place as pairs, `tr('Bixi deeq', 'Give')` (`mobile/src/lib/i18n.tsx`);
+changing the language rebuilds the screen stack so every screen redraws. The
+public screens, forms and notifications settings are in both languages; the
+staff workspace, the introduction and messages from the server stay Somali.
+
+Tests: `supabase/tests/engagement.test.mjs` (30 checks) and
+`supabase/tests/events.test.mjs` (24 checks) run with `npm test`.
+
 ## 5. Files
 
 | Path | Role |

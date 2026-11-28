@@ -4,7 +4,9 @@
  * Two kinds of caller:
  *
  *  1. The database. Triggers write a row to email_outbox and POST its id
- *     here (pg_net) with the header x-ogeysiis-key. The key is compared with
+ *     here (pg_net) with the header x-ogeysiis-key. App push notifications
+ *     come the same way as { push: id } (push_outbox, see _shared/push.ts)
+ *     and need no email setup. The key is compared with
  *     integration_secrets.ogeysiis_key, which no API key can read. The row is
  *     then turned into an email, sent, and marked 'la diray' or 'khalad'.
  *     Any earlier row still waiting is retried on the same visit.
@@ -24,6 +26,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { cors, reply } from '../_shared/http.ts';
 import { SITE, isEmail, layout, mailConfig, mask, sendMail } from '../_shared/mail.ts';
+import { deliverPush, flushPush } from '../_shared/push.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -42,9 +45,15 @@ const CONTACT: Record<string, string> = { wac: 'Wac', whatsapp: 'WhatsApp', sms:
 const money = (n: unknown, cur = 'USD') => `${cur === 'SOS' ? 'SOS ' : '$'}${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const soDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Mogadishu' });
 
-/** Active staff in these roles, plus any extra addresses from Dejinta. */
-async function staff(roles: string[], exclude?: string | null) {
-  const { data: ps } = await admin.from('profiles').select('id').in('role', roles).eq('is_active', true);
+/**
+ * Active staff in these roles, plus any extra addresses from Dejinta.
+ * Country branches: something that belongs to a country goes to that
+ * country's branch and to head office; head office's own goes to head office.
+ */
+async function staff(roles: string[], exclude?: string | null, country?: string | null) {
+  let q = admin.from('profiles').select('id').in('role', roles).eq('is_active', true);
+  q = country && /^[A-Z]{2}$/.test(country) ? q.or(`branch.is.null,branch.eq.${country}`) : q.is('branch', null);
+  const { data: ps } = await q;
   const out = new Set<string>();
   for (const p of ps || []) {
     if (p.id === exclude) continue;
@@ -68,7 +77,7 @@ async function compose(row: { event: string; ref_table: string | null; ref_id: s
     const place = [c.village, c.district].filter(Boolean).join(', ');
 
     if (row.event === 'codsi_cusub') {
-      const to = await staff(['maamule', 'guddi']);
+      const to = await staff(['maamule', 'guddi'], null, c.country);
       const urgent = c.urgency === 'degdeg';
       const { html, text } = layout({
         tone: urgent ? 'urgent' : 'info', badge: urgent ? 'Degdeg' : 'Codsi cusub', kicker: 'Codsiyada',
@@ -113,7 +122,7 @@ async function compose(row: { event: string; ref_table: string | null; ref_id: s
   if (row.event === 'fariin_cusub') {
     const { data: m } = await admin.from('contact_messages').select('*').eq('id', row.ref_id).maybeSingle();
     if (!m) return null;
-    const to = await staff(['maamule']);
+    const to = await staff(['maamule'], null, m.country);
     const { html, text } = layout({
       tone: 'info', badge: m.reason, kicker: 'Fariimaha', quoteBy: m.full_name,
       preheader: `${m.reason} · ${m.full_name}`,
@@ -129,13 +138,13 @@ async function compose(row: { event: string; ref_table: string | null; ref_id: s
   }
 
   if (row.event === 'kharash_sugaya') {
-    const { data: e } = await admin.from('expenses').select('id, title, amount, currency, payee, spent_on, status, recorded_by, campaign_id').eq('id', row.ref_id).maybeSingle();
+    const { data: e } = await admin.from('expenses').select('id, title, amount, currency, payee, spent_on, status, recorded_by, campaign_id, country').eq('id', row.ref_id).maybeSingle();
     if (!e || e.status !== 'la gudbiyay') return null;
     const [{ data: camp }, { data: by }] = await Promise.all([
       admin.from('campaigns').select('title').eq('id', e.campaign_id).maybeSingle(),
       e.recorded_by ? admin.from('profiles').select('full_name').eq('id', e.recorded_by).maybeSingle() : Promise.resolve({ data: null }),
     ]);
-    const to = await staff(['maamule', 'guddi'], e.recorded_by);
+    const to = await staff(['maamule', 'guddi'], e.recorded_by, e.country);
     const { html, text } = layout({
       tone: 'gold', badge: 'Sugaya ansixin', kicker: 'Kharashyada',
       figure: { label: 'Qiimaha', value: money(e.amount, e.currency), sub: camp?.title || undefined },
@@ -154,7 +163,7 @@ async function compose(row: { event: string; ref_table: string | null; ref_id: s
     const isPage = row.ref_table === 'fundraisers';
     const { data: x } = await admin.from(isPage ? 'fundraisers' : 'support_messages').select('*').eq('id', row.ref_id).maybeSingle();
     if (!x || x.status !== 'sugaya') return null;
-    const to = await staff(['maamule']);
+    const to = await staff(['maamule'], null, x.country);
     const { html, text } = layout({
       tone: 'gold', badge: 'Sugaya ansixin', kicker: 'Dadweynaha', quoteBy: isPage ? x.display_name : x.name,
       preheader: isPage ? `${x.display_name} — ${x.title}` : `${x.name}`,
@@ -173,7 +182,7 @@ async function compose(row: { event: string; ref_table: string | null; ref_id: s
   if (row.event === 'mutadawac_cusub') {
     const { data: v } = await admin.from('volunteers').select('*').eq('id', row.ref_id).maybeSingle();
     if (!v) return null;
-    const to = await staff(['maamule']);
+    const to = await staff(['maamule'], null, v.country);
     const { html, text } = layout({
       tone: 'ok', badge: 'Mutadawac cusub', kicker: 'Mutadawiciinta', quoteBy: v.full_name,
       preheader: `${v.full_name} · ${(v.skills || []).join(', ')}`,
@@ -322,6 +331,11 @@ Deno.serve(async (req) => {
   if (hook) {
     const { data: k } = await admin.from('integration_secrets').select('value').eq('name', 'ogeysiis_key').maybeSingle();
     if (!k?.value || !same(hook, k.value)) return reply({ error: 'forbidden' }, 403, origin);
+    if (typeof body.push === 'number') {
+      await deliverPush(admin, body.push);
+      await flushPush(admin, 5);
+      return reply({ ok: true }, 200, origin);
+    }
     if (!mailConfig().ready) return reply({ ok: false, reason: 'smtp' }, 200, origin);
     if (typeof body.outbox === 'number') await deliver(body.outbox);
     await flush(10);

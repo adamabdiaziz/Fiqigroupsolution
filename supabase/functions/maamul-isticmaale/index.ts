@@ -22,10 +22,18 @@
  *   { action: 'confirm_email', user_id }         -> mark the address as confirmed
  *   { action: 'reset_2fa', user_id }             -> remove authenticator apps (lost phone)
  *   { action: 'delete', user_id, confirm_email } -> delete the account; records are kept
+ *   { action: 'set_branch', user_id, branch }    -> move someone to a country branch (null = head office)
  *
  * Changes need a two-step (aal2) session, never act on the caller, and never
- * leave the organisation without an active administrator (the database
- * enforces that too: guard_last_admin).
+ * leave the organisation without an active head-office administrator (the
+ * database enforces that too: guard_last_admin).
+ *
+ * Country branches: an administrator with a branch (profiles.branch) is a
+ * branch administrator. They see and manage only people of their branch,
+ * everyone they invite joins their branch, and they cannot move anyone
+ * between branches — head office does that. This function runs with the
+ * service key, which the database's branch policies do not apply to, so
+ * the same rules are checked here.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { layout, mailConfig, mask, sendMail } from '../_shared/mail.ts';
@@ -85,10 +93,27 @@ Deno.serve(async (req) => {
   if (whoErr || !who?.user) return reply({ error: 'Kalfadhigaagu wuu dhacay. Dib u soo gal.' }, 401, origin);
 
   const { data: caller } = await admin.from('profiles')
-    .select('id, full_name, role, is_active').eq('id', who.user.id).maybeSingle();
+    .select('id, full_name, role, is_active, branch').eq('id', who.user.id).maybeSingle();
   if (!caller || caller.role !== 'maamule' || !caller.is_active) {
     return reply({ error: 'Maamulaha oo keliya ayaa sameyn kara tan.' }, 403, origin);
   }
+  /** NULL = head office (every branch); otherwise the caller's own branch. */
+  const myBranch: string | null = caller.branch ?? null;
+  const NOT_YOURS = 'Qofkani kama tirsana laantaada.';
+  /** A country code we know, null for head office, or undefined when unknown. */
+  const validBranch = async (b: unknown): Promise<string | null | undefined> => {
+    if (b == null || b === '') return null;
+    const code = String(b).trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(code)) return undefined;
+    const { data } = await admin.from('countries').select('code').eq('code', code).maybeSingle();
+    return data ? code : undefined;
+  };
+  /** Does this person belong to the caller's branch? Head office: everyone does. */
+  const inMyBranch = async (userId: string) => {
+    if (!myBranch) return true;
+    const { data: tp } = await admin.from('profiles').select('branch').eq('id', userId).maybeSingle();
+    return !!tp && tp.branch === myBranch;
+  };
 
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return reply({ error: 'Codsi khaldan.' }, 400, origin); }
@@ -135,6 +160,9 @@ Deno.serve(async (req) => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply({ error: 'Iimaylku sax ma aha.' }, 400, origin);
     if (fullName.length < 2) return reply({ error: 'Geli magaca qofka.' }, 400, origin);
     if (!ROLES.includes(role)) return reply({ error: 'Door aan la aqoon.' }, 400, origin);
+    // Head office chooses the branch; a branch administrator always invites into their own.
+    const branch = myBranch ?? await validBranch(body.branch);
+    if (branch === undefined) return reply({ error: 'Laan aan la aqoon.' }, 400, origin);
 
     // A brand-new address gets an invite link; an existing account gets a
     // password link instead, so re-inviting someone never fails.
@@ -151,16 +179,23 @@ Deno.serve(async (req) => {
     }
 
     const userId = link.data.user.id;
-    // The sign-up trigger always creates 'xubin'; the role is set here, by
-    // the server, on an administrator's authority.
+    // A branch administrator may take on an existing member, but never someone
+    // who already works for another branch or for head office. (The link just
+    // made is never shown, so refusing here leaves nothing behind.)
+    if (myBranch && existed) {
+      const { data: found } = await admin.from('profiles').select('role, branch').eq('id', userId).maybeSingle();
+      if (found && found.role !== 'xubin' && found.branch !== myBranch) return reply({ error: NOT_YOURS }, 403, origin);
+    }
+    // The sign-up trigger always creates 'xubin'; the role and branch are set
+    // here, by the server, on an administrator's authority.
     const { error: roleErr } = await admin.from('profiles')
-      .update({ role, full_name: fullName, is_active: true }).eq('id', userId);
-    if (roleErr) return reply({ error: 'Doorka lama dejin karin: ' + roleErr.message }, 500, origin);
+      .update({ role, full_name: fullName, is_active: true, branch }).eq('id', userId);
+    if (roleErr) return reply({ error: /maamulaha keliya/.test(roleErr.message) ? roleErr.message : 'Doorka lama dejin karin: ' + roleErr.message }, 409, origin);
 
     await admin.from('user_invites').upsert({
-      email, role, full_name: fullName, invited_by: caller.id, link_sent_at: new Date().toISOString(),
+      email, role, full_name: fullName, invited_by: caller.id, link_sent_at: new Date().toISOString(), branch,
     });
-    await log('casuumay', `${fullName} (${email}) → ${role}`, userId);
+    await log('casuumay', `${fullName} (${email}) → ${role} · ${branch ?? 'xafiiska dhexe'}`, userId);
 
     const emailed = await emailLink('casuumaad', email, fullName, link.data.properties.action_link, role);
     return reply({ link: link.data.properties.action_link, user_id: userId, existed, emailed }, 200, origin);
@@ -169,6 +204,7 @@ Deno.serve(async (req) => {
   // ---- reset link ------------------------------------------------------
   if (body.action === 'reset_link') {
     const userId = String(body.user_id || '');
+    if (!(await inMyBranch(userId))) return reply({ error: NOT_YOURS }, 403, origin);
     const { data: target, error } = await admin.auth.admin.getUserById(userId);
     if (error || !target?.user?.email) return reply({ error: 'Isticmaalaha lama helin.' }, 404, origin);
 
@@ -188,7 +224,7 @@ Deno.serve(async (req) => {
     try { return JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal; } catch { return null; }
   })();
   const targetId = String(body.user_id || '');
-  const MUTATING = ['set_role', 'set_active', 'resend_confirm', 'confirm_email', 'reset_2fa', 'delete'];
+  const MUTATING = ['set_role', 'set_active', 'resend_confirm', 'confirm_email', 'reset_2fa', 'delete', 'set_branch'];
   if (MUTATING.includes(String(body.action))) {
     if (aal !== 'aal2') {
       return reply({ error: 'Tallaabadan waxay u baahan tahay koodka laba-tallaabo. Ka bax oo dib u soo gal adigoo geliya koodka.' }, 403, origin);
@@ -197,31 +233,41 @@ Deno.serve(async (req) => {
     if (targetId === caller.id) {
       return reply({ error: 'Akoonkaaga halkan kama bedeli kartid — maamule kale ha sameeyo, ama isticmaal Dejinta → Akoonkayga.' }, 400, origin);
     }
+    // A branch administrator acts only on people of their own branch.
+    if (!(await inMyBranch(targetId))) return reply({ error: NOT_YOURS }, 403, origin);
   }
 
   const getTarget = async () => {
     const [{ data: u }, { data: p }] = await Promise.all([
       admin.auth.admin.getUserById(targetId),
-      admin.from('profiles').select('id, full_name, role, is_active').eq('id', targetId).maybeSingle(),
+      admin.from('profiles').select('id, full_name, role, is_active, branch').eq('id', targetId).maybeSingle(),
     ]);
     return u?.user ? { user: u.user, profile: p, name: p?.full_name || u.user.email || '' } : null;
   };
-  /** Would this change leave the organisation without an active administrator? */
-  const lastAdmin = async (p: { id: string; role: string; is_active: boolean } | null) => {
-    if (!p || p.role !== 'maamule' || !p.is_active) return false;
+  /** Would this change leave the organisation without an active head-office administrator? */
+  const lastAdmin = async (p: { id: string; role: string; is_active: boolean; branch?: string | null } | null) => {
+    if (!p || p.role !== 'maamule' || !p.is_active || p.branch) return false;
     const { count } = await admin.from('profiles').select('id', { count: 'exact', head: true })
-      .eq('role', 'maamule').eq('is_active', true).neq('id', p.id);
+      .eq('role', 'maamule').eq('is_active', true).is('branch', null).neq('id', p.id);
     return (count ?? 0) === 0;
   };
-  const LAST = 'Kani waa maamulaha keliya ee firfircoon. Marka hore maamule kale samee.';
+  const LAST = 'Kani waa maamulaha keliya ee guud (xafiiska dhexe) ee firfircoon. Marka hore maamule guud kale samee.';
   const friendly = (m: string) => /maamulaha keliya/.test(m) ? LAST : 'Lama samayn karin: ' + m;
 
   if (body.action === 'list') {
+    // A branch administrator sees the people of their branch only.
+    let mine: Set<string> | null = null;
+    if (myBranch) {
+      const { data: ps } = await admin.from('profiles').select('id').eq('branch', myBranch);
+      mine = new Set((ps || []).map((p: { id: string }) => p.id));
+      mine.add(caller.id);
+    }
     const users: Record<string, unknown>[] = [];
     for (let page = 1; page <= 50; page++) {
       const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
       if (error) return reply({ error: 'Liiska lama heli karin: ' + error.message }, 500, origin);
       for (const u of data.users) {
+        if (mine && !mine.has(u.id)) continue;
         users.push({
           id: u.id, email: u.email ?? null,
           created_at: u.created_at,
@@ -250,6 +296,20 @@ Deno.serve(async (req) => {
     const { error } = await admin.from('profiles').update({ role }).eq('id', targetId);
     if (error) return reply({ error: friendly(error.message) }, 409, origin);
     await log('bedelay doorka', `${t.name}: ${t.profile.role} → ${role}`, targetId);
+    return reply({ ok: true }, 200, origin);
+  }
+
+  if (body.action === 'set_branch') {
+    if (myBranch) return reply({ error: 'Laanta waxaa bedeli kara xafiiska dhexe oo keliya.' }, 403, origin);
+    const branch = await validBranch(body.branch);
+    if (branch === undefined) return reply({ error: 'Laan aan la aqoon.' }, 400, origin);
+    const t = await getTarget();
+    if (!t?.profile) return reply({ error: 'Isticmaalaha lama helin.' }, 404, origin);
+    if ((t.profile.branch ?? null) === branch) return reply({ ok: true, unchanged: true }, 200, origin);
+    if (branch && await lastAdmin(t.profile)) return reply({ error: LAST }, 409, origin);
+    const { error } = await admin.from('profiles').update({ branch }).eq('id', targetId);
+    if (error) return reply({ error: friendly(error.message) }, 409, origin);
+    await log('bedelay laanta', `${t.name}: ${t.profile.branch ?? 'xafiiska dhexe'} → ${branch ?? 'xafiiska dhexe'}`, targetId);
     return reply({ ok: true }, 200, origin);
   }
 

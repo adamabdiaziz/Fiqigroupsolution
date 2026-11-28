@@ -9,8 +9,9 @@
  * the organisation without an active administrator (so does the database).
  */
 import { h, icon, btn, tag, fld, inp, sel, searchBox, seg, soDate, ago, toast, initials, openDrawer, closeDrawer, dbMessage } from './ui.js';
-import { supabase, store, me, ROLE } from './data.js';
+import { supabase, store, me, ROLE, can, countryName, myBranch } from './data.js';
 import { intlPhone } from './views-cases.js';
+import { countryField } from './branch.js';
 
 const STAFF = ['maamule', 'xisaabiye', 'guddi'];
 const F = { show: 'all', q: '', sort: 'recent' };
@@ -85,7 +86,8 @@ const twoStep = (u) => (u.factors == null ? null : u.factors > 0);
 export function users(ctx) {
   if (!auth.byId && !auth.loading && !auth.error) loadAuth(ctx);
   const known = Boolean(auth.byId);
-  const all = store.profiles.map(person);
+  // A branch administrator manages the people of their branch (the server and database refuse the rest).
+  const all = store.profiles.filter((p) => can.hqAdmin() || p.branch === myBranch() || p.id === me.profile.id).map(person);
 
   const counts = {
     all: all.length,
@@ -105,7 +107,7 @@ export function users(ctx) {
       || (F.show === 'pending' && u.confirmed === false && !u.blocked)
       || (F.show === 'blocked' && u.blocked)
       || (F.show === 'no2fa' && u.staff && !u.blocked && twoStep(u) === false))
-    .filter((u) => !q || `${u.full_name} ${u.email} ${u.phone || ''} ${ROLE[u.role]?.label || ''}`.toLowerCase().includes(q))
+    .filter((u) => !q || `${u.full_name} ${u.email} ${u.phone || ''} ${ROLE[u.role]?.label || ''} ${countryName(u.branch)}`.toLowerCase().includes(q))
     .sort(F.sort === 'name' ? (a, b) => a.full_name.localeCompare(b.full_name)
       : F.sort === 'seen' ? (a, b) => String(b.last || '').localeCompare(String(a.last || ''))
       : (a, b) => String(b.created_at).localeCompare(String(a.created_at)));
@@ -124,6 +126,7 @@ export function users(ctx) {
         h('span', {}, h('b', { text: u.full_name }), u.self ? h('em', { class: 'u-you', text: 'Adiga' }) : null,
           h('span', { class: 'sub', text: u.email || (known ? '—' : '…') })))),
       h('td', {}, h('span', { text: ROLE[u.role]?.label || u.role })),
+      h('td', { class: u.staff || u.branch ? '' : 'u-dim', text: u.staff ? countryName(u.branch) : (u.branch ? countryName(u.branch) : '—') }),
       h('td', {}, tag(st, kind)),
       h('td', {}, two == null ? h('span', { class: 'u-dim', text: '—' })
         : two ? h('span', { class: 'u-2fa ok' }, icon('lock', 14), 'Haa')
@@ -167,9 +170,9 @@ export function users(ctx) {
         h('span', { class: 'bar-count', text: `${list.length} qof` })),
 
       h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl u-tbl' },
-        h('thead', {}, h('tr', {}, ['Qofka', 'Doorka', 'Xaalad', 'Laba-tallaabo', 'Ugu dambeysay', 'Ku biiray', ''].map((t) => h('th', { text: t })))),
+        h('thead', {}, h('tr', {}, ['Qofka', 'Doorka', 'Laanta', 'Xaalad', 'Laba-tallaabo', 'Ugu dambeysay', 'Ku biiray', ''].map((t) => h('th', { text: t })))),
         h('tbody', {}, list.length ? list.map(row)
-          : h('tr', {}, h('td', { colspan: '7', style: 'padding:28px 16px;color:var(--app-mute);text-align:center', text: q ? `Qofna kuma habboona “${F.q.trim()}”.` : 'Qofna kuma jiro qaybtan.' }))))),
+          : h('tr', {}, h('td', { colspan: '8', style: 'padding:28px 16px;color:var(--app-mute);text-align:center', text: q ? `Qofna kuma habboona “${F.q.trim()}”.` : 'Qofna kuma jiro qaybtan.' }))))),
 
       pendingInv.length ? h('div', { class: 'panel', style: 'margin-top:18px' },
         h('div', { class: 'panel-h' }, h('div', {}, h('h2', { text: 'Casuumado aan weli la aqbalin' }), h('p', { text: 'Akoonka waa la sameeyay; qofku weli ma dooran furihiisa' }))),
@@ -177,7 +180,7 @@ export function users(ctx) {
           h('span', { class: 'todo-n', text: ago(i.created_at) }),
           h('span', { style: 'flex:1' }, h('b', { text: i.full_name || i.email }), h('small', { text: `${i.email} · ${ROLE[i.role]?.label || i.role}` })))))) : null,
 
-      h('p', { class: 'note note-plain', style: 'margin-top:16px', text: 'Akoon cusub had iyo jeer waa “Xubin”. Doorarka shaqaalaha waxaa bixiya maamule oo keliya, mana jiro qof bedeli kara doorkiisa. Kharash wuxuu u baahan yahay laba qof: xisaabiye diiwaan geliya iyo xubin guddi oo ansixisa. Had iyo jeer waa inuu jiraa ugu yaraan hal maamule oo firfircoon — nidaamku ma ogola in kan ugu dambeeya la joojiyo ama la tirtiro.' })),
+      h('p', { class: 'note note-plain', style: 'margin-top:16px', text: 'Akoon cusub had iyo jeer waa “Xubin”. Doorarka shaqaalaha waxaa bixiya maamule oo keliya, mana jiro qof bedeli kara doorkiisa. Kharash wuxuu u baahan yahay laba qof: xisaabiye diiwaan geliya iyo xubin guddi oo ansixisa. Laanta (dalka) shaqaalaha waxay go’aamisaa xogta uu arko: laan waxay aragtaa dalkeeda oo keliya, xafiiska dhexe wuxuu arkaa dhammaan. Laanta waxaa bedeli kara xafiiska dhexe oo keliya. Had iyo jeer waa inuu jiraa ugu yaraan hal maamule guud oo firfircoon — nidaamku ma ogola in kan ugu dambeeya la joojiyo, la tirtiro ama laan loo wareejiyo.' })),
   };
 }
 
@@ -211,6 +214,18 @@ function detail(u, ctx) {
   }, { sm: true });
   saveRole.style.display = 'none';
   role.addEventListener('change', () => { saveRole.style.display = role.value === u.role ? 'none' : ''; });
+
+  // The branch: what country's data a member of staff sees. Head office only changes it.
+  const branch = can.hqAdmin() && !u.self ? countryField(u.branch, { label: 'Laanta', hint: 'Xafiiska dhexe = dhammaan dalalka. Laan = xogta dalkaas oo keliya.' }) : null;
+  const saveBranch = branch ? btn('Bedel laanta', 'pri', async (e) => {
+    const to = branch.value();
+    if (to === (u.branch || null)) return;
+    const b = e.currentTarget; b.disabled = true;
+    try {
+      await adminFn({ action: 'set_branch', user_id: u.id, branch: to });
+      await after(`${u.full_name}: ${countryName(to)}`);
+    } catch (err) { toast(err.message); b.disabled = false; }
+  }, { sm: true }) : null;
 
   const access = [];
   if (!u.self && u.email) {
@@ -256,6 +271,7 @@ function detail(u, ctx) {
   const facts = h('dl', { class: 'u-facts' },
     fact('Iimaylka', u.email ? h('span', {}, u.email, ' ', u.confirmed === false ? tag('lama xaqiijin', 'warn') : null) : '—'),
     fact('Taleefanka', u.phone || '—'),
+    fact('Laanta', u.staff ? countryName(u.branch) : (u.branch ? `${countryName(u.branch)} (dalkiisa)` : '—')),
     fact('Xaalad', tag(st, kind)),
     fact('Laba-tallaabo', two == null ? '—' : two ? 'Haa — abka xaqiijinta' : (u.staff ? h('span', { class: 'u-2fa warn' }, icon('alert', 14), 'Maya — waa in uu dejiyaa') : 'Maya')),
     fact('Habka gelitaanka', u.providers.length ? u.providers.map((p) => (p === 'email' ? 'Iimayl + furo' : p === 'google' ? 'Google' : p)).join(' · ') : '—'),
@@ -271,6 +287,7 @@ function detail(u, ctx) {
         u.self ? h('p', { class: 'u-muted', text: 'Qofna ma bedeli karo doorkiisa — maamule kale ayaa bedeli kara.' })
           : h('div', { class: 'u-role' }, role, saveRole),
         u.role === 'xubin' && !u.self ? h('p', { class: 'u-muted', text: 'Xubin wuxuu arkaa oo keliya tabarucyadiisa iyo warbixinnada. Door shaqaale u bixi qof aad garanayso oo keliya.' }) : null),
+      branch ? h('section', { class: 'u-sec' }, h('h3', { text: 'Laanta' }), h('div', { class: 'u-role' }, branch.node, saveBranch)) : null,
       access.length ? h('section', { class: 'u-sec' }, h('h3', { text: 'Gelitaanka' }), access) : null,
       danger.length ? h('section', { class: 'u-sec u-danger' }, h('h3', { text: 'Ka taxaddar' }), danger) : null),
   });
@@ -329,14 +346,15 @@ function invite(ctx) {
   const email = inp({ type: 'email', maxlength: 160, autocomplete: 'off', placeholder: 'magac@tusaale.com' });
   const phone = inp({ type: 'tel', maxlength: 32, placeholder: '+252… (si xiriirka loogu diro WhatsApp)' });
   const role = sel(Object.entries(ROLE).map(([k, v]) => [k, `${v.label} — ${v.blurb}`]), 'guddi');
+  const branch = countryField(myBranch(), { label: 'Laanta', hint: can.hqAdmin() ? 'Xafiiska dhexe = dhammaan dalalka. Laan = xogta dalkaas oo keliya.' : 'Qofka waxaa lagu darayaa laantaada.' });
   openDrawer({
     title: 'Casuun qof', sub: 'Waxaa la samaynayaa akoon iyo xiriir hal-mar ah oo uu ku doorto furihiisa.', submit: 'Samee xiriirka', icon: 'plus',
     body: h('div', { style: 'display:grid;gap:16px' },
       fld('Magaca', name), fld('Iimaylka', email, 'Wuxuu ku soo gelayaa iimaylkan. Xiriirka waa loo diraa iimaylkiisa; WhatsApp-na waad ugu diri kartaa.'),
-      fld('Taleefanka', phone), fld('Doorka', role),
-      h('p', { class: 'note note-plain', text: 'Doorka waxaa dejinaya server-ka, maaha qofka. Haddii qofku horay akoon u lahaa (is-diiwaan geliyay), doorkiisa ayaa la cusboonaysiinayaa.' })),
+      fld('Taleefanka', phone), fld('Doorka', role), branch.node,
+      h('p', { class: 'note note-plain', text: 'Doorka iyo laanta waxaa dejinaya server-ka, maaha qofka. Haddii qofku horay akoon u lahaa (is-diiwaan geliyay), doorkiisa iyo laantiisa ayaa la cusboonaysiinayaa.' })),
     async onSubmit() {
-      const r = await adminFn({ action: 'invite', email: email.value, full_name: name.value, role: role.value, send_email: true });
+      const r = await adminFn({ action: 'invite', email: email.value, full_name: name.value, role: role.value, branch: branch.value(), send_email: true });
       await loadAuth(ctx, true);
       await ctx.refresh();
       setTimeout(() => linkResult('Xiriirka waa diyaar', (r.existed ? 'Akoonkan horay ayuu u jiray — doorka waa la cusboonaysiiyay, waxaana la sameeyay xiriir furaha.' : 'Akoonka waa la sameeyay.') + (r.emailed ? ` Xiriirka waxaa loo diray ${email.value.trim()} — sidoo kale WhatsApp ugu dir haddii aad rabto.` : ' U dir xiriirkan si uu u doorto furihiisa.'), r.link, phone.value, name.value), 280);

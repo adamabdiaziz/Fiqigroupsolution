@@ -10,6 +10,7 @@
 import { supabase } from './supabase-client.js';
 import { money } from './auth.js';
 import { updatesFeed } from './updates-feed.js';
+import { mineFirst, onCountry } from './country.js';
 
 const MONTHS = ['Jannaayo', 'Febraayo', 'Maarso', 'Abriil', 'Maajo', 'Juun',
   'Luuliyo', 'Agoosto', 'Sebtembar', 'Oktoobar', 'Nofembar', 'Diseembar'];
@@ -34,7 +35,10 @@ async function proofs() {
     .eq('kind', 'dhammays').order('happened_on', { ascending: false }).limit(30);
   if (error) { console.warn('[fiqi] proofs:', error.message); return; }   // the honest empty card stays
   if (!data?.length) return;
-  box.replaceChildren(el('div', { className: 'xs-feed' }, updatesFeed(data, { showCampaign: true })));
+  // Work done in the visitor's country first; newest first within each.
+  const show = () => box.replaceChildren(el('div', { className: 'xs-feed' }, updatesFeed(mineFirst(data), { showCampaign: true })));
+  show();
+  onCountry(show);
 }
 
 /* ---------------------------------------------------------- statement */

@@ -14,6 +14,8 @@ export type Case = {
   category: string; urgency: 'caadi' | 'degdeg'; household_size: number | null; description: string; for_someone_else: boolean; status: string;
   assigned_to: string | null; decision_note: string | null; support_given: string | null; support_amount: number | null; decided_by: string | null;
   decided_at: string | null; follow_up_on: string | null; subject_name: string | null; relation: string | null; contact_pref: string; email: string | null;
+  /** The country (branch) the request belongs to; null = head office. */
+  country: string | null;
 };
 export type Note = { id: string; created_at: string; request_id: string; author: string | null; kind: string; body: string };
 export type Volunteer = {

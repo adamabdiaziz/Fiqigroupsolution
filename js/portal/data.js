@@ -28,20 +28,44 @@ export const EXPENSE_STATUS = { 'qabyo': 'Qabyo', 'la gudbiyay': 'Sugaya ansixin
 export const WELL_TYPES = ['Ceel gacmeed', 'Ceel tuuban', 'Berked', 'War', 'Ceel biyo-mareen', 'Nooc kale'];
 export const WELL_STATUS = ['Shaqaynaya', 'Dayactir u baahan', 'Burbursan', 'La qalajiyay', 'Lama yaqaan'];
 
-export const me = { profile: null };
+/**
+ * me.profile.branch: the staff member's country branch. NULL = head office,
+ * who see every country. A branch sees only its own country — the database
+ * enforces that (RLS "branch scope"); the portal just labels and filters.
+ * me.view: head office's "show one country" filter ('' = all, '-' = head office's own).
+ */
+export const me = { profile: null, view: (() => { try { return localStorage.getItem('fiqi.portal.view') || ''; } catch { return ''; } })() };
 
 export const can = {
   record: () => ['maamule', 'xisaabiye'].includes(me.profile?.role),
   approve: () => ['maamule', 'guddi'].includes(me.profile?.role),
   staff: () => ['maamule', 'xisaabiye', 'guddi'].includes(me.profile?.role),
   admin: () => me.profile?.role === 'maamule',
+  /** Head office: staff with no branch — every country, organisation-wide settings. */
+  hq: () => ['maamule', 'xisaabiye', 'guddi'].includes(me.profile?.role) && !me.profile?.branch,
+  hqAdmin: () => me.profile?.role === 'maamule' && !me.profile?.branch,
 };
+
+export const myBranch = () => me.profile?.branch || null;
+export const countryName = (code) => (code ? store.countries.find((c) => c.code === code)?.name || code : 'Xafiiska dhexe');
+
+export function setView(code) {
+  me.view = code || '';
+  try { localStorage.setItem('fiqi.portal.view', me.view); } catch { /* ignore */ }
+}
+
+/** Head office looking at one country: keep that country's rows (and, for transfers, money arriving there). */
+function inView(row) {
+  if (!can.hq() || !me.view || !row || typeof row !== 'object' || !('country' in row)) return true;
+  const want = me.view === '-' ? null : me.view;
+  return row.country === want || ('to_country' in row && row.to_country === want);
+}
 
 /** Everything the portal shows, loaded according to role. */
 export const store = {
   campaigns: [], contributions: [], expenses: [], beneficiaries: [],
   profiles: [], invites: [], audit: [], messages: [], invitations: [],
-  wells: [], intents: [], updates: [], members: [], matches: [],
+  wells: [], intents: [], updates: [], members: [], matches: [], countries: [], events: [], rsvps: [],
   cases: [], accounts: [], transfers: [], checks: [], closed: [], fundraisers: [], support: [], outbox: [], volunteers: [], followers: [], notes: [],
   settings: null, loadedAt: null,
 };
@@ -61,12 +85,13 @@ export async function loadAll() {
     contributions: q(supabase.from('contributions').select('*').order('received_on', { ascending: false }).order('created_at', { ascending: false }).limit(2000)),
     expenses: q(supabase.from('expenses').select('*').order('spent_on', { ascending: false }).limit(2000)),
     settings: q(supabase.from('org_settings').select('*').eq('id', 1).maybeSingle(), null),
+    countries: q(supabase.from('countries').select('*').order('sort')),
     // RLS: staff see every member, a member sees only their own record.
     members: q(supabase.from('members').select('*').order('full_name')),
   };
   if (staff) {
     jobs.beneficiaries = q(supabase.from('beneficiaries').select('*').order('created_at', { ascending: false }).limit(2000));
-    jobs.profiles = q(supabase.from('profiles').select('id, full_name, phone, role, is_active, created_at').order('full_name'));
+    jobs.profiles = q(supabase.from('profiles').select('id, full_name, phone, role, is_active, created_at, branch').order('full_name'));
     jobs.audit = q(supabase.from('audit_log').select('*').order('at', { ascending: false }).limit(400));
     jobs.messages = q(supabase.from('contact_messages').select('*').order('created_at', { ascending: false }).limit(500));
     jobs.invitations = q(supabase.from('invitations').select('*').order('created_at', { ascending: false }).limit(500));
@@ -84,6 +109,8 @@ export async function loadAll() {
     jobs.volunteers = q(supabase.from('volunteers').select('*').order('created_at', { ascending: false }).limit(2000));
     jobs.followers = q(supabase.from('followers').select('id, campaign_id, confirmed_at, stopped_at, created_at').limit(5000));
     jobs.notes = q(supabase.from('help_request_notes').select('*').order('created_at', { ascending: true }).limit(5000));
+    jobs.events = q(supabase.from('events').select('*').order('starts_at', { ascending: false }).limit(500));
+    jobs.rsvps = q(supabase.from('event_rsvps').select('event_id, name, created_at, country').limit(20000));
   }
   if (admin) {
     jobs.invites = q(supabase.from('user_invites').select('*').order('created_at', { ascending: false }));
@@ -92,7 +119,7 @@ export async function loadAll() {
 
   const keys = Object.keys(jobs);
   const vals = await Promise.all(Object.values(jobs));
-  keys.forEach((k, i) => { store[k] = vals[i]; });
+  keys.forEach((k, i) => { store[k] = Array.isArray(vals[i]) && k !== 'countries' && k !== 'profiles' ? vals[i].filter(inView) : vals[i]; });
   store.loadedAt = new Date();
   return store;
 }
@@ -107,7 +134,9 @@ export async function write(promise) {
 /* ------------------------------------------------------------- lookups */
 
 export const campaignById = (id) => store.campaigns.find((c) => c.id === id);
-export const campaignTitle = (id) => campaignById(id)?.title || '—';
+export const campaignTitle = (id) => campaignById(id)?.title
+  // a branch can't read head office's dues campaign, but its members pay into it
+  || (id && id === store.settings?.dues_campaign_id ? 'Xubinnimada' : '—');
 export const personName = (id) => store.profiles.find((p) => p.id === id)?.full_name
   || (id === me.profile?.id ? me.profile.full_name : '—');
 

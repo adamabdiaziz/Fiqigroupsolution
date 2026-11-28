@@ -17,6 +17,7 @@ import { openCases, moderationPanel, CASE_STATUS, followUpsDue } from './views-c
 import { newVolunteers } from './views-volunteers.js';
 import { onlineSettings } from './views-online.js';
 import { emailSettings } from './views-email.js';
+import { countriesPane } from './views-countries.js';
 
 const F = {
   donors: { q: '', sort: 'total' },
@@ -496,8 +497,10 @@ function formCard(title, subline, fields, onSave, { readonly = false } = {}) {
 export function settings(ctx) {
   const f = F.settings;
   const s = store.settings || {};
-  const admin = can.admin();
-  const sections = [['urur', 'Ururka'], ['lacag', 'Lacag-bixinta'], ...(admin || can.record() ? [['online', 'Online (WaafiPay)']] : []), ...(admin ? [['email', 'Email']] : []), ['akoon', 'Akoonkayga'], ['amni', 'Amniga']];
+  // Organisation-wide settings belong to head office; a branch administrator
+  // edits their own country under "Dalalka" (the database enforces both).
+  const admin = can.hqAdmin();
+  const sections = [['urur', 'Ururka'], ['lacag', 'Lacag-bixinta'], ...(can.admin() ? [['dalal', can.hqAdmin() ? 'Dalalka' : 'Dalkaaga']] : []), ...(admin || can.record() ? [['online', 'Online (WaafiPay)']] : []), ...(admin ? [['email', 'Email']] : []), ['akoon', 'Akoonkayga'], ['amni', 'Amniga']];
   const nav = h('nav', { class: 'subnav' }, sections.map(([k, l]) =>
     h('button', { type: 'button', 'aria-current': String(f.section === k), on: { click: () => { f.section = k; ctx.rerender(); } } }, l)));
 
@@ -508,7 +511,7 @@ export function settings(ctx) {
   if (f.section === 'urur') {
     const x = { org_name: sv('org_name'), tagline: sv('tagline'), phone: sv('phone'), whatsapp: sv('whatsapp'), email: sv('email'), address: sv('address'), facebook_url: sv('facebook_url'), x_url: sv('x_url') };
     x.email.type = 'email';
-    pane = formCard('Xogta ururka', admin ? 'Waxay ka muuqataa bogga dadweynaha — foomka xiriirka, footer-ka iyo rasiidyada.' : 'Maamulaha oo keliya ayaa bedeli kara.',
+    pane = formCard('Xogta ururka', admin ? 'Waxay ka muuqataa bogga dadweynaha — foomka xiriirka, footer-ka iyo rasiidyada. Dal kasta wuxuu yeelan karaa xiriirkiisa (Dejinta → Dalalka).' : (can.admin() ? 'Xafiiska dhexe ayaa bedela. Xiriirka dalkaaga ka deji “Dalkaaga”.' : 'Maamulaha oo keliya ayaa bedeli kara.'),
       h('div', { style: 'display:grid;gap:15px' },
         h('div', { class: 'two' }, fld('Magaca ururka', x.org_name), fld('Halku-dhegga', x.tagline)),
         h('div', { class: 'two' }, fld('Taleefan', x.phone), fld('WhatsApp', x.whatsapp)),
@@ -544,7 +547,7 @@ export function settings(ctx) {
       hawala_details: ta({ value: s.hawala_details || '', readonly: ro, rows: 3, maxlength: 600 }), bank_details: ta({ value: s.bank_details || '', readonly: ro, rows: 3, maxlength: 600 }),
       payment_note: ta({ value: s.payment_note || '', readonly: ro, rows: 3, maxlength: 600 }) };
     pane = h('div', {},
-      h('p', { class: 'note', style: 'margin-bottom:16px', text: 'Lambarradan waxay ka muuqdaan bogga "Taageer". Lambar khaldan wuxuu lacagta dadka u diri karaa qof qalaad — hubi mid kasta adigoo lacag yar ku tijaabinaya ka hor intaadan kaydin.' }),
+      h('p', { class: 'note', style: 'margin-bottom:16px', text: 'Lambarradan xafiiska dhexe waxay ka muuqdaan bogga "Taageer" — Soomaaliya iyo dal kasta oo aan weli lahayn hababkiisa (Dejinta → Dalalka). Lambar khaldan wuxuu lacagta dadka u diri karaa qof qalaad — hubi mid kasta adigoo lacag yar ku tijaabinaya ka hor intaadan kaydin.' }),
       formCard('Lambarrada lacag-bixinta', 'Ka tag madhan wixii aydaan isticmaalin — bogga dadweynuhu ma muujinayo kuwa madhan.',
         h('div', { style: 'display:grid;gap:15px' },
           h('div', { class: 'two' }, fld('EVC Plus', x.evc_number), fld('Zaad', x.zaad_number)),
@@ -567,6 +570,8 @@ export function settings(ctx) {
             await ctx.refreshQuiet();
           }, { readonly: ro });
       })());
+  } else if (f.section === 'dalal' && can.admin()) {
+    pane = countriesPane(ctx);
   } else if (f.section === 'online') {
     pane = onlineSettings(ctx);
   } else if (f.section === 'email' && admin) {

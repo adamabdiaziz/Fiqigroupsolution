@@ -7,12 +7,23 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Colors } from '@/constants/theme';
 import { callsAvailable, setupCalls, watchIncoming } from '@/lib/calls';
+import { CountryProvider, useCountry } from '@/lib/country';
+import { LangKey, LangProvider } from '@/lib/i18n';
 import { getPref } from '@/lib/prefs';
+import { NotificationRouter, PushAccountSync, setupNotifications } from '@/lib/push';
 import { can, SessionProvider, useSession } from '@/lib/session';
 import { ToastProvider } from '@/ui/toast';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 setupCalls();
+setupNotifications();
+
+/** Notifications: open the screen a tap points to; keep this phone linked to whoever is signed in. */
+function Notifications() {
+  const { session } = useSession();
+  const { code } = useCountry();
+  return <><NotificationRouter /><PushAccountSync userId={session?.user.id ?? null} country={code} /></>;
+}
 
 /**
  * Where the app opens, once per launch:
@@ -66,10 +77,14 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider value={{ ...nav, colors: { ...nav.colors, background: t.bg, card: t.bg, text: t.ink, border: t.line2, primary: t.pri } }}>
         <SessionProvider>
+          <LangProvider>
+          <CountryProvider>
           <ToastProvider>
             <StatusBar style="dark" />
             <LaunchRouter />
             <IncomingCalls />
+            <Notifications />
+            <LangKey>
             <Stack screenOptions={{
               headerTintColor: t.ink, headerTitleStyle: { fontWeight: '600', color: t.ink }, headerShadowVisible: false,
               headerStyle: { backgroundColor: t.bg }, contentStyle: { backgroundColor: t.bg }, headerBackButtonDisplayMode: 'minimal',
@@ -84,6 +99,14 @@ export default function RootLayout() {
               <Stack.Screen name="caawimaad" options={{ title: 'Codso caawimaad' }} />
               <Stack.Screen name="zakat" options={{ title: 'Xisaabiyaha zakada' }} />
               <Stack.Screen name="mutadawac" options={{ title: 'Noqo mutadawac' }} />
+              <Stack.Screen name="dalka" options={{ title: 'Dalkaaga', presentation: 'modal' }} />
+              <Stack.Screen name="sheeko" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
+              <Stack.Screen name="saamayn" options={{ title: 'Saamaynta' }} />
+              <Stack.Screen name="ogeysiisyada" options={{ title: 'Ogeysiisyada' }} />
+              <Stack.Screen name="munaasabado" options={{ title: 'Munaasabadaha' }} />
+              <Stack.Screen name="munaasabad/[id]" options={{ title: '' }} />
+              <Stack.Screen name="wadaag/[slug]" options={{ title: '', presentation: 'modal' }} />
+              <Stack.Screen name="luqadda" options={{ title: 'Luqadda · Language', presentation: 'modal' }} />
               <Stack.Screen name="portal/codsi/[id]" options={{ title: 'Codsi' }} />
               <Stack.Screen name="portal/kharash/[id]" options={{ presentation: 'modal', title: 'Go’aanka kharashka' }} />
               <Stack.Screen name="chat/[id]" options={{ headerShown: false }} />
@@ -94,7 +117,10 @@ export default function RootLayout() {
               <Stack.Screen name="kooxo" options={{ title: 'Kooxaha' }} />
               <Stack.Screen name="wac/[id]" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
             </Stack>
+            </LangKey>
           </ToastProvider>
+          </CountryProvider>
+          </LangProvider>
         </SessionProvider>
       </ThemeProvider>
     </GestureHandlerRootView>

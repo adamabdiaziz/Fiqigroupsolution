@@ -5,6 +5,7 @@
 import { activeMatch, matchForm, matchPanel } from './views-members.js';
 import { updatesPane } from './views-updates.js';
 import { accountSelect } from './views-accounts.js';
+import { countryField } from './branch.js';
 import {
   h, icon, btn, tag, fld, inp, ta, sel, chk, empty, searchBox, seg, group,
   money, soDate, ago, today, toast, openDrawer, confirmStep, initials, dbMessage,
@@ -14,7 +15,7 @@ import {
   CAMPAIGN_STATUS, CONTRIB_STATUS, EXPENSE_STATUS, campaignById, campaignTitle,
   personName, sum, received, approved, pendingExpenses, newMessages, pendingWells,
   campaignMoney, fundMoney, publicUrl, slugify, downloadCsv, donorKey, donorCount,
-  uploadFile, receiptLink, coverUrl, RECEIPT_PREFIX, monthlyRaised, cumulative, knownDonors, parseMoneySms,
+  uploadFile, receiptLink, coverUrl, RECEIPT_PREFIX, monthlyRaised, cumulative, knownDonors, parseMoneySms, countryName,
 } from './data.js';
 import { columns, segmented, area, paired, FUND_COLOR, FUND_ORDER } from './charts.js';
 
@@ -38,7 +39,7 @@ async function openReceipt(stored) {
 }
 
 /** A file input that takes a photo straight from the phone camera. */
-function photoField(label, hint, { accept = 'image/*,application/pdf', current } = {}) {
+export function photoField(label, hint, { accept = 'image/*,application/pdf', current } = {}) {
   const input = h('input', { type: 'file', accept, class: 'inp', style: 'padding:9px' });
   const preview = h('div', { class: 'photo-prev', hidden: true });
   input.addEventListener('change', () => {
@@ -280,7 +281,7 @@ export function campaigns(ctx) {
         const m = campaignMoney(c.id);
         const [lbl, k] = STATUS_TAG[c.status] || [c.status, 'mute'];
         return h('tr', {},
-          h('td', {}, h('a', { class: 'rowlink', href: `#olole/${c.id}`, text: c.title }), h('span', { class: 'sub', text: [c.category, c.location].filter(Boolean).join(' · ') })),
+          h('td', {}, h('a', { class: 'rowlink', href: `#olole/${c.id}`, text: c.title }), h('span', { class: 'sub', text: [c.category, c.location, can.hq() && !me.view ? countryName(c.country) : null].filter(Boolean).join(' · ') })),
           h('td', {}, tag(lbl, k), c.is_published ? null : h('span', { class: 'sub', text: 'Lama daabicin' })),
           h('td', { style: 'min-width:190px' },
             h('span', { class: 'num pos', text: money(m.raised, c.currency) }),
@@ -456,6 +457,7 @@ export function campaignForm(c, ctx) {
   const coverPhoto = photoField('Sawirka korka', 'Sawir dhab ah oo mashruucan ka mid ah — ceelka, goobta, dadka. Waxaa la arkayaa bogga dadweynaha.', { accept: 'image/*', current: v('cover_url') });
   const summary = ta({ value: v('summary'), maxlength: 500, rows: 2, placeholder: 'Hal ama labo jumlo oo ka muuqda kaadhka ololaha' });
   const desc = ta({ value: v('description'), maxlength: 8000, rows: 6, placeholder: 'Waxa loo baahan yahay, sababta, iyo sida lacagta loo isticmaali doono' });
+  const country = countryField(v('country', null), { hint: edit ? 'Ololaha lacag lagu diiwaan geliyay dal kale looma wareejin karo.' : undefined });
   const zak = chk('Zakada waa la qaataa', 'Ololahan wuxuu u adeegaa siddeedda qaybood (9:60). Xisaabiyaha zakada ee dadweynaha ayaa liis gareynaya. Guddiga ha go’aamiyo.', v('zakat_eligible', false));
   const pub = chk('Tus dadweynaha', 'Ololaha iyo bixiyayaasha (aan qarsoodiga ahayn) waxay ka muuqanayaan bogga dadweynaha.', v('is_published', false));
   // "$25 = cunto qoys hal toddobaad": up to four amounts with what each does.
@@ -509,7 +511,8 @@ export function campaignForm(c, ctx) {
       group('Ololaha', 'Waxa uu yahay iyo sida loo helo',
         fld('Cinwaanka', title),
         fld('Sumadda xiriirka', h('div', { style: 'display:grid;gap:6px' }, slug, slugUrl), 'Xarfo yar yar, lambaro iyo jiido.'),
-        h('div', { class: 'two' }, fld('Qaybta', cat), fld('Xaaladda', status))),
+        h('div', { class: 'two' }, fld('Qaybta', cat), fld('Xaaladda', status)),
+        country.node),
       group('Lacagta iyo muddada', 'Yoolku wuxuu dadka u sheegaa inta loo baahan yahay',
         h('div', { class: 'two' }, fld('Yoolka lacagta', goal, 'Madhan = yool la’aan'), fld('Lacagta', cur)),
         h('div', { class: 'two' }, fld('Bilaabmay', starts), fld('Dhammaanaya', ends, 'Madhan = muddo furan'))),
@@ -533,6 +536,8 @@ export function campaignForm(c, ctx) {
         is_published: pub.input.checked, zakat_eligible: zak.input.checked,
         impact: null,
       };
+      // Head office chooses the country; a branch's campaigns are filed under it by the database.
+      if (can.hq()) payload.country = country.value();
       const impact = [];
       for (const r of impRows) {
         const a = r.amount.value.trim(), l = r.label.value.trim();

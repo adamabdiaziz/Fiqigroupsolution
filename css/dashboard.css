@@ -921,3 +921,8 @@ kbd {
 .u-danger h3 { color: #8f2f22; }
 @media (max-width: 860px) { .kpis-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .u-act { flex-direction: column; align-items: stretch; } .u-role { flex-direction: column; align-items: stretch; } }
+
+/* Country branches: head office's country filter, a branch's name. */
+.branch-sel { width: auto; max-width: 210px; min-height: 36px; padding-block: 6px; font-size: 13.5px; font-weight: 600; }
+.branch-pill { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--app-pri, #2f5a4b); background: var(--app-pri-soft, #e3ece7); white-space: nowrap; }
+@media (max-width: 720px) { .branch-sel { max-width: 140px; } }

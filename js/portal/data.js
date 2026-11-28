@@ -65,7 +65,7 @@ function inView(row) {
 export const store = {
   campaigns: [], contributions: [], expenses: [], beneficiaries: [],
   profiles: [], invites: [], audit: [], messages: [], invitations: [],
-  wells: [], intents: [], updates: [], members: [], matches: [], countries: [], events: [], rsvps: [],
+  wells: [], intents: [], updates: [], members: [], matches: [], countries: [], events: [], rsvps: [], roleRequests: [],
   cases: [], accounts: [], transfers: [], checks: [], closed: [], fundraisers: [], support: [], outbox: [], volunteers: [], followers: [], notes: [],
   settings: null, loadedAt: null,
 };
@@ -115,6 +115,7 @@ export async function loadAll() {
   if (admin) {
     jobs.invites = q(supabase.from('user_invites').select('*').order('created_at', { ascending: false }));
     jobs.outbox = q(supabase.from('email_outbox').select('*').order('created_at', { ascending: false }).limit(60));
+    jobs.roleRequests = q(supabase.from('role_requests').select('*').order('created_at', { ascending: false }).limit(200));
   }
 
   const keys = Object.keys(jobs);

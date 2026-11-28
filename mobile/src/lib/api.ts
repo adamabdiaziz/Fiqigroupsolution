@@ -6,6 +6,8 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { SITE } from './config';
+import { tr } from './i18n';
+import { getPref, setPref } from './prefs';
 import { supabase } from './supabase';
 
 export type Impact = { amount: number; label: string };
@@ -113,24 +115,47 @@ export function publicFile(path?: string | null, bucket = 'olole-sawirro') {
   return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
 
-/** A tiny data hook: load, refresh (pull-to-refresh), error. Re-runs when `deps` change. */
-export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
+/**
+ * A tiny data hook: load, refresh (pull-to-refresh), error. Re-runs when `deps` change.
+ *
+ * With a `cache` name, the screen opens at once with what it showed last time
+ * (kept on the phone), then refreshes in the background — and stays readable
+ * offline, with a short note instead of an empty screen. Connections in much
+ * of Somalia drop often; this is the difference between a blank page and a
+ * useful one.
+ */
+export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = [], cache?: string) {
   const key = JSON.stringify(deps);
-  const [s, setS] = useState<{ data: T | null; error: string | null; loading: boolean; refreshing: boolean }>({ data: null, error: null, loading: true, refreshing: false });
+  const cacheKey = cache ? `cache:${cache}:${key}` : null;
+  const [s, setS] = useState<{ data: T | null; error: string | null; loading: boolean; refreshing: boolean }>(() => {
+    const hit = cacheKey ? getPref<{ at: number; data: T } | null>(cacheKey, null) : null;
+    return hit ? { data: hit.data, error: null, loading: false, refreshing: false } : { data: null, error: null, loading: true, refreshing: false };
+  });
   const [n, setN] = useState(0);
   const fnRef = useRef(fn);
   useEffect(() => { fnRef.current = fn; });
   useEffect(() => {
     let alive = true;
     fnRef.current().then(
-      (d) => { if (alive) setS({ data: d, error: null, loading: false, refreshing: false }); },
+      (d) => {
+        if (!alive) return;
+        setS({ data: d, error: null, loading: false, refreshing: false });
+        if (cacheKey) { try { setPref(cacheKey, { at: Date.now(), data: d }); } catch { /* too big or no storage: fine */ } }
+      },
       (e) => {
         if (!alive) return;
-        const m = /fetch|network/i.test(String((e as Error)?.message)) ? 'Internetka ayaa go’ay.' : 'Xogta lama soo dejin karin.';
-        setS((x) => ({ ...x, error: m, loading: false, refreshing: false }));
+        const offline = /fetch|network/i.test(String((e as Error)?.message));
+        setS((x) => ({
+          ...x,
+          // with something already on screen, say so gently instead of failing
+          error: x.data != null
+            ? tr('Internet la’aan — waxaa muuqda xogtii ugu dambeysay.', 'Offline — showing what was loaded last.')
+            : offline ? tr('Internetka ayaa go’ay.', 'You’re offline.') : tr('Xogta lama soo dejin karin.', 'Couldn’t load the data.'),
+          loading: false, refreshing: false,
+        }));
       });
     return () => { alive = false; };
-  }, [key, n]);
+  }, [key, n, cacheKey]);
   return {
     ...s,
     refresh: () => { setS((x) => ({ ...x, refreshing: true })); setN((v) => v + 1); },

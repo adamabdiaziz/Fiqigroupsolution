@@ -67,6 +67,7 @@ const NAV = [
     label: 'Wargelin',
     items: [
       { href: 'wararka.html', icon: 'news', title: 'Wararka', blurb: 'Waxa ugu dambeeyay ee dhacay' },
+      { href: 'munaasabado.html', icon: 'people', title: 'Munaasabadaha', blurb: 'Kulamo, tababarro iyo xaflado — sheeg inaad imanayso' },
       { href: 'wararka.html#ogeysiis', icon: 'book', title: 'Ogeysiisyo', blurb: 'Kulamo, munaasabado iyo digniino' },
       { href: 'casuumadda-caaqillada.html', icon: 'mail', title: 'Casuumadda Caaqillada', blurb: 'U dir casuumad kulan' },
     ],

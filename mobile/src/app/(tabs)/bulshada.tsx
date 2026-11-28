@@ -37,7 +37,7 @@ export default function Community() {
       supabase.from('support_public').select('*').order('created_at', { ascending: false }).limit(40),
     ]);
     return { updates, camps, words: (words.data || []) as (Support & { campaign_slug: string })[] };
-  });
+  }, [], 'bulshada');
 
   const items = useMemo<Item[]>(() => {
     if (!data) return [];

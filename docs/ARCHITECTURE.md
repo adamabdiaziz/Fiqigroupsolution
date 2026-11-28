@@ -269,6 +269,37 @@ staff workspace, the introduction and messages from the server stay Somali.
 Tests: `supabase/tests/engagement.test.mjs` (30 checks) and
 `supabase/tests/events.test.mjs` (24 checks) run with `npm test`.
 
+## 4c. Account administration and self-service
+
+- **Two people to grant power.** Making someone Maamule or Xisaabiye becomes a
+  `role_requests` row when another administrator who could approve exists
+  (head office, or the same branch); that administrator — never the one who
+  asked — approves or declines in Isticmaalayaasha. With a single
+  administrator it is granted at once and logged as such. The database
+  refuses direct writes of those roles from any signed-in user, so only
+  `maamul-isticmaale` (after the check) can grant them.
+- **Access review**, monthly, on Isticmaalayaasha: staff not signed in for 60
+  days, staff without two-step sign-in, invitations not accepted after 7
+  days, blocked people who still hold a staff role. "Done" is written to the
+  activity log; the sidebar shows a badge when it is overdue.
+- **Sign out everywhere** (`admin_sign_out_everywhere`, server only) — also
+  applied when someone is blocked. Bulk block / unblock / sign-out and a CSV
+  export of the list; each person's recent activity in their panel; a
+  "who can do what" table.
+- **Members delete their account or download their data** themselves —
+  app (Aniga → Akoonkayga) and web (`tirtir-akoon.html`), as Google Play
+  requires: `delete_my_account('TIRTIR')` and `my_data_export()`. Money
+  records stay in the public ledger, unlinked; staff accounts are removed
+  by another administrator.
+
+App usability: screens open with what they showed last (kept on the phone,
+readable offline); one search for campaigns, events and news (`/raadi`);
+the donate form remembers a returning giver; a giving plan (`/qorshe`) —
+monthly, Fridays or Ramadan nights — reminds and opens the donate form
+already filled in. Website: `munaasabado.html` lists events with RSVP and
+an .ics calendar file. Tests: `account.test.mjs` and the role checks in
+`branches.test.mjs`.
+
 ## 5. Files
 
 | Path | Role |

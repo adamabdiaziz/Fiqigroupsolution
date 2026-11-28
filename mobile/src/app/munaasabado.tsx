@@ -11,7 +11,7 @@ import { Empty, Notice, Screen, Segmented, Skeleton, Txt } from '@/ui/kit';
 export default function Events() {
   const { tr } = useLang();
   const { code } = useCountry();
-  const { data, loading, refreshing, refresh, error } = useLoad(getEvents);
+  const { data, loading, refreshing, refresh, error } = useLoad(getEvents, [], 'munaasabado');
   const [f, setF] = useState<'soo' | 'hore'>('soo');
   const list = useMemo(() => {
     const now = new Date();

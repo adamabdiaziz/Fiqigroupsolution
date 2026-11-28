@@ -23,6 +23,16 @@
  *   { action: 'reset_2fa', user_id }             -> remove authenticator apps (lost phone)
  *   { action: 'delete', user_id, confirm_email } -> delete the account; records are kept
  *   { action: 'set_branch', user_id, branch }    -> move someone to a country branch (null = head office)
+ *   { action: 'sign_out', user_id }             -> end every session of that person ("sign out everywhere")
+ *   { action: 'review_done', summary }          -> record that the access review was done (activity log)
+ *   { action: 'approve_role', request_id }      -> a second administrator grants a requested money/people role
+ *   { action: 'decline_role', request_id, note }-> …or declines it
+ *
+ * Two people to grant power: making someone maamule or xisaabiye (set_role,
+ * or an invite with that role) becomes a role request when another
+ * administrator who could approve it exists — head office, or one of the
+ * same branch. That administrator, never the one who asked, approves it.
+ * With a single administrator it is granted at once, and the log says so.
  *
  * Changes need a two-step (aal2) session, never act on the caller, and never
  * leave the organisation without an active head-office administrator (the
@@ -39,6 +49,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { layout, mailConfig, mask, sendMail } from '../_shared/mail.ts';
 
 const ROLES = ['maamule', 'xisaabiye', 'guddi', 'xubin'];
+/** Roles that move money or manage people: granted only with a second administrator's approval. */
+const SENSITIVE = ['maamule', 'xisaabiye'];
 
 // Only these sites may call the function from a browser.
 const ORIGINS = [
@@ -108,6 +120,21 @@ Deno.serve(async (req) => {
     const { data } = await admin.from('countries').select('code').eq('code', code).maybeSingle();
     return data ? code : undefined;
   };
+  /** Another active administrator, other than the caller, who could approve a role for someone in this branch? */
+  const approverExists = async (branch: string | null) => {
+    let q = admin.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'maamule').eq('is_active', true).neq('id', caller.id);
+    q = branch ? q.or(`branch.is.null,branch.eq.${branch}`) : q.is('branch', null);
+    const { count } = await q;
+    return (count ?? 0) > 0;
+  };
+  /** Ask a second administrator to grant this role. Replaces an earlier open request for the same person. */
+  const requestRole = async (userId: string, name: string, role: string, branch: string | null) => {
+    await admin.from('role_requests').update({ status: 'la joojiyay', decided_at: new Date().toISOString() }).eq('user_id', userId).eq('status', 'sugaya');
+    const { error } = await admin.from('role_requests').insert({ user_id: userId, role, branch, requested_by: caller.id });
+    if (error) throw new Error(error.message);
+    await admin.from('audit_log').insert({ actor: caller.id, actor_name: caller.full_name, action: 'codsaday door', entity: 'isticmaale', record_id: userId, summary: `${name} → ${role} (sugaya maamule labaad)` });
+  };
+
   /** Does this person belong to the caller's branch? Head office: everyone does. */
   const inMyBranch = async (userId: string) => {
     if (!myBranch) return true;
@@ -187,9 +214,15 @@ Deno.serve(async (req) => {
       if (found && found.role !== 'xubin' && found.branch !== myBranch) return reply({ error: NOT_YOURS }, 403, origin);
     }
     // The sign-up trigger always creates 'xubin'; the role and branch are set
-    // here, by the server, on an administrator's authority.
+    // here, by the server, on an administrator's authority. A money or people
+    // role waits for a second administrator (the account starts as it is).
+    const needsSecond = SENSITIVE.includes(role) && await approverExists(branch);
+    const { data: before } = await admin.from('profiles').select('role').eq('id', userId).maybeSingle();
     const { error: roleErr } = await admin.from('profiles')
-      .update({ role, full_name: fullName, is_active: true, branch }).eq('id', userId);
+      .update({ role: needsSecond ? (before?.role ?? 'xubin') : role, full_name: fullName, is_active: true, branch }).eq('id', userId);
+    if (!roleErr && needsSecond) {
+      try { await requestRole(userId, fullName, role, branch); } catch (e) { return reply({ error: 'Codsiga doorka lama samayn karin: ' + (e as Error).message }, 500, origin); }
+    }
     if (roleErr) return reply({ error: /maamulaha keliya/.test(roleErr.message) ? roleErr.message : 'Doorka lama dejin karin: ' + roleErr.message }, 409, origin);
 
     await admin.from('user_invites').upsert({
@@ -198,7 +231,7 @@ Deno.serve(async (req) => {
     await log('casuumay', `${fullName} (${email}) → ${role} · ${branch ?? 'xafiiska dhexe'}`, userId);
 
     const emailed = await emailLink('casuumaad', email, fullName, link.data.properties.action_link, role);
-    return reply({ link: link.data.properties.action_link, user_id: userId, existed, emailed }, 200, origin);
+    return reply({ link: link.data.properties.action_link, user_id: userId, existed, emailed, pending: needsSecond }, 200, origin);
   }
 
   // ---- reset link ------------------------------------------------------
@@ -224,7 +257,11 @@ Deno.serve(async (req) => {
     try { return JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal; } catch { return null; }
   })();
   const targetId = String(body.user_id || '');
-  const MUTATING = ['set_role', 'set_active', 'resend_confirm', 'confirm_email', 'reset_2fa', 'delete', 'set_branch'];
+  const MUTATING = ['set_role', 'set_active', 'resend_confirm', 'confirm_email', 'reset_2fa', 'delete', 'set_branch', 'sign_out'];
+  const DECIDING = ['approve_role', 'decline_role'];
+  if (DECIDING.includes(String(body.action)) && aal !== 'aal2') {
+    return reply({ error: 'Tallaabadan waxay u baahan tahay koodka laba-tallaabo. Ka bax oo dib u soo gal adigoo geliya koodka.' }, 403, origin);
+  }
   if (MUTATING.includes(String(body.action))) {
     if (aal !== 'aal2') {
       return reply({ error: 'Tallaabadan waxay u baahan tahay koodka laba-tallaabo. Ka bax oo dib u soo gal adigoo geliya koodka.' }, 403, origin);
@@ -293,9 +330,39 @@ Deno.serve(async (req) => {
     if (!t?.profile) return reply({ error: 'Isticmaalaha lama helin.' }, 404, origin);
     if (t.profile.role === role) return reply({ ok: true, unchanged: true }, 200, origin);
     if (role !== 'maamule' && await lastAdmin(t.profile)) return reply({ error: LAST }, 409, origin);
+    if (SENSITIVE.includes(role)) {
+      if (await approverExists(t.profile.branch ?? null)) {
+        try { await requestRole(targetId, t.name, role, t.profile.branch ?? null); } catch (e) { return reply({ error: 'Codsiga lama samayn karin: ' + (e as Error).message }, 500, origin); }
+        return reply({ ok: true, pending: true }, 200, origin);
+      }
+      await log('bedelay doorka (maamule keliya)', `${t.name}: ${t.profile.role} → ${role} — maamule kale ma jiro oo ansixiya`, targetId);
+    }
     const { error } = await admin.from('profiles').update({ role }).eq('id', targetId);
     if (error) return reply({ error: friendly(error.message) }, 409, origin);
     await log('bedelay doorka', `${t.name}: ${t.profile.role} → ${role}`, targetId);
+    return reply({ ok: true }, 200, origin);
+  }
+
+  if (body.action === 'approve_role' || body.action === 'decline_role') {
+    const id = String(body.request_id || '');
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return reply({ error: 'Codsi aan la aqoon.' }, 400, origin);
+    const { data: r } = await admin.from('role_requests').select('*').eq('id', id).maybeSingle();
+    if (!r || r.status !== 'sugaya') return reply({ error: 'Codsigan horay ayaa go’aan loo gaaray.' }, 409, origin);
+    if (r.requested_by === caller.id) return reply({ error: 'Qofka codsaday ma ansixin karo — maamule kale ha go’aamiyo.' }, 403, origin);
+    if (r.user_id === caller.id) return reply({ error: 'Doorkaaga adigu ma go’aamin kartid.' }, 403, origin);
+    if (myBranch && r.branch !== myBranch) return reply({ error: NOT_YOURS }, 403, origin);
+    const { data: p } = await admin.from('profiles').select('id, full_name, role, is_active, branch').eq('id', r.user_id).maybeSingle();
+    if (!p) return reply({ error: 'Isticmaalaha lama helin.' }, 404, origin);
+    const now = new Date().toISOString();
+    if (body.action === 'decline_role') {
+      await admin.from('role_requests').update({ status: 'la diiday', decided_by: caller.id, decided_at: now, note: String(body.note || '').slice(0, 300) || null }).eq('id', id);
+      await log('diiday codsi door', `${p.full_name} → ${r.role}`, r.user_id);
+      return reply({ ok: true }, 200, origin);
+    }
+    const { error } = await admin.from('profiles').update({ role: r.role }).eq('id', r.user_id);
+    if (error) return reply({ error: friendly(error.message) }, 409, origin);
+    await admin.from('role_requests').update({ status: 'la ansixiyay', decided_by: caller.id, decided_at: now }).eq('id', id);
+    await log('ansixiyay codsi door', `${p.full_name}: ${p.role} → ${r.role}`, r.user_id);
     return reply({ ok: true }, 200, origin);
   }
 
@@ -313,6 +380,22 @@ Deno.serve(async (req) => {
     return reply({ ok: true }, 200, origin);
   }
 
+  if (body.action === 'sign_out') {
+    const t = await getTarget();
+    if (!t) return reply({ error: 'Isticmaalaha lama helin.' }, 404, origin);
+    const { data: n, error } = await admin.rpc('admin_sign_out_everywhere', { p_user: targetId });
+    if (error) return reply({ error: 'Lama saari karin: ' + error.message }, 500, origin);
+    await log('ka saaray meel kasta', `${t.name} (${n ?? 0} kalfadhi)`, targetId);
+    return reply({ ok: true, sessions: n ?? 0 }, 200, origin);
+  }
+
+  if (body.action === 'review_done') {
+    if (aal !== 'aal2') return reply({ error: 'Tallaabadan waxay u baahan tahay koodka laba-tallaabo.' }, 403, origin);
+    const summary = String(body.summary || '').slice(0, 300) || 'Dib u eegis gelitaan';
+    await log('dib u eegay gelitaanka', `${myBranch ? myBranch + ' · ' : ''}${summary}`);
+    return reply({ ok: true }, 200, origin);
+  }
+
   if (body.action === 'set_active') {
     const active = body.active === true;
     const t = await getTarget();
@@ -321,8 +404,10 @@ Deno.serve(async (req) => {
     const { error } = await admin.from('profiles').update({ is_active: active }).eq('id', targetId);
     if (error) return reply({ error: friendly(error.message) }, 409, origin);
     // A blocked account can't sign in or refresh its session at all, rather
-    // than only seeing nothing. ~100 years; 'none' lifts it.
+    // than only seeing nothing. ~100 years; 'none' lifts it. Its open
+    // sessions end now too, not when they next try to refresh.
     const ban = await admin.auth.admin.updateUserById(targetId, { ban_duration: active ? 'none' : '876000h' });
+    if (!active) await admin.rpc('admin_sign_out_everywhere', { p_user: targetId });
     await log(active ? 'dib u furay akoonka' : 'joojiyay akoonka', t.name, targetId);
     return reply({ ok: true, signin_blocked: !active && !ban.error }, 200, origin);
   }

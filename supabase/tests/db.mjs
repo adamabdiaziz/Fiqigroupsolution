@@ -33,6 +33,11 @@ create table auth.mfa_factors (
   status text default 'verified', factor_type text default 'totp', friendly_name text,
   created_at timestamptz default now(), updated_at timestamptz default now()
 );
+create table auth.sessions (
+  id uuid primary key default gen_random_uuid(), user_id uuid references auth.users(id) on delete cascade,
+  created_at timestamptz default now(), updated_at timestamptz default now()
+);
+create table auth.identities (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users(id) on delete cascade, provider text);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
 create function auth.role() returns text language sql stable as $$ select coalesce(current_setting('request.jwt.claim.role', true), 'anon') $$;

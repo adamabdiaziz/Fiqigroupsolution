@@ -21,6 +21,7 @@ import { EventCard } from '@/components/events';
 import { MaxWidth, Radius, Space } from '@/constants/theme';
 import { eventEnd, getCampaigns, getEvents, getRecentGifts, getUpdates, useLoad } from '@/lib/api';
 import { receipts } from '@/lib/prefs';
+import { givingPlan } from '@/lib/push';
 import { mineFirst, useCountry } from '@/lib/country';
 import { can, useSession } from '@/lib/session';
 import { tr } from '@/lib/i18n';
@@ -43,7 +44,7 @@ export default function Home() {
   const { data, loading, refreshing, refresh, error } = useLoad(async () => {
     const [camps, gifts, updates, events] = await Promise.all([getCampaigns(), getRecentGifts(4), getUpdates(60).catch(() => []), getEvents().catch(() => [])]);
     return { camps, gifts, updates, events };
-  });
+  }, [], 'hoyga');
   const camps = data?.camps || [];
   const raised = camps.reduce((s, c) => s + Number(c.total_raised || 0), 0);
   const spent = camps.reduce((s, c) => s + Number(c.total_spent || 0), 0);
@@ -61,6 +62,10 @@ export default function Home() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Image source={require('@/assets/images/mark.png')} style={{ width: 30, height: 30 }} contentFit="contain" />
           <Text style={{ flex: 1, fontSize: 19, fontWeight: '700', color: t.ink, letterSpacing: -0.3 }}>Fiqi Group</Text>
+          <Pressable onPress={() => { tap(); router.push('/raadi'); }} accessibilityRole="button" accessibilityLabel={tr('Raadi', 'Search')} hitSlop={8}
+            style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: t.surface2, opacity: pressed ? 0.7 : 1 })}>
+            <Icon name="search" size={17} color={t.ink} width={2} />
+          </Pressable>
           <CountryChip />
           <Pressable onPress={() => { tap(); router.push(staff ? '/maamul' : profile ? '/aniga' : '/soo-gal'); }} accessibilityRole="button" hitSlop={8}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 36, borderRadius: Radius.pill, backgroundColor: t.surface2, opacity: pressed ? 0.7 : 1 })}>
@@ -134,6 +139,19 @@ export default function Home() {
             </ScrollView>
           ) : <Empty icon="flag" title={tr('Ololaha ugu horreeya ayaa dhawaan furmaya', 'The first campaign opens soon')} text={tr('Olole kasta wuxuu muujinayaa inta la ururiyay, bixiyayaasha iyo kharash kasta oo la ansixiyay.', 'Every campaign shows what was raised, who gave and every approved expense.')} />}
         </View>
+
+        {/* regular giving: the single biggest thing for a community's work */}
+        {!givingPlan() ? (
+          <Pressable onPress={() => { tap(); router.push('/qorshe'); }} accessibilityRole="button"
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: Radius.xl, borderWidth: 1.5, borderColor: t.line2, opacity: pressed ? 0.7 : 1 })}>
+            <Icon name="calendar" size={22} color={t.ink} width={1.8} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 16, fontWeight: '600', color: t.ink }}>{tr('Deeq joogto ah — xitaa mid yar', 'Give regularly — even a little')}</Text>
+              <Text style={{ fontSize: 13.5, color: t.muted }}>{tr('Bil walba, Jimce walba ama habeennada Ramadaan', 'Monthly, every Friday or the nights of Ramadan')}</Text>
+            </View>
+            <Icon name="chevron" size={16} color={t.muted} width={1.8} />
+          </Pressable>
+        ) : null}
 
         {/* what's on: the next events, the person's country first */}
         {(() => {

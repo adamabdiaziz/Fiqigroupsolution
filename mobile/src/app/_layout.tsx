@@ -107,6 +107,9 @@ export default function RootLayout() {
               <Stack.Screen name="munaasabad/[id]" options={{ title: '' }} />
               <Stack.Screen name="wadaag/[slug]" options={{ title: '', presentation: 'modal' }} />
               <Stack.Screen name="luqadda" options={{ title: 'Luqadda · Language', presentation: 'modal' }} />
+              <Stack.Screen name="akoonkayga" options={{ title: '' }} />
+              <Stack.Screen name="qorshe" options={{ title: '' }} />
+              <Stack.Screen name="raadi" options={{ title: '', animation: 'fade' }} />
               <Stack.Screen name="portal/codsi/[id]" options={{ title: 'Codsi' }} />
               <Stack.Screen name="portal/kharash/[id]" options={{ presentation: 'modal', title: 'Go’aanka kharashka' }} />
               <Stack.Screen name="chat/[id]" options={{ headerShown: false }} />

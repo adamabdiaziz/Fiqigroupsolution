@@ -88,6 +88,7 @@ export default function Me() {
       <Group title={tr('Saamaynta iyo ogeysiisyada', 'Impact and notifications')}>
         <Row first icon="sparkle" title={tr('Saamaynta deeqdayda', 'My impact')} sub={tr('Ololayaasha aan taageeray iyo waxa lacagtaydu qabatay', 'Campaigns I backed and what my money did')} onPress={() => router.push('/saamayn')} />
         <Row icon="bell" title={tr('Ogeysiisyada', 'Notifications')} sub={tr('Wararka ololayaasha, codsigayga, fariimaha', 'Campaign news, my request, messages')} onPress={() => router.push('/ogeysiisyada')} />
+        <Row icon="heart" title={tr('Qorshaha deeqda', 'Giving plan')} sub={tr('Xasuusin bil walba, Jimce ama Ramadaan', 'Reminders monthly, on Fridays or in Ramadan')} onPress={() => router.push('/qorshe')} />
         <Row icon="calendar" title={tr('Munaasabadaha', 'Events')} sub={tr('Kulamada iyo munaasabadaha bulshada', 'Community meetings and events')} onPress={() => router.push('/munaasabado')} />
         <Row icon="globe" title={tr('Luqadda · Language', 'Language · Luqadda')} sub={tr('Soomaali', 'English')} onPress={() => router.push('/luqadda')} />
       </Group>
@@ -115,6 +116,12 @@ export default function Me() {
         <Row icon="globe" title={tr('Website-ka', 'Website')} sub={SITE.replace('https://', '')} onPress={() => Linking.openURL(SITE)} />
         <Row icon="sparkle" title={tr('Dib u eeg hordhaca', 'See the introduction again')} onPress={() => router.push('/ku-soo-dhawoow')} />
       </Group>
+
+      {session ? (
+        <Group title={tr('Akoonkayga', 'My account')}>
+          <Row first icon="lock" title={tr('Xogtayda iyo tirtirka akoonka', 'My data and account deletion')} sub={tr('Soo deji xogtaada ama tirtir akoonkaaga', 'Download your data or delete your account')} onPress={() => router.push('/akoonkayga')} />
+        </Group>
+      ) : null}
 
       {session ? <Button title={tr('Ka bax', 'Sign out')} kind="ghost" icon="logout" onPress={signOut} /> : null}
       <Txt v="small" center>Fiqi Group · Garasho Dhaqan iyo Guri Nabaddeed</Txt>

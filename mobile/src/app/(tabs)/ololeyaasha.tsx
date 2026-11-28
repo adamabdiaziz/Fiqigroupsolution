@@ -19,7 +19,7 @@ const CATS: [string, IconName][] = [['Biyo', 'water'], ['Caafimaad', 'heart'], [
 export default function Campaigns() {
   const t = useTheme();
   const { qayb } = useLocalSearchParams<{ qayb?: string }>();
-  const { data, loading, refreshing, refresh, error } = useLoad(getCampaigns);
+  const { data, loading, refreshing, refresh, error } = useLoad(getCampaigns, [], 'ololeyaasha');
   const { code } = useCountry();
   const [f, setF] = useState<Filter>('furan');
   const [q, setQ] = useState('');

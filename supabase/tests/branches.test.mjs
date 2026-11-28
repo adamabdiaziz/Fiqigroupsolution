@@ -134,7 +134,11 @@ await refuses('a branch admin cannot touch someone from another branch', () => a
 await refuses('…nor demote a head-office admin', () => as(db, K, `update profiles set role = 'xubin' where id = $1`, [A]), /laantaada/);
 await refuses('…nor move themselves to head office', () => as(db, K, `update profiles set branch = null where id = $1`, [K]), /maamulaha guud/);
 ok('a branch admin changes roles inside their branch', (await as(db, K, `update profiles set role = 'guddi' where id = $1 returning role`, [KX]))[0].role === 'guddi');
-await as(db, K, `update profiles set role = 'xisaabiye' where id = $1`, [KX]);
+await refuses('granting a money role directly is refused — it needs a second administrator', () => as(db, K, `update profiles set role = 'xisaabiye' where id = $1`, [KX]), /maamule labaad/);
+await refuses('…so is granting administrator', () => as(db, A, `update profiles set role = 'maamule' where id = $1`, [M]), /maamule labaad/);
+await as(db, null, `update profiles set role = 'xisaabiye' where id = $1`, [KX], { role: 'service_role' });
+ok('the server grants it after the two-person check', (await one(`select role from profiles where id = $1`, [KX])).role === 'xisaabiye');
+ok('administrators can read open role requests; others cannot', (await as(db, A, `select count(*)::int n from role_requests`))[0].n === 0 && (await as(db, SX, `select count(*)::int n from role_requests`))[0].n === 0);
 ok('a branch admin cannot delete head-office people', (await as(db, K, `delete from profiles where id = $1 returning id`, [A2])).length === 0);
 ok('a member may change their own home country', (await as(db, M, `update profiles set branch = 'SE' where id = $1 returning branch`, [M]))[0].branch === 'SE');
 await refuses('a treasurer cannot give themselves another branch', () => as(db, SX, `update profiles set branch = 'KE' where id = $1`, [SX]), /maamulaha guud/);

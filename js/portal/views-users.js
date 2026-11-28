@@ -12,9 +12,12 @@ import { h, icon, btn, tag, fld, inp, sel, searchBox, seg, soDate, ago, toast, i
 import { supabase, store, me, ROLE, can, countryName, myBranch } from './data.js';
 import { intlPhone } from './views-cases.js';
 import { countryField } from './branch.js';
+import { accessReview, bulkBar, exportUsers, permissionMatrix, personActivity, roleRequestsPanel } from './views-users-review.js';
 
 const STAFF = ['maamule', 'xisaabiye', 'guddi'];
 const F = { show: 'all', q: '', sort: 'recent' };
+/** People ticked for a bulk action (ids). */
+const SEL = new Set();
 
 /** Sign-in facts from Supabase Auth, loaded once per visit to the page. */
 const auth = { byId: null, loading: false, error: '', at: 0 };
@@ -117,10 +120,14 @@ export function users(ctx) {
     on: { click: () => { F.show = F.show === show ? 'all' : show; ctx.rerender(); } },
   }, h('div', { class: 'kpi-k' }, h('i'), label), h('div', { class: 'kpi-v', text: value }), h('div', { class: 'kpi-s', text: sub }));
 
+  const tick = (u) => h('td', { class: 'u-sel', on: { click: (e) => e.stopPropagation() } },
+    u.self ? null : h('input', { type: 'checkbox', checked: SEL.has(u.id), 'aria-label': `Dooro ${u.full_name}`,
+      on: { change: (e) => { if (e.target.checked) SEL.add(u.id); else SEL.delete(u.id); ctx.rerenderSoft(); } } }));
   const row = (u) => {
     const [st, kind] = status(u);
     const two = twoStep(u);
-    return h('tr', { class: 'u-row', tabindex: '0', on: { click: () => detail(u, ctx), keydown: (e) => { if (e.key === 'Enter') detail(u, ctx); } } },
+    return h('tr', { class: 'u-row' + (SEL.has(u.id) ? ' is-sel' : ''), tabindex: '0', on: { click: () => detail(u, ctx), keydown: (e) => { if (e.key === 'Enter') detail(u, ctx); } } },
+      tick(u),
       h('td', {}, h('div', { class: 'u-who' },
         h('span', { class: `u-av${u.staff ? ' is-staff' : ''}`, 'aria-hidden': 'true', text: initials(u.full_name) }),
         h('span', {}, h('b', { text: u.full_name }), u.self ? h('em', { class: 'u-you', text: 'Adiga' }) : null,
@@ -136,6 +143,12 @@ export function users(ctx) {
       h('td', { class: 'acts' }, icon('arrow', 15)));
   };
 
+  for (const id of [...SEL]) if (!all.some((u) => u.id === id)) SEL.delete(id);
+  const selected = all.filter((u) => SEL.has(u.id));
+  const allTicked = list.filter((u) => !u.self).length > 0 && list.filter((u) => !u.self).every((u) => SEL.has(u.id));
+  const tickAll = h('input', { type: 'checkbox', checked: allTicked, 'aria-label': 'Dooro dhammaan inta muuqata',
+    on: { change: (e) => { for (const u of list) if (!u.self) { if (e.target.checked) SEL.add(u.id); else SEL.delete(u.id); } ctx.rerenderSoft(); } } });
+
   const pendingInv = store.invites.filter((i) => !i.used_at && !all.some((u) => u.email && u.email.toLowerCase() === i.email && u.last));
 
   return {
@@ -143,6 +156,7 @@ export function users(ctx) {
     sub: 'Cid kasta oo akoon leh, waxa ay samayn karto, iyo sida ay u soo gasho. Riix qof si aad u maareyso.',
     actions: [
       btn('Cusboonaysii', 'sec', () => { loadAuth(ctx, true); ctx.refresh(); }, { icon: 'refresh', title: auth.at ? `Ugu dambeysay ${ago(new Date(auth.at).toISOString())}` : '' }),
+      btn('CSV', 'sec', () => exportUsers(list), { icon: 'download', title: 'Soo deji liiska muuqda (CSV)' }),
       btn('Casuun qof', 'pri', () => invite(ctx), { icon: 'plus' }),
     ],
     body: h('div', {},
@@ -152,6 +166,9 @@ export function users(ctx) {
         kpi('Xubnaha', String(counts.members), 'is-diiwaan geliyay', false, 'members'),
         kpi('Sugaya xaqiijin', known ? String(counts.pending) : '…', 'iimaylka weli lama xaqiijin', counts.pending > 0, 'pending'),
         kpi('La joojiyay', String(counts.blocked), 'ma soo geli karaan', false, 'blocked')),
+
+      roleRequestsPanel({ adminFn, ctx }),
+      accessReview(all, known, { adminFn, open: (u) => detail(u, ctx), ctx }),
 
       auth.error ? h('p', { class: 'note', style: 'margin-bottom:14px', text: `Xogta gelitaanka (iimayl, xaqiijin, laba-tallaabo) lama soo qaadi karin: ${auth.error}` }) : null,
       staffNo2fa.length ? h('div', { class: 'note u-warn', style: 'margin-bottom:14px' },
@@ -169,10 +186,12 @@ export function users(ctx) {
           { class: 'sel', style: 'width:auto', 'aria-label': 'Kala sooc', on: { change: (e) => { F.sort = e.target.value; ctx.rerender(); } } }),
         h('span', { class: 'bar-count', text: `${list.length} qof` })),
 
+      bulkBar(selected, { adminFn, ctx, clear: () => { SEL.clear(); ctx.rerenderSoft(); } }),
+
       h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl u-tbl' },
-        h('thead', {}, h('tr', {}, ['Qofka', 'Doorka', 'Laanta', 'Xaalad', 'Laba-tallaabo', 'Ugu dambeysay', 'Ku biiray', ''].map((t) => h('th', { text: t })))),
+        h('thead', {}, h('tr', {}, h('th', { class: 'u-sel' }, tickAll), ...['Qofka', 'Doorka', 'Laanta', 'Xaalad', 'Laba-tallaabo', 'Ugu dambeysay', 'Ku biiray', ''].map((t) => h('th', { text: t })))),
         h('tbody', {}, list.length ? list.map(row)
-          : h('tr', {}, h('td', { colspan: '8', style: 'padding:28px 16px;color:var(--app-mute);text-align:center', text: q ? `Qofna kuma habboona “${F.q.trim()}”.` : 'Qofna kuma jiro qaybtan.' }))))),
+          : h('tr', {}, h('td', { colspan: '9', style: 'padding:28px 16px;color:var(--app-mute);text-align:center', text: q ? `Qofna kuma habboona “${F.q.trim()}”.` : 'Qofna kuma jiro qaybtan.' }))))),
 
       pendingInv.length ? h('div', { class: 'panel', style: 'margin-top:18px' },
         h('div', { class: 'panel-h' }, h('div', {}, h('h2', { text: 'Casuumado aan weli la aqbalin' }), h('p', { text: 'Akoonka waa la sameeyay; qofku weli ma dooran furihiisa' }))),
@@ -180,6 +199,7 @@ export function users(ctx) {
           h('span', { class: 'todo-n', text: ago(i.created_at) }),
           h('span', { style: 'flex:1' }, h('b', { text: i.full_name || i.email }), h('small', { text: `${i.email} · ${ROLE[i.role]?.label || i.role}` })))))) : null,
 
+      permissionMatrix(),
       h('p', { class: 'note note-plain', style: 'margin-top:16px', text: 'Akoon cusub had iyo jeer waa “Xubin”. Doorarka shaqaalaha waxaa bixiya maamule oo keliya, mana jiro qof bedeli kara doorkiisa. Kharash wuxuu u baahan yahay laba qof: xisaabiye diiwaan geliya iyo xubin guddi oo ansixisa. Laanta (dalka) shaqaalaha waxay go’aamisaa xogta uu arko: laan waxay aragtaa dalkeeda oo keliya, xafiiska dhexe wuxuu arkaa dhammaan. Laanta waxaa bedeli kara xafiiska dhexe oo keliya. Had iyo jeer waa inuu jiraa ugu yaraan hal maamule guud oo firfircoon — nidaamku ma ogola in kan ugu dambeeya la joojiyo, la tirtiro ama laan loo wareejiyo.' })),
   };
 }
@@ -208,8 +228,8 @@ function detail(u, ctx) {
     if (role.value === u.role) return;
     const b = e.currentTarget; b.disabled = true;
     try {
-      await adminFn({ action: 'set_role', user_id: u.id, role: role.value });
-      await after(`${u.full_name} hadda waa ${ROLE[role.value].label}`);
+      const r = await adminFn({ action: 'set_role', user_id: u.id, role: role.value });
+      await after(r.pending ? `Codsi ayaa loo diray maamule labaad: ${u.full_name} → ${ROLE[role.value].label}` : `${u.full_name} hadda waa ${ROLE[role.value].label}`);
     } catch (err) { toast(err.message); b.disabled = false; role.value = u.role; }
   }, { sm: true });
   saveRole.style.display = 'none';
@@ -232,6 +252,12 @@ function detail(u, ctx) {
     access.push(action('Xiriir furo cusub', 'Hal-mar xiriir uu ku doorto furo cusub. Waa loo diraa iimaylkiisa, adna WhatsApp ayaad ugu diri kartaa.', 'Samee xiriir', 'sec', async () => {
       const r = await adminFn({ action: 'reset_link', user_id: u.id, send_email: true });
       linkResult('Xiriirka furaha', `${u.full_name} wuxuu ku dooran karaa furo cusub.${r.emailed ? ' Xiriirka waxaa loo diray iimaylkiisa.' : ''}`, r.link, u.phone, u.full_name);
+    }, 'lock'));
+  }
+  if (!u.self && u.last) {
+    access.push(action('Ka saar meel kasta', 'Kalfadhi kasta oo furan (taleefan, kombiyuutar) waa la xirayaa — waa inuu mar kale soo galaa. Ku isticmaal marka taleefan lumo ama qof shaqada ka tago. Akoonka lama joojinayo.', 'Ka saar', 'sec', async () => {
+      const r = await adminFn({ action: 'sign_out', user_id: u.id });
+      await after(`${u.full_name}: ${r.sessions} kalfadhi ayaa la xiray`);
     }, 'lock'));
   }
   if (!u.self && u.confirmed === false) {
@@ -289,6 +315,7 @@ function detail(u, ctx) {
         u.role === 'xubin' && !u.self ? h('p', { class: 'u-muted', text: 'Xubin wuxuu arkaa oo keliya tabarucyadiisa iyo warbixinnada. Door shaqaale u bixi qof aad garanayso oo keliya.' }) : null),
       branch ? h('section', { class: 'u-sec' }, h('h3', { text: 'Laanta' }), h('div', { class: 'u-role' }, branch.node, saveBranch)) : null,
       access.length ? h('section', { class: 'u-sec' }, h('h3', { text: 'Gelitaanka' }), access) : null,
+      personActivity(u),
       danger.length ? h('section', { class: 'u-sec u-danger' }, h('h3', { text: 'Ka taxaddar' }), danger) : null),
   });
 }
@@ -357,7 +384,7 @@ function invite(ctx) {
       const r = await adminFn({ action: 'invite', email: email.value, full_name: name.value, role: role.value, branch: branch.value(), send_email: true });
       await loadAuth(ctx, true);
       await ctx.refresh();
-      setTimeout(() => linkResult('Xiriirka waa diyaar', (r.existed ? 'Akoonkan horay ayuu u jiray — doorka waa la cusboonaysiiyay, waxaana la sameeyay xiriir furaha.' : 'Akoonka waa la sameeyay.') + (r.emailed ? ` Xiriirka waxaa loo diray ${email.value.trim()} — sidoo kale WhatsApp ugu dir haddii aad rabto.` : ' U dir xiriirkan si uu u doorto furihiisa.'), r.link, phone.value, name.value), 280);
+      setTimeout(() => linkResult('Xiriirka waa diyaar', (r.existed ? 'Akoonkan horay ayuu u jiray — doorka waa la cusboonaysiiyay, waxaana la sameeyay xiriir furaha.' : 'Akoonka waa la sameeyay.') + (r.pending ? ` Doorka ${ROLE[role.value].label} wuxuu sugayaa ansixinta maamule labaad — ilaa markaas waa Xubin.` : '') + (r.emailed ? ` Xiriirka waxaa loo diray ${email.value.trim()} — sidoo kale WhatsApp ugu dir haddii aad rabto.` : ' U dir xiriirkan si uu u doorto furihiisa.'), r.link, phone.value, name.value), 280);
     },
   });
 }

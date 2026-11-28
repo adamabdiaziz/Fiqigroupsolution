@@ -217,6 +217,76 @@ export async function forgetRsvp(id: string) {
   setPref('rsvp', all);
 }
 
+/* ------------------------------------------------- giving plan (reminders) */
+
+/**
+ * A giving plan: mobile money can't be charged automatically, so the phone
+ * reminds the person at the time they chose and opens the donate screen
+ * already filled in — two taps to give. Monthly, every Friday, or each night
+ * of Ramadan (all 30, or the last ten). Kept on the phone only.
+ */
+export type GivingPlan = {
+  cadence: 'bil' | 'jimce' | 'ramadan';
+  day: number;               // monthly: day of the month (1–28)
+  hour: number; minute: number;
+  amount: number;
+  slug: string | null;       // a campaign, or null = where it's needed most
+  title: string | null;
+  ramadanStart?: string;     // YYYY-MM-DD, first night
+  nights?: 30 | 10;
+  ids: string[];             // scheduled notification ids
+  at: number;
+};
+
+export const givingPlan = () => getPref<GivingPlan | null>('giving-plan', null);
+
+export async function clearGivingPlan() {
+  const N = notif();
+  const p = givingPlan();
+  if (N && p) for (const id of p.ids) await N.cancelScheduledNotificationAsync(id).catch(() => {});
+  setPref('giving-plan', null);
+}
+
+export async function setGivingPlan(plan: Omit<GivingPlan, 'ids' | 'at'>, lang: 'so' | 'en') {
+  const N = await allowLocal();
+  await clearGivingPlan();
+  const url = plan.slug ? `/bixi/${plan.slug}?lacag=${plan.amount}` : '/ololeyaasha';
+  const what = plan.title || (lang === 'en' ? 'where it’s needed most' : 'halka ugu baahida badan');
+  const content = (title: string) => ({
+    title,
+    body: lang === 'en' ? `Your $${plan.amount} for ${what} — tap to give.` : `$${plan.amount} aad u qorsheysay ${what} — riix si aad u bixiso.`,
+    data: { url },
+  });
+  const ids: string[] = [];
+  if (plan.cadence === 'bil') {
+    ids.push(await N.scheduleNotificationAsync({
+      content: content(lang === 'en' ? 'Your monthly gift' : 'Deeqdaada bishan'),
+      trigger: { type: N.SchedulableTriggerInputTypes.MONTHLY, day: plan.day, hour: plan.hour, minute: plan.minute, channelId: 'xasuus' },
+    }));
+  } else if (plan.cadence === 'jimce') {
+    ids.push(await N.scheduleNotificationAsync({
+      content: content(lang === 'en' ? 'Friday giving' : 'Sadaqada Jimcaha'),
+      trigger: { type: N.SchedulableTriggerInputTypes.WEEKLY, weekday: 6, hour: plan.hour, minute: plan.minute, channelId: 'xasuus' },   // 1 = Sunday … 6 = Friday
+    }));
+  } else {
+    const first = new Date(`${plan.ramadanStart}T00:00:00`);
+    const from = plan.nights === 10 ? 20 : 0;
+    for (let n = from; n < 30; n++) {
+      const d = new Date(first);
+      d.setDate(first.getDate() + n);
+      d.setHours(plan.hour, plan.minute, 0, 0);
+      if (d.getTime() <= Date.now() + 60e3) continue;
+      ids.push(await N.scheduleNotificationAsync({
+        content: content(lang === 'en' ? `Ramadan night ${n + 1}` : `Habeenka ${n + 1}aad ee Ramadaan`),
+        trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: d, channelId: 'xasuus' },
+      }));
+    }
+  }
+  const saved: GivingPlan = { ...plan, ids, at: Date.now() };
+  setPref('giving-plan', saved);
+  return saved;
+}
+
 /* ------------------------------------------------------------- taps */
 
 const go = (url: unknown) => {

@@ -39,7 +39,7 @@ export default function CampaignScreen() {
   const { data, loading, refreshing, refresh, error } = useLoad(async () => {
     const [d, org] = await Promise.all([getCampaign(String(slug)), getOrg()]);
     return d ? { ...d, org } : null;
-  }, [slug]);
+  }, [slug], 'olole');
   const [tab, setTab] = useState<TabKey>('story');
   const [isSaved, setIsSaved] = useState(() => saved.has(String(slug)));
   const counts = useCounts((data?.updates || []).map((u) => u.id));

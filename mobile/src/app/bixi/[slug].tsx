@@ -17,7 +17,7 @@ import { Radius } from '@/constants/theme';
 import { type Campaign, getCampaign, getOrg, type Org, useLoad } from '@/lib/api';
 import { digits, intlPhone, money, moneyShort } from '@/lib/format';
 import { contactFor, dialOf, flag, nameOf, useCountry } from '@/lib/country';
-import { receipts } from '@/lib/prefs';
+import { getPref, receipts, setPref } from '@/lib/prefs';
 import { followCampaign, isFollowing, pushMessage } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { tr } from '@/lib/i18n';
@@ -80,12 +80,14 @@ function Online({ c, zakat, org, start }: { c: Campaign; zakat: boolean; org: Or
   const toast = useToast();
   const impact = (c.impact || []).filter((x) => x.amount >= 1 && x.amount <= 2000 && x.label).sort((a, b) => a.amount - b.amount).slice(0, 4);
   const presets = impact.length ? impact.map((x) => Number(x.amount)) : PRESETS;
-  const [amount, setAmount] = useState<number>(start && start >= 1 && start <= 2000 ? start : (presets[1] ?? presets[0]));
+  // A returning giver: name, phone and last amount come back filled in (kept on this phone only).
+  const last = getPref<{ name: string; phone: string; anon: boolean; amount: number } | null>('donor', null);
+  const [amount, setAmount] = useState<number>(start && start >= 1 && start <= 2000 ? start : last?.amount && presets.includes(last.amount) ? last.amount : (presets[1] ?? presets[0]));
   const [custom, setCustom] = useState(start && !presets.includes(start) ? String(start) : '');
   const [fund, setFund] = useState('Guud');
-  const [name, setName] = useState('');
-  const [anon, setAnon] = useState(false);
-  const [phone, setPhone] = useState('');
+  const [name, setName] = useState(last?.name || '');
+  const [anon, setAnon] = useState(last?.anon || false);
+  const [phone, setPhone] = useState(last?.phone || '');
   const [ded, setDed] = useState(false);
   const [dedKind, setDedKind] = useState<'xus' | 'sharaf'>('xus');
   const [dedName, setDedName] = useState('');
@@ -127,6 +129,7 @@ function Online({ c, zakat, org, start }: { c: Campaign; zakat: boolean; org: Or
     if (r.state === 'approved') {
       tap('success'); setStage('done'); toast(tr('Mahadsanid — tabaruca waa la helay', 'Thank you — your gift was received'));
       if (r.receipt_token) receipts.add({ token: r.receipt_token, title: c.title, amount: Number(r.amount ?? amount), at: new Date().toISOString() });
+      setPref('donor', { name: name.trim(), phone: phone.trim(), anon, amount });
     }
     else { tap('warning'); setStage('declined'); }
   };
@@ -145,6 +148,7 @@ function Online({ c, zakat, org, start }: { c: Campaign; zakat: boolean; org: Or
         </Animated.View>
         {result.receipt_token ? <Button title={tr('Fur rasiidkaaga', 'Open your receipt')} icon="receipt" onPress={() => router.replace({ pathname: '/rasiid/[token]', params: { token: result.receipt_token! } })} /> : null}
         <FollowAfterGift slug={c.slug} />
+        <Button title={tr('Ka dhig deeq joogto ah', 'Make it a regular gift')} kind="secondary" icon="calendar" onPress={() => router.push({ pathname: '/qorshe', params: { slug: c.slug, lacag: String(result.amount ?? amount) } })} />
         <Button title={tr('Eeg saamaynta deeqdaada', 'See your impact')} kind="secondary" icon="sparkle" onPress={() => router.replace('/saamayn')} />
         <Button title={tr('Ku wadaag saaxiibbada', 'Share with friends')} kind="secondary" icon="share" onPress={() => router.push({ pathname: '/wadaag/[slug]', params: { slug: c.slug, deeq: '1' } })} />
         <Card style={{ gap: 6 }}>

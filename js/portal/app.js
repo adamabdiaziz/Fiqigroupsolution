@@ -18,6 +18,7 @@ import * as K from './views-accounts.js';
 import * as V from './views-volunteers.js';
 import * as U from './views-users.js';
 import * as E from './views-events.js';
+import * as R from './views-users-review.js';
 import { twoFactorGate } from './mfa-gate.js';
 import { viewPicker, branchLine } from './branch.js';
 
@@ -53,7 +54,7 @@ const NAV = [
     { id: 'falanqayn', label: 'Falanqayn', icon: 'chart', view: A.analytics, show: can.staff },
     { id: 'warbixino', label: 'Warbixino', icon: 'report', view: M.reports, show: can.staff },
     { id: 'dhaqdhaqaaqa', label: 'Dhaqdhaqaaqa', icon: 'pulse', view: O.activity, show: can.staff },
-    { id: 'isticmaalayaasha', label: 'Isticmaalayaasha', icon: 'people', view: U.users, show: can.admin },
+    { id: 'isticmaalayaasha', label: 'Isticmaalayaasha', icon: 'people', view: U.users, show: can.admin, badge: () => R.decisionsForMe().length + (R.reviewOverdue() ? 1 : 0) },
   ] },
   { label: 'Akoonka', items: [
     { id: 'dejinta', label: 'Dejinta', icon: 'gear', view: O.settings },

@@ -1,13 +1,16 @@
 /**
- * Hoyga — the front door, kept short:
- *   header        logo, name, and your account (or "Soo gal")
- *   welcome       one photograph and one sentence
- *   actions       four round shortcuts: give, ask for help, volunteer, zakat
- *   ledger        the community's money as three plain figures
- *   campaigns     a swipeable row of photo cards
- *   latest gifts  a few rows, so you can see people giving
- * Categories live in the Ololeyaasha tab and news in Bulshada, so they are
- * not repeated here.
+ * Hoyga — calm, and it tells you what you can do:
+ *   header        the mark and the name — nothing else (account, country and
+ *                 settings live in Aniga; the first-time country question is
+ *                 the one suggestion below)
+ *   greeting      "Asc, Amina" and one question: what would you like to do?
+ *   search        one quiet search bar for campaigns, events and news
+ *   actions       four clear choices, each with a line saying what it does
+ *   next step     at most ONE suggestion, the most useful for this person:
+ *                 choose your country → see your impact → give regularly
+ *   then, only when there is something to show: stories, the community's
+ *   money, the campaigns now, events, and the latest gifts.
+ * No decorative photograph: the campaigns bring their own pictures.
  */
 import { Image } from 'expo-image';
 import { type Href, router } from 'expo-router';
@@ -15,36 +18,37 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CampaignCard, CountUp, GiftRow } from '@/components/campaign';
-import { CountryChip, CountryPrompt } from '@/components/country';
-import { StoriesRow } from '@/components/stories';
+import { CountryPrompt } from '@/components/country';
 import { EventCard } from '@/components/events';
+import { StoriesRow } from '@/components/stories';
 import { MaxWidth, Radius, Space } from '@/constants/theme';
 import { eventEnd, getCampaigns, getEvents, getRecentGifts, getUpdates, useLoad } from '@/lib/api';
+import { mineFirst, useCountry } from '@/lib/country';
+import { tr } from '@/lib/i18n';
 import { receipts } from '@/lib/prefs';
 import { givingPlan } from '@/lib/push';
-import { mineFirst, useCountry } from '@/lib/country';
-import { can, useSession } from '@/lib/session';
-import { tr } from '@/lib/i18n';
+import { useSession } from '@/lib/session';
 import { Icon, type IconName } from '@/ui/icon';
-import { Empty, Notice, Screen, SectionHead, Skeleton, tap, Txt, useTheme } from '@/ui/kit';
+import { Notice, Screen, SectionHead, Skeleton, tap, Txt, useTheme } from '@/ui/kit';
 
-// [icon, Somali, English, where]: the label is picked when the screen draws, so it follows the language.
-const ACTIONS: [IconName, string, string, Href][] = [
-  ['heart', 'Bixi deeq', 'Give', '/ololeyaasha'],
-  ['hand', 'Caawimaad', 'Get help', '/caawimaad'],
-  ['people', 'Mutadawac', 'Volunteer', '/mutadawac'],
-  ['calc', 'Zakada', 'Zakat', '/zakat'],
+// [icon, title (so, en), what it does (so, en), where]
+const ACTIONS: [IconName, [string, string], [string, string], Href][] = [
+  ['heart', ['Bixi deeq', 'Give'], ['Taageer mashruuc furan — rasiid ayaad helaysaa', 'Support an open project — you get a receipt'], '/ololeyaasha'],
+  ['hand', ['Codso caawimaad', 'Ask for help'], ['Caafimaad, cunto, hoy — guddiga ayaa eegaya', 'Health, food, shelter — the committee reviews it'], '/caawimaad'],
+  ['people', ['Noqo mutadawac', 'Volunteer'], ['Waqtigaaga iyo xirfaddaada ayaa nolol beddela', 'Your time and skills change lives'], '/mutadawac'],
+  ['calc', ['Xisaabi zakada', 'Work out your zakat'], ['Ogow inta laga rabo, kuna bixi meel la xisaabtamo', 'Know what’s due and give where it’s accounted for'], '/zakat'],
 ];
 
 export default function Home() {
   const t = useTheme();
   const ins = useSafeAreaInsets();
   const { profile } = useSession();
-  const { code } = useCountry();
+  const { code, settled } = useCountry();
   const { data, loading, refreshing, refresh, error } = useLoad(async () => {
     const [camps, gifts, updates, events] = await Promise.all([getCampaigns(), getRecentGifts(4), getUpdates(60).catch(() => []), getEvents().catch(() => [])]);
     return { camps, gifts, updates, events };
   }, [], 'hoyga');
+
   const camps = data?.camps || [];
   const raised = camps.reduce((s, c) => s + Number(c.total_raised || 0), 0);
   const spent = camps.reduce((s, c) => s + Number(c.total_spent || 0), 0);
@@ -52,127 +56,126 @@ export default function Home() {
   // Open campaigns first, then the best-funded — the person's country before the rest.
   const open = mineFirst([...camps].sort((a, b) => (a.status === 'furan' ? 0 : 1) - (b.status === 'furan' ? 0 : 1) || Number(b.total_raised) - Number(a.total_raised)), code).slice(0, 6);
   const titles = Object.fromEntries(camps.map((c) => [c.campaign_id, c.title]));
-  const staff = can.staff(profile);
+  const events = mineFirst((data?.events || []).filter((e) => eventEnd(e) >= new Date()), code).slice(0, 3);
   const first = profile?.full_name.split(' ')[0];
+  const hasGiven = receipts.list().length > 0;
+
+  // One suggestion at a time — the most useful for this person right now.
+  const next = !settled ? 'country' : hasGiven && !givingPlan() ? 'plan' : hasGiven ? 'impact' : null;
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh} pad={false}>
-      <View style={{ paddingTop: ins.top + 8, paddingHorizontal: Space.xl, width: '100%', maxWidth: MaxWidth, alignSelf: 'center', gap: 30 }}>
-        {/* header */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Image source={require('@/assets/images/mark.png')} style={{ width: 30, height: 30 }} contentFit="contain" />
-          <Text style={{ flex: 1, fontSize: 19, fontWeight: '700', color: t.ink, letterSpacing: -0.3 }}>Fiqi Group</Text>
-          <Pressable onPress={() => { tap(); router.push('/raadi'); }} accessibilityRole="button" accessibilityLabel={tr('Raadi', 'Search')} hitSlop={8}
-            style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: t.surface2, opacity: pressed ? 0.7 : 1 })}>
-            <Icon name="search" size={17} color={t.ink} width={2} />
-          </Pressable>
-          <CountryChip />
-          <Pressable onPress={() => { tap(); router.push(staff ? '/maamul' : profile ? '/aniga' : '/soo-gal'); }} accessibilityRole="button" hitSlop={8}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 36, borderRadius: Radius.pill, backgroundColor: t.surface2, opacity: pressed ? 0.7 : 1 })}>
-            <Icon name={staff ? 'grid' : 'user'} size={16} color={t.ink} width={1.9} />
-            <Text style={{ fontSize: 14, fontWeight: '600', color: t.ink }}>{staff ? tr('Goobta shaqada', 'Workspace') : first || tr('Soo gal', 'Sign in')}</Text>
-          </Pressable>
-        </View>
-
-        {/* stories: the latest photos and proofs of work, one circle per campaign */}
-        {data?.updates.length ? <StoriesRow updates={data.updates} country={code} /> : null}
-
-        {/* welcome */}
-        <View style={{ gap: 14 }}>
-          <View style={{ aspectRatio: 3 / 2, borderRadius: Radius.xl, overflow: 'hidden', backgroundColor: t.surface2 }}>
-            <Image source={require('@/assets/images/photos/hero.webp')} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} />
+        <View style={{ width: '100%', maxWidth: MaxWidth, alignSelf: 'center', paddingTop: ins.top + 10, paddingHorizontal: Space.xl, gap: 28 }}>
+          {/* header: the mark and the name */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 40 }}>
+            <Image source={require('@/assets/images/mark.png')} style={{ width: 30, height: 30 }} contentFit="contain" />
+            <Text style={{ fontSize: 19, fontWeight: '700', color: t.ink, letterSpacing: -0.3 }}>Fiqi Group</Text>
           </View>
+
+          {/* greeting + the one question */}
           <View style={{ gap: 6 }}>
-            <Txt v="display">{first && !staff ? tr(`Asc, ${first}.`, `Hi, ${first}.`) : tr('Nabad, dhaqan iyo horumar bulsho.', 'Peace, culture and community progress.')}</Txt>
-            <Txt>{tr('Deeq kasta waa la diiwaan geliyaa — qof walba wuu arki karaa halka ay tagto.', 'Every gift is recorded — anyone can see where it goes.')}</Txt>
+            <Text style={{ fontSize: 15, color: t.muted }}>{first ? tr(`Asc, ${first}`, `Hi, ${first}`) : tr('Ku soo dhawoow', 'Welcome')}</Text>
+            <Text style={{ fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.6, color: t.ink }}>{tr('Maxaad maanta rabtaa?', 'What would you like to do today?')}</Text>
           </View>
-        </View>
 
-        {/* shortcuts */}
-        <View style={{ flexDirection: 'row', marginHorizontal: -6 }}>
-          {ACTIONS.map(([icon, so, en, to], i) => { const label = tr(so, en); return (
-            <Pressable key={label} onPress={() => { tap(i === 0 ? 'medium' : 'light'); router.push(to); }} accessibilityRole="button" accessibilityLabel={label}
-              style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 8, opacity: pressed ? 0.6 : 1 })}>
-              <View style={{ width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', backgroundColor: i === 0 ? t.ink : t.surface2 }}>
-                <Icon name={icon} size={23} color={i === 0 ? '#FFFFFF' : t.ink} width={1.8} />
+          {/* one quiet search */}
+          <Pressable onPress={() => { tap(); router.push('/raadi'); }} accessibilityRole="search" accessibilityLabel={tr('Raadi', 'Search')}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, paddingHorizontal: 16, borderRadius: Radius.pill, backgroundColor: t.surface2, opacity: pressed ? 0.7 : 1 })}>
+            <Icon name="search" size={18} color={t.muted} width={2} />
+            <Text style={{ fontSize: 15.5, color: t.muted }}>{tr('Raadi olole, munaasabad ama war', 'Search campaigns, events or news')}</Text>
+          </Pressable>
+
+          {/* four clear choices */}
+          <View>
+            {ACTIONS.map(([icon, [so, en], [sso, sen], to], i) => (
+              <Pressable key={so} onPress={() => { tap(i === 0 ? 'medium' : 'light'); router.push(to); }} accessibilityRole="button" accessibilityLabel={tr(so, en)} accessibilityHint={tr(sso, sen)}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 13, borderTopWidth: i ? 1 : 0, borderTopColor: t.line, opacity: pressed ? 0.55 : 1 })}>
+                <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: i === 0 ? t.ink : t.surface2 }}>
+                  <Icon name={icon} size={21} color={i === 0 ? t.bg : t.ink} width={1.8} />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={{ fontSize: 17, fontWeight: '600', color: t.ink }}>{tr(so, en)}</Text>
+                  <Text numberOfLines={2} style={{ fontSize: 14, lineHeight: 19, color: t.muted }}>{tr(sso, sen)}</Text>
+                </View>
+                <Icon name="chevron" size={16} color={t.muted} width={1.8} />
+              </Pressable>
+            ))}
+          </View>
+
+          {/* at most one suggestion */}
+          {next === 'country' ? <CountryPrompt /> : next === 'plan' ? (
+            <Suggestion icon="calendar" title={tr('Ka dhig deeqdaada mid joogto ah', 'Make your giving regular')}
+              text={tr('Bil walba, Jimce walba ama habeennada Ramadaan — waan ku xusuusinaynaa.', 'Monthly, on Fridays or the nights of Ramadan — we’ll remind you.')} to="/qorshe" />
+          ) : next === 'impact' ? (
+            <Suggestion icon="sparkle" title={tr('Eeg saamaynta deeqdaada', 'See your impact')}
+              text={tr('Ololayaasha aad taageertay iyo waxa lacagtaadu qabatay.', 'The campaigns you backed and what your money did.')} to="/saamayn" />
+          ) : null}
+
+          {error ? <Notice tone="warn" text={error} /> : null}
+
+          {/* the latest photos and proofs of work */}
+          {data?.updates.length ? <StoriesRow updates={data.updates} country={code} /> : null}
+
+          {/* the campaigns now */}
+          <View style={{ gap: 14 }}>
+            <SectionHead title={tr('Mashaariicda hadda', 'Projects now')} action={open.length ? tr('Dhammaan', 'See all') : undefined} onAction={() => router.push('/ololeyaasha')} />
+            {loading ? <Skeleton h={260} r={Radius.lg} /> : open.length ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={292} decelerationRate="fast"
+                contentContainerStyle={{ gap: 12, paddingRight: Space.xl }} style={{ marginRight: -Space.xl }}>
+                {open.map((c) => <CampaignCard key={c.campaign_id} c={c} wide />)}
+              </ScrollView>
+            ) : (
+              <Text style={{ fontSize: 15, lineHeight: 22, color: t.muted }}>
+                {tr('Weli olole furan ma jiro. Marka mid la furo, halkan ayuu ka muuqanayaa — inta la ururiyay iyo halka ay lacagtu tagto.', 'No open campaign yet. When one opens it appears here — what’s raised and where the money goes.')}
+              </Text>
+            )}
+          </View>
+
+          {/* the community's money, in the open */}
+          {raised ? (
+            <View style={{ gap: 14 }}>
+              <SectionHead title={tr('Lacagta bulshada', 'The community’s money')} />
+              <View style={{ flexDirection: 'row', gap: 16 }}>
+                <Figure label={tr('La helay', 'Raised')} value={raised} sub={`${gifts} ${tr('tabaruc', 'gifts')}`} />
+                <Figure label={tr('La bixiyay', 'Spent')} value={spent} sub={tr('la ansixiyay', 'approved')} />
+                <Figure label={tr('Haraaga', 'Balance')} value={raised - spent} sub={`${camps.length} ${tr('olole', 'campaigns')}`} />
               </View>
-              <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '500', color: t.ink }}>{label}</Text>
-            </Pressable>
-          ); })}
-        </View>
-
-        <CountryPrompt />
-
-        {/* someone who has given: what their giving did */}
-        {receipts.list().length || profile ? (
-          <Pressable onPress={() => { tap(); router.push('/saamayn'); }} accessibilityRole="button"
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: Radius.xl, backgroundColor: t.surface2, opacity: pressed ? 0.7 : 1 })}>
-            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.ink, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="sparkle" size={21} color="#FFFFFF" width={1.8} />
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 16, fontWeight: '600', color: t.ink }}>{tr('Saamaynta deeqdaada', 'Your impact')}</Text>
-              <Text style={{ fontSize: 13.5, color: t.muted }}>{tr('Ololayaasha aad taageertay iyo waxa lacagtaadu qabatay', 'Campaigns you backed and what your money did')}</Text>
-            </View>
-            <Icon name="chevron" size={16} color={t.muted} width={1.8} />
-          </Pressable>
-        ) : null}
+          ) : null}
 
-        {error ? <Notice tone="warn" text={`${error} Hoos u jiid si aad mar kale isugu daydo.`} /> : null}
-
-        {/* the open ledger */}
-        {loading ? <Skeleton h={60} /> : raised ? (
-          <View style={{ flexDirection: 'row', gap: 16 }}>
-            <Figure label={tr('La helay', 'Raised')} value={raised} sub={`${gifts} ${tr('tabaruc', 'gifts')}`} />
-            <Figure label={tr('La bixiyay', 'Spent')} value={spent} sub={tr('la ansixiyay', 'approved')} />
-            <Figure label={tr('Haraaga', 'Balance')} value={raised - spent} sub={`${camps.length} ${tr('olole', 'campaigns')}`} />
-          </View>
-        ) : null}
-
-        {/* campaigns */}
-        <View style={{ gap: 14 }}>
-          <SectionHead title={tr('Mashaariicda hadda', 'Projects now')} action={tr('Dhammaan', 'See all')} onAction={() => router.push('/ololeyaasha')} />
-          {loading ? <Skeleton h={300} r={Radius.lg} /> : open.length ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={292} decelerationRate="fast"
-              contentContainerStyle={{ gap: 12, paddingRight: Space.xl }} style={{ marginRight: -Space.xl }}>
-              {open.map((c) => <CampaignCard key={c.campaign_id} c={c} wide />)}
-            </ScrollView>
-          ) : <Empty icon="flag" title={tr('Ololaha ugu horreeya ayaa dhawaan furmaya', 'The first campaign opens soon')} text={tr('Olole kasta wuxuu muujinayaa inta la ururiyay, bixiyayaasha iyo kharash kasta oo la ansixiyay.', 'Every campaign shows what was raised, who gave and every approved expense.')} />}
-        </View>
-
-        {/* regular giving: the single biggest thing for a community's work */}
-        {!givingPlan() ? (
-          <Pressable onPress={() => { tap(); router.push('/qorshe'); }} accessibilityRole="button"
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: Radius.xl, borderWidth: 1.5, borderColor: t.line2, opacity: pressed ? 0.7 : 1 })}>
-            <Icon name="calendar" size={22} color={t.ink} width={1.8} />
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 16, fontWeight: '600', color: t.ink }}>{tr('Deeq joogto ah — xitaa mid yar', 'Give regularly — even a little')}</Text>
-              <Text style={{ fontSize: 13.5, color: t.muted }}>{tr('Bil walba, Jimce walba ama habeennada Ramadaan', 'Monthly, every Friday or the nights of Ramadan')}</Text>
-            </View>
-            <Icon name="chevron" size={16} color={t.muted} width={1.8} />
-          </Pressable>
-        ) : null}
-
-        {/* what's on: the next events, the person's country first */}
-        {(() => {
-          const next = mineFirst((data?.events || []).filter((e) => eventEnd(e) >= new Date()), code).slice(0, 3);
-          return next.length ? (
+          {/* what's on */}
+          {events.length ? (
             <View style={{ gap: 4 }}>
               <SectionHead title={tr('Munaasabadaha soo socda', 'Upcoming events')} action={tr('Dhammaan', 'See all')} onAction={() => router.push('/munaasabado')} />
-              <View>{next.map((e, i) => <EventCard key={e.id} e={e} first={i === 0} />)}</View>
+              <View>{events.map((e, i) => <EventCard key={e.id} e={e} first={i === 0} />)}</View>
             </View>
-          ) : null;
-        })()}
+          ) : null}
 
-        {/* latest gifts */}
-        {data?.gifts.length ? (
-          <View style={{ gap: 4 }}>
-            <SectionHead title={tr('Tabarucyadii ugu dambeeyay', 'Latest gifts')} />
-            <View>{data.gifts.map((g, i) => <GiftRow key={g.id} g={g} sub={titles[g.campaign_id]} first={i === 0} />)}</View>
-          </View>
-        ) : null}
-      </View>
+          {/* people giving */}
+          {data?.gifts.length ? (
+            <View style={{ gap: 4 }}>
+              <SectionHead title={tr('Tabarucyadii ugu dambeeyay', 'Latest gifts')} />
+              <View>{data.gifts.map((g, i) => <GiftRow key={g.id} g={g} sub={titles[g.campaign_id]} first={i === 0} />)}</View>
+            </View>
+          ) : null}
+        </View>
     </Screen>
+  );
+}
+
+/** The one suggestion card: icon, a short title, one line, and where it goes. */
+function Suggestion({ icon, title, text, to }: { icon: IconName; title: string; text: string; to: Href }) {
+  const t = useTheme();
+  return (
+    <Pressable onPress={() => { tap(); router.push(to); }} accessibilityRole="button" accessibilityLabel={title}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: Radius.xl, backgroundColor: t.surface2, opacity: pressed ? 0.7 : 1 })}>
+      <Icon name={icon} size={22} color={t.ink} width={1.8} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Txt v="h3">{title}</Txt>
+        <Text style={{ fontSize: 14, lineHeight: 19, color: t.muted }}>{text}</Text>
+      </View>
+      <Icon name="chevron" size={16} color={t.muted} width={1.8} />
+    </Pressable>
   );
 }
 

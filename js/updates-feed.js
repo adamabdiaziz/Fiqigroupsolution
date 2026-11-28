@@ -20,6 +20,7 @@ const el = (tag, props = {}, ...kids) => {
 };
 
 export const photoUrl = (path) => supabase.storage.from('olole-sawirro').getPublicUrl(path).data.publicUrl;
+export const clipUrl = (path) => supabase.storage.from('olole-muuqaal').getPublicUrl(path).data.publicUrl;
 
 /** Full-screen photo viewer; Esc or tap to close. */
 function viewPhoto(src) {
@@ -95,6 +96,8 @@ export function updateItem(u, { showCampaign = false } = {}) {
     return el('button', { type: 'button', className: 'uf-ph', 'aria-label': 'Weyneey sawirka', onclick: () => viewPhoto(src) },
       el('img', { src, alt: '', loading: 'lazy' }));
   });
+  // Clips load only when played (preload=metadata): data is dear for many visitors.
+  const clips = (u.videos || []).map((p) => el('video', { src: clipUrl(p), controls: true, preload: 'metadata', playsInline: true }));
   return el('article', { className: 'uf-item' + (proof ? ' uf-proof' : '') },
     el('div', { className: 'uf-dot', 'aria-hidden': 'true' }),
     el('div', { className: 'uf-main' },
@@ -106,6 +109,7 @@ export function updateItem(u, { showCampaign = false } = {}) {
       showCampaign ? el('a', { className: 'uf-camp', href: `olole.html?olole=${encodeURIComponent(u.campaign_slug)}`, textContent: u.campaign_title }) : null,
       u.body ? el('div', { className: 'uf-body' }, u.body.split(/\n{2,}/).map((p) => el('p', { textContent: p.trim() }))) : null,
       photos.length ? el('div', { className: 'uf-photos' + (photos.length === 1 ? ' uf-one' : '') }, photos) : null,
+      clips.length ? el('div', { className: 'uf-clips' }, clips) : null,
       el('p', { className: 'uf-by' },
         document.createTextNode(`Waxaa qoray ${u.author_name || 'xubin'}`),
         proof && u.confirmed_by_name ? el('b', { textContent: ` · waxaa xaqiijiyay ${u.confirmed_by_name}` }) : null),

@@ -15,7 +15,7 @@ export const ZERO: Counts = { duco: 0, mahad: 0, jacayl: 0 };
 export const KINDS = (): [Kind, string, string][] => [['duco', '🤲', tr('Duco', 'Du’a')], ['mahad', '🙏', tr('Mahadsanid', 'Thanks')], ['jacayl', '❤️', tr('Jacayl', 'Love')]];
 
 /** A version-4 style id; not a secret, only "the same phone as before". */
-function newId() {
+export function newId() {
   const hex = Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16));
   hex[12] = '4';
   hex[16] = ((parseInt(hex[16], 16) & 0x3) | 0x8).toString(16);

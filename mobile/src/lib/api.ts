@@ -33,6 +33,8 @@ export type Update = {
   id: string; campaign_id: string; campaign_slug: string; campaign_title: string; kind: 'war' | 'dhammays'; title: string; body: string | null;
   photos: string[] | null; happened_on: string | null; location: string | null; author_name: string | null; confirmed_by_name: string | null; created_at: string;
   country: string | null;
+  /** Short clips (olole-muuqaal bucket). */
+  videos: string[] | null;
 };
 export type Support = { id: string; campaign_id: string; name: string; message: string; created_at: string };
 export type Org = {
@@ -79,6 +81,17 @@ export async function getUpdates(limit = 10) {
   return must(await supabase.from('campaign_updates_public').select('*').order('created_at', { ascending: false }).limit(limit)) as Update[];
 }
 
+export type SupportWord = Support & { campaign_slug: string };
+export async function getSupportWords(limit = 30) {
+  return must(await supabase.from('support_public').select('*').order('created_at', { ascending: false }).limit(limit)) as SupportWord[];
+}
+
+/** Every gift received in the last `weeks` weeks — just the amount and the day, for the community chart. */
+export async function getPulse(weeks = 8) {
+  const since = new Date(Date.now() - weeks * 7 * 864e5).toISOString().slice(0, 10);
+  return must(await supabase.from('contributions_public').select('amount, received_on').gte('received_on', since).limit(5000)) as { amount: number; received_on: string }[];
+}
+
 export async function getOrg() {
   return must(await supabase.from('org_settings')
     .select('org_name, tagline, phone, whatsapp, email, address, evc_number, zaad_number, sahal_number, edahab_number, hawala_details, bank_details, payment_note, online_payments_enabled, online_payment_note, nisab_usd')
@@ -108,6 +121,9 @@ export async function getWells() {
 }
 
 /** Public file URL for a storage path (campaign covers, update photos). */
+/** A news clip's public address. */
+export const clipFile = (path: string) => publicFile(path, 'olole-muuqaal')!;
+
 export function publicFile(path?: string | null, bucket = 'olole-sawirro') {
   if (!path) return null;
   if (/^https?:\/\//.test(path)) return path;

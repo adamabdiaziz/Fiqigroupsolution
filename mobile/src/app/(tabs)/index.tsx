@@ -1,43 +1,42 @@
 /**
- * Hoyga — calm, and it tells you what you can do:
- *   header        the mark and the name — nothing else (account, country and
- *                 settings live in Aniga; the first-time country question is
- *                 the one suggestion below)
- *   greeting      "Asc, Amina" and one question: what would you like to do?
- *   search        one quiet search bar for campaigns, events and news
- *   actions       four clear choices, each with a line saying what it does
- *   next step     at most ONE suggestion, the most useful for this person:
- *                 choose your country → see your impact → give regularly
- *   then, only when there is something to show: stories, the community's
- *   money, the campaigns now, events, and the latest gifts.
- * No decorative photograph: the campaigns bring their own pictures.
+ * Hoyga — the community's home, scrolled like a social feed:
+ *   header      the mark and the name
+ *   greeting    a soft hello for the time of day ("Subax wanaagsan, Amina")
+ *   stories     round photos of the latest news
+ *   actions     four small doors: give, ask for help, volunteer, zakat
+ *   pulse       eight weeks of gifts as bars, and how much already reached
+ *               the projects
+ *   feed        news with photos and clips, new projects, milestones, this
+ *               week's givers, events, words of support — with ONE gentle
+ *               suggestion slotted in after the second post
  */
 import { Image } from 'expo-image';
 import { type Href, router } from 'expo-router';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CampaignCard, CountUp, GiftRow } from '@/components/campaign';
 import { CountryPrompt } from '@/components/country';
-import { EventCard } from '@/components/events';
+import { buildFeed, Feed, Pulse, weekly } from '@/components/feed';
 import { StoriesRow } from '@/components/stories';
 import { MaxWidth, Radius, Space } from '@/constants/theme';
-import { eventEnd, getCampaigns, getEvents, getRecentGifts, getUpdates, useLoad } from '@/lib/api';
-import { mineFirst, useCountry } from '@/lib/country';
+import { getCampaigns, getEvents, getPulse, getRecentGifts, getSupportWords, getUpdates, useLoad } from '@/lib/api';
+import { useCountry } from '@/lib/country';
 import { tr } from '@/lib/i18n';
 import { receipts } from '@/lib/prefs';
 import { givingPlan } from '@/lib/push';
+import { useCounts } from '@/lib/reactions';
 import { useSession } from '@/lib/session';
 import { Icon, type IconName } from '@/ui/icon';
-import { Notice, Screen, SectionHead, Skeleton, tap, Txt, useTheme } from '@/ui/kit';
+import { Notice, Screen, Skeleton, tap, Txt, useTheme } from '@/ui/kit';
 
-// [icon, title (so, en), what it does (so, en), where]
-const ACTIONS: [IconName, [string, string], [string, string], Href][] = [
-  ['heart', ['Bixi deeq', 'Give'], ['Taageer mashruuc furan — rasiid ayaad helaysaa', 'Support an open project — you get a receipt'], '/ololeyaasha'],
-  ['hand', ['Codso caawimaad', 'Ask for help'], ['Caafimaad, cunto, hoy — guddiga ayaa eegaya', 'Health, food, shelter — the committee reviews it'], '/caawimaad'],
-  ['people', ['Noqo mutadawac', 'Volunteer'], ['Waqtigaaga iyo xirfaddaada ayaa nolol beddela', 'Your time and skills change lives'], '/mutadawac'],
-  ['calc', ['Xisaabi zakada', 'Work out your zakat'], ['Ogow inta laga rabo, kuna bixi meel la xisaabtamo', 'Know what’s due and give where it’s accounted for'], '/zakat'],
+// [icon, label (so, en), where]
+const ACTIONS: [IconName, [string, string], Href][] = [
+  ['heart', ['Bixi deeq', 'Give'], '/ololeyaasha'],
+  ['hand', ['Caawimaad', 'Get help'], '/caawimaad'],
+  ['people', ['Mutadawac', 'Volunteer'], '/mutadawac'],
+  ['calc', ['Zakada', 'Zakat'], '/zakat'],
 ];
+const SHOWN = 14;
 
 export default function Home() {
   const t = useTheme();
@@ -45,125 +44,94 @@ export default function Home() {
   const { profile } = useSession();
   const { code, settled } = useCountry();
   const { data, loading, refreshing, refresh, error } = useLoad(async () => {
-    const [camps, gifts, updates, events] = await Promise.all([getCampaigns(), getRecentGifts(4), getUpdates(60).catch(() => []), getEvents().catch(() => [])]);
-    return { camps, gifts, updates, events };
-  }, [], 'hoyga');
+    const soft = <T,>(p: Promise<T>, empty: T) => p.catch(() => empty);
+    const [camps, gifts, updates, events, words, pulse] = await Promise.all([
+      getCampaigns(), soft(getRecentGifts(40), []), soft(getUpdates(40), []), soft(getEvents(), []), soft(getSupportWords(20), []), soft(getPulse(8), []),
+    ]);
+    return { camps, gifts, updates, events, words, pulse };
+  }, [], 'hoyga-feed');
 
   const camps = data?.camps || [];
   const raised = camps.reduce((s, c) => s + Number(c.total_raised || 0), 0);
   const spent = camps.reduce((s, c) => s + Number(c.total_spent || 0), 0);
-  const gifts = camps.reduce((s, c) => s + Number(c.contributor_count || 0), 0);
-  // Open campaigns first, then the best-funded — the person's country before the rest.
-  const open = mineFirst([...camps].sort((a, b) => (a.status === 'furan' ? 0 : 1) - (b.status === 'furan' ? 0 : 1) || Number(b.total_raised) - Number(a.total_raised)), code).slice(0, 6);
-  const titles = Object.fromEntries(camps.map((c) => [c.campaign_id, c.title]));
-  const events = mineFirst((data?.events || []).filter((e) => eventEnd(e) >= new Date()), code).slice(0, 3);
-  const first = profile?.full_name.split(' ')[0];
-  const hasGiven = receipts.list().length > 0;
+  const posts = data ? buildFeed(data, code) : [];
+  const counts = useCounts((data?.updates || []).map((u) => u.id));
 
-  // One suggestion at a time — the most useful for this person right now.
-  const next = !settled ? 'country' : hasGiven && !givingPlan() ? 'plan' : hasGiven ? 'impact' : null;
+  const first = profile?.full_name.split(' ')[0];
+  const hour = new Date().getHours();
+  const hello = hour < 12 ? tr('Subax wanaagsan', 'Good morning') : hour < 17 ? tr('Galab wanaagsan', 'Good afternoon') : tr('Habeen wanaagsan', 'Good evening');
+  const hasGiven = receipts.list().length > 0;
+  const suggestion = !settled ? <CountryPrompt />
+    : hasGiven && !givingPlan() ? <Suggestion icon="calendar" title={tr('Ka dhig deeqdaada mid joogto ah', 'Make your giving regular')} text={tr('Bil walba, Jimce walba ama habeennada Ramadaan — waan ku xusuusinaynaa.', 'Monthly, on Fridays or in Ramadan — we’ll remind you.')} to="/qorshe" />
+      : hasGiven ? <Suggestion icon="sparkle" title={tr('Eeg saamaynta deeqdaada', 'See your impact')} text={tr('Ololayaasha aad taageertay iyo waxa lacagtaadu qabatay.', 'The projects you backed and what your money did.')} to="/saamayn" />
+        : null;
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh} pad={false}>
-        <View style={{ width: '100%', maxWidth: MaxWidth, alignSelf: 'center', paddingTop: ins.top + 10, paddingHorizontal: Space.xl, gap: 28 }}>
-          {/* header: the mark and the name */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 40 }}>
-            <Image source={require('@/assets/images/mark.png')} style={{ width: 30, height: 30 }} contentFit="contain" />
-            <Text style={{ fontSize: 19, fontWeight: '700', color: t.ink, letterSpacing: -0.3 }}>Fiqi Group</Text>
-          </View>
+      <View style={{ width: '100%', maxWidth: MaxWidth, alignSelf: 'center', paddingTop: ins.top + 10, paddingHorizontal: Space.xl, gap: 24 }}>
+        {/* header */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 40 }}>
+          <Image source={require('@/assets/images/mark.png')} style={{ width: 30, height: 30 }} contentFit="contain" />
+          <Text style={{ fontSize: 19, fontWeight: '700', color: t.ink, letterSpacing: -0.3 }}>Fiqi Group</Text>
+        </View>
 
-          {/* greeting + the one question */}
-          <View style={{ gap: 6 }}>
-            <Text style={{ fontSize: 15, color: t.muted }}>{first ? tr(`Asc, ${first}`, `Hi, ${first}`) : tr('Ku soo dhawoow', 'Welcome')}</Text>
-            <Text style={{ fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.6, color: t.ink }}>{tr('Maxaad maanta rabtaa?', 'What would you like to do today?')}</Text>
-          </View>
+        {/* a soft hello */}
+        <View style={{ gap: 4 }}>
+          <Text style={{ fontSize: 26, lineHeight: 32, fontWeight: '700', letterSpacing: -0.5, color: t.ink }}>{first ? `${hello}, ${first}` : hello}</Text>
+          <Text style={{ fontSize: 15.5, lineHeight: 22, color: t.muted }}>{tr('Waa kuwan wararka bulshadaada — iyo meelaha aad gacan ka geysan karto.', 'Here’s what’s happening in your community — and where you can help.')}</Text>
+        </View>
 
-          {/* one quiet search */}
-          <Pressable onPress={() => { tap(); router.push('/raadi'); }} accessibilityRole="search" accessibilityLabel={tr('Raadi', 'Search')}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, paddingHorizontal: 16, borderRadius: Radius.pill, backgroundColor: t.surface2, opacity: pressed ? 0.7 : 1 })}>
-            <Icon name="search" size={18} color={t.muted} width={2} />
-            <Text style={{ fontSize: 15.5, color: t.muted }}>{tr('Raadi olole, munaasabad ama war', 'Search campaigns, events or news')}</Text>
-          </Pressable>
+        {data?.updates.length ? <StoriesRow updates={data.updates} country={code} /> : null}
 
-          {/* four clear choices */}
-          <View>
-            {ACTIONS.map(([icon, [so, en], [sso, sen], to], i) => (
-              <Pressable key={so} onPress={() => { tap(i === 0 ? 'medium' : 'light'); router.push(to); }} accessibilityRole="button" accessibilityLabel={tr(so, en)} accessibilityHint={tr(sso, sen)}
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 13, borderTopWidth: i ? 1 : 0, borderTopColor: t.line, opacity: pressed ? 0.55 : 1 })}>
-                <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: i === 0 ? t.ink : t.surface2 }}>
-                  <Icon name={icon} size={21} color={i === 0 ? t.bg : t.ink} width={1.8} />
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={{ fontSize: 17, fontWeight: '600', color: t.ink }}>{tr(so, en)}</Text>
-                  <Text numberOfLines={2} style={{ fontSize: 14, lineHeight: 19, color: t.muted }}>{tr(sso, sen)}</Text>
-                </View>
-                <Icon name="chevron" size={16} color={t.muted} width={1.8} />
-              </Pressable>
-            ))}
-          </View>
-
-          {/* at most one suggestion */}
-          {next === 'country' ? <CountryPrompt /> : next === 'plan' ? (
-            <Suggestion icon="calendar" title={tr('Ka dhig deeqdaada mid joogto ah', 'Make your giving regular')}
-              text={tr('Bil walba, Jimce walba ama habeennada Ramadaan — waan ku xusuusinaynaa.', 'Monthly, on Fridays or the nights of Ramadan — we’ll remind you.')} to="/qorshe" />
-          ) : next === 'impact' ? (
-            <Suggestion icon="sparkle" title={tr('Eeg saamaynta deeqdaada', 'See your impact')}
-              text={tr('Ololayaasha aad taageertay iyo waxa lacagtaadu qabatay.', 'The campaigns you backed and what your money did.')} to="/saamayn" />
-          ) : null}
-
-          {error ? <Notice tone="warn" text={error} /> : null}
-
-          {/* the latest photos and proofs of work */}
-          {data?.updates.length ? <StoriesRow updates={data.updates} country={code} /> : null}
-
-          {/* the campaigns now */}
-          <View style={{ gap: 14 }}>
-            <SectionHead title={tr('Mashaariicda hadda', 'Projects now')} action={open.length ? tr('Dhammaan', 'See all') : undefined} onAction={() => router.push('/ololeyaasha')} />
-            {loading ? <Skeleton h={260} r={Radius.lg} /> : open.length ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={292} decelerationRate="fast"
-                contentContainerStyle={{ gap: 12, paddingRight: Space.xl }} style={{ marginRight: -Space.xl }}>
-                {open.map((c) => <CampaignCard key={c.campaign_id} c={c} wide />)}
-              </ScrollView>
-            ) : (
-              <Text style={{ fontSize: 15, lineHeight: 22, color: t.muted }}>
-                {tr('Weli olole furan ma jiro. Marka mid la furo, halkan ayuu ka muuqanayaa — inta la ururiyay iyo halka ay lacagtu tagto.', 'No open campaign yet. When one opens it appears here — what’s raised and where the money goes.')}
-              </Text>
-            )}
-          </View>
-
-          {/* the community's money, in the open */}
-          {raised ? (
-            <View style={{ gap: 14 }}>
-              <SectionHead title={tr('Lacagta bulshada', 'The community’s money')} />
-              <View style={{ flexDirection: 'row', gap: 16 }}>
-                <Figure label={tr('La helay', 'Raised')} value={raised} sub={`${gifts} ${tr('tabaruc', 'gifts')}`} />
-                <Figure label={tr('La bixiyay', 'Spent')} value={spent} sub={tr('la ansixiyay', 'approved')} />
-                <Figure label={tr('Haraaga', 'Balance')} value={raised - spent} sub={`${camps.length} ${tr('olole', 'campaigns')}`} />
+        {/* four small doors */}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          {ACTIONS.map(([icon, [so, en], to], i) => (
+            <Pressable key={so} onPress={() => { tap(i === 0 ? 'medium' : 'light'); router.push(to); }} accessibilityRole="button" accessibilityLabel={tr(so, en)}
+              style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 8, opacity: pressed ? 0.6 : 1 })}>
+              <View style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: i === 0 ? t.ink : t.surface2 }}>
+                <Icon name={icon} size={23} color={i === 0 ? '#FFFFFF' : t.ink} width={1.8} />
               </View>
-            </View>
-          ) : null}
+              <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '500', color: t.ink }}>{tr(so, en)}</Text>
+            </Pressable>
+          ))}
+        </View>
 
-          {/* what's on */}
-          {events.length ? (
-            <View style={{ gap: 4 }}>
-              <SectionHead title={tr('Munaasabadaha soo socda', 'Upcoming events')} action={tr('Dhammaan', 'See all')} onAction={() => router.push('/munaasabado')} />
-              <View>{events.map((e, i) => <EventCard key={e.id} e={e} first={i === 0} />)}</View>
-            </View>
-          ) : null}
+        {error ? <Notice tone="warn" text={error} /> : null}
 
-          {/* people giving */}
-          {data?.gifts.length ? (
-            <View style={{ gap: 4 }}>
-              <SectionHead title={tr('Tabarucyadii ugu dambeeyay', 'Latest gifts')} />
-              <View>{data.gifts.map((g, i) => <GiftRow key={g.id} g={g} sub={titles[g.campaign_id]} first={i === 0} />)}</View>
+        {/* the community at a glance (once there is any money to show) */}
+        {loading ? <Skeleton h={190} r={Radius.xl} /> : data && (raised || data.pulse.length) ? (
+          <Pulse weeks={weekly(data.pulse, 8)} raised={raised} spent={spent} gifts={data.pulse.length}
+            projects={camps.filter((c) => c.status === 'furan').length} done={data.updates.filter((u) => u.kind === 'dhammays').length} />
+        ) : null}
+
+        {/* the feed */}
+        <View>
+          <Txt v="h2">{tr('Bulshada', 'Community')}</Txt>
+          {loading ? (
+            <View style={{ gap: 18, paddingTop: 18 }}>{[0, 1].map((i) => <Skeleton key={i} h={320} r={Radius.lg} />)}</View>
+          ) : posts.length ? (
+            <Feed posts={posts.slice(0, SHOWN)} counts={counts} insert={suggestion} />
+          ) : (
+            <View style={{ paddingVertical: 20, gap: 16 }}>
+              <Text style={{ fontSize: 15, lineHeight: 22, color: t.muted }}>
+                {tr('Wararka mashaariicda — sawirro, muuqaallo iyo horumarka — halkan ayay ka soo muuqan doonaan.', 'News from the projects — photos, clips and progress — will appear here.')}
+              </Text>
+              {suggestion}
             </View>
+          )}
+          {posts.length > SHOWN ? (
+            <Pressable onPress={() => { tap(); router.push('/bulshada'); }} accessibilityRole="link"
+              style={({ pressed }) => ({ height: 48, borderRadius: Radius.pill, backgroundColor: t.surface2, alignItems: 'center', justifyContent: 'center', marginTop: 4, opacity: pressed ? 0.7 : 1 })}>
+              <Text style={{ fontSize: 15, fontWeight: '600', color: t.ink }}>{tr('Eeg wax badan', 'See more')}</Text>
+            </Pressable>
           ) : null}
         </View>
+      </View>
     </Screen>
   );
 }
 
-/** The one suggestion card: icon, a short title, one line, and where it goes. */
+/** The one suggestion slotted into the feed. */
 function Suggestion({ icon, title, text, to }: { icon: IconName; title: string; text: string; to: Href }) {
   const t = useTheme();
   return (
@@ -176,16 +144,5 @@ function Suggestion({ icon, title, text, to }: { icon: IconName; title: string; 
       </View>
       <Icon name="chevron" size={16} color={t.muted} width={1.8} />
     </Pressable>
-  );
-}
-
-function Figure({ label, value, sub }: { label: string; value: number; sub: string }) {
-  const t = useTheme();
-  return (
-    <View style={{ flex: 1, gap: 2 }}>
-      <Text style={{ fontSize: 13, color: t.muted }}>{label}</Text>
-      <CountUp value={value} style={{ fontSize: 22, fontWeight: '700', color: t.ink, letterSpacing: -0.4, fontVariant: ['tabular-nums'] }} />
-      <Text numberOfLines={1} style={{ fontSize: 12.5, color: t.muted }}>{sub}</Text>
-    </View>
   );
 }

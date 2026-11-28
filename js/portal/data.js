@@ -224,6 +224,19 @@ export async function receiptLink(stored) {
 
 export const coverUrl = (path) => supabase.storage.from('olole-sawirro').getPublicUrl(path).data.publicUrl;
 
+/** Short video clips on campaign news: uploaded as they are (no re-encoding in a browser), 50 MB at most. */
+export const CLIP_MAX = 50 * 1024 * 1024;
+export async function uploadClip(file, prefix) {
+  if (!file.type.startsWith('video/')) throw new Error(`"${file.name}" ma aha muuqaal.`);
+  if (file.size > CLIP_MAX) throw new Error(`"${file.name}" wuu ka weyn yahay 50 MB — gaabi muuqaalka (qiyaastii 1½ daqiiqo).`);
+  const ext = ({ 'video/quicktime': 'mov', 'video/webm': 'webm', 'video/3gpp': '3gp' })[file.type] || 'mp4';
+  const path = `${prefix}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from('olole-muuqaal').upload(path, file, { contentType: file.type, upsert: false });
+  if (error) throw error;
+  return path;
+}
+export const clipUrl = (path) => supabase.storage.from('olole-muuqaal').getPublicUrl(path).data.publicUrl;
+
 /* -------------------------------------------------------------- series */
 
 const MONTH = ['Jan', 'Feb', 'Mar', 'Abr', 'Maj', 'Jun', 'Luu', 'Ago', 'Seb', 'Okt', 'Nof', 'Dis'];

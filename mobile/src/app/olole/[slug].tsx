@@ -6,16 +6,16 @@
  * email. The green "give" button stays at the bottom.
  */
 import * as Clipboard from 'expo-clipboard';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { catIcon, Cover, GiftRow } from '@/components/campaign';
+import { MediaCarousel, mediaOf } from '@/components/media';
 import { Reactions } from '@/components/reactions';
 import { catColor, MaxWidth, Radius, Space } from '@/constants/theme';
-import { getCampaign, getOrg, publicFile, useLoad } from '@/lib/api';
+import { getCampaign, getOrg, useLoad } from '@/lib/api';
 import { SITE } from '@/lib/config';
 import { useCountry } from '@/lib/country';
 import { isEmail, money, moneyShort, soDate } from '@/lib/format';
@@ -168,11 +168,7 @@ export default function CampaignScreen() {
                   </View>
                   <Txt v="h3">{u.title}</Txt>
                   {u.body ? <Txt style={{ marginTop: 6 }}>{u.body}</Txt> : null}
-                  {u.photos?.length ? (
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
-                      {u.photos.slice(0, 4).map((p) => <Image key={p} source={{ uri: publicFile(p)! }} style={{ width: '48%', aspectRatio: 4 / 3, borderRadius: 14 }} contentFit="cover" />)}
-                    </View>
-                  ) : null}
+                  {mediaOf(u).length ? <View style={{ marginTop: 10 }}><MediaCarousel items={mediaOf(u)} ratio={4 / 3} /></View> : null}
                   <Txt v="small" style={{ marginTop: 8 }}>{[u.author_name ? `Waxaa qoray ${u.author_name}` : null, u.confirmed_by_name ? `waxaa xaqiijiyay ${u.confirmed_by_name}` : null].filter(Boolean).join(' · ')}</Txt>
                   <View style={{ marginTop: 10 }}><Reactions id={u.id} counts={counts[u.id]} /></View>
                 </Card>

@@ -25,7 +25,7 @@ export type Campaign = {
 };
 export type Gift = {
   id: string; campaign_id: string; campaign_slug: string; display_name: string; is_anonymous: boolean; amount: number;
-  currency: string; fund: string; received_on: string; created_at: string; dedication_kind: 'xus' | 'sharaf' | null; dedication_name: string | null;
+  currency: string; fund: string; received_on: string; created_at: string; dedication_kind: 'xus' | 'sharaf' | 'qurbaan' | null; dedication_name: string | null;
 };
 export type Spend = {
   id: string; campaign_id: string; title: string; description: string | null; amount: number; currency: string; fund: string;

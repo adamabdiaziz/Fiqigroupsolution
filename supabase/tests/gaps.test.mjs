@@ -98,5 +98,18 @@ await refuses('nor delete it', () => as(db, A, `delete from contributions where 
 ok('card gifts show in the public list', (await as(db, null, `select count(*)::int n from contributions_public where campaign_id = $1`, [camp]))[0].n >= 4);
 ok('the card setting starts off', (await one(`select card_payments_enabled from org_settings where id = 1`))?.card_payments_enabled !== true);
 
+console.log('seasons and qurbani');
+await as(db, X, `insert into contributions (campaign_id, donor_name, amount, dedication_kind, dedication_name) values ($1, 'Hodan Cali', 140, 'qurbaan', 'Cali Maxamed, Faadumo Xasan, Cabdi Nuur, Hodan Cali, Axmed Yuusuf, Amina Yusuf, Xaawo Cumar')`, [camp]);
+ok('a gift can be a qurbani for seven named people', (await one(`select count(*)::int n from contributions where dedication_kind = 'qurbaan'`)).n === 1);
+await refuses('a qurbani needs the names', () => as(db, X, `insert into contributions (campaign_id, donor_name, amount, dedication_kind) values ($1, 'Hodan', 70, 'qurbaan')`, [camp]), /dedication_pair|check/);
+await refuses('an unknown dedication is refused', () => as(db, X, `insert into contributions (campaign_id, donor_name, amount, dedication_kind, dedication_name) values ($1, 'Hodan', 70, 'kale', 'Xx')`, [camp]), /dedication_kind|check/);
+const night = (await svc(`insert into card_payments (reference_id, campaign_id, amount, donor_name, monthly, cadence, occurrences, starts_on) values ('KAAR-NIGHTS-001', $1, 10, 'Faadumo', true, 'daily', 10, '2027-02-27') returning cadence, occurrences`, [camp]))[0];
+ok('a ten-nights card plan is daily × 10', night.cadence === 'daily' && night.occurrences === 10);
+await refuses('a daily plan needs its number of days', () => svc(`insert into card_payments (reference_id, campaign_id, amount, donor_name, cadence) values ('KAAR-NIGHTS-002', $1, 10, 'Xx', 'daily')`, [camp]), /cadence_shape|check/);
+await refuses('at most 30 days', () => svc(`insert into card_payments (reference_id, campaign_id, amount, donor_name, cadence, occurrences) values ('KAAR-NIGHTS-003', $1, 10, 'Xx', 'daily', 31)`, [camp]), /check/);
+ok('older monthly card plans read as monthly', (await one(`select cadence from card_payments where reference_id = 'KAAR-TEST-0002'`)).cadence === 'monthly');
+await svc(`insert into card_payments (reference_id, campaign_id, amount, donor_name, dedication_kind, dedication_name) values ('KAAR-QURB-001', $1, 70, 'Hodan', 'qurbaan', 'Cali Maxamed')`, [camp]);
+ok('a qurbani can be paid by card', (await one(`select count(*)::int n from card_payments where dedication_kind = 'qurbaan'`)).n === 1);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

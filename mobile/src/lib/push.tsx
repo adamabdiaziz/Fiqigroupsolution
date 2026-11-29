@@ -287,6 +287,52 @@ export async function setGivingPlan(plan: Omit<GivingPlan, 'ids' | 'at'>, lang: 
   return saved;
 }
 
+/* ------------------------------------------- your money at work */
+
+/**
+ * Monthly givers get, once a month, a nudge to see what their giving did
+ * (the impact screen shows the real proofs of the projects they back).
+ * Research: monthly donors stay far longer when they see results.
+ */
+export async function scheduleImpactDigest(lang: 'so' | 'en') {
+  const N = await allowLocal().catch(() => null);
+  if (!N || getPref<string | null>('impact-digest', null)) return;
+  const id = await N.scheduleNotificationAsync({
+    content: {
+      title: lang === 'en' ? 'Your money at work' : 'Lacagtaada oo shaqaynaysa',
+      body: lang === 'en' ? 'See what your monthly gift did this month — photos and proof.' : 'Eeg waxa deeqdaada bishan qabatay — sawirro iyo caddaymo.',
+      data: { url: '/saamayn' },
+    },
+    trigger: { type: N.SchedulableTriggerInputTypes.MONTHLY, day: 28, hour: 18, minute: 0, channelId: 'xasuus' },
+  });
+  setPref('impact-digest', id);
+}
+
+/** Reminders for the ten nights / ten days when they are not paid automatically (no card). */
+export async function setSeasonReminders(p: { key: string; start: string; nights: number; amount: number; slug: string; title: string; hour: number }, lang: 'so' | 'en') {
+  const N = await allowLocal();
+  const old = getPref<string[]>(`season-${p.key}`, []);
+  for (const id of old) await N.cancelScheduledNotificationAsync(id).catch(() => {});
+  const ids: string[] = [];
+  const first = new Date(`${p.start}T00:00:00`);
+  for (let n = 0; n < p.nights; n++) {
+    const d = new Date(first);
+    d.setDate(first.getDate() + n);
+    d.setHours(p.hour, 0, 0, 0);
+    if (d.getTime() <= Date.now() + 60e3) continue;
+    ids.push(await N.scheduleNotificationAsync({
+      content: {
+        title: lang === 'en' ? `Night ${n + 1} of ${p.nights}` : `Habeenka ${n + 1}aad ee ${p.nights}-ka`,
+        body: lang === 'en' ? `Your ${p.amount} for ${p.title} — tap to give.` : `${p.amount}-ka ${p.title} — riix si aad u bixiso.`,
+        data: { url: `/bixi/${p.slug}?lacag=${p.amount}` },
+      },
+      trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: d, channelId: 'xasuus' },
+    }));
+  }
+  setPref(`season-${p.key}`, ids);
+  return ids.length;
+}
+
 /* ------------------------------------------------ 30 days of good */
 
 /**

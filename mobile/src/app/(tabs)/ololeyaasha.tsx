@@ -32,6 +32,7 @@ type Sort = 'furan' | 'dhow' | 'xiran';
 // [category as stored, label (so, en), icon] — "Aas" and "Mag / Diya" are the community's qaaraan.
 const CAUSES: [string, [string, string], IconName][] = [
   ['Zakada', ['Zakada', 'Zakat'], 'calc'],
+  ['Qurbaan', ['Qurbaan', 'Qurbani'], 'sparkle'],
   ['Biyo', ['Biyo', 'Water'], 'water'], ['Caafimaad', ['Caafimaad', 'Health'], 'heart'], ['Cunto', ['Cunto', 'Food'], 'inbox'],
   ['Abaar', ['Abaar', 'Drought'], 'inbox'], ['Waxbarasho', ['Waxbarasho', 'Education'], 'report'], ['Agoon iyo Carmal', ['Agoonta', 'Orphans'], 'people'],
   ['Hoy', ['Hoy', 'Shelter'], 'home'], ['Aas', ['Qaaraan', 'Qaaraan'], 'hand'], ['Nabad', ['Nabad', 'Peace'], 'shield'],

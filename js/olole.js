@@ -65,8 +65,8 @@ const initials = (name) =>
 /* ------------------------------------------------------------------ render */
 
 /** "Every gift doubled" — the live state of a sponsor's matching promise. */
-/** "xuska Cali" / "sharafta Hodan": a gift given in someone's name. */
-const dedLine = (g) => g.dedication_name ? `${g.dedication_kind === 'xus' ? 'xuska' : 'sharafta'} ${g.dedication_name}` : null;
+/** "xuska Cali" / "sharafta Hodan" / "qurbaanka Faadumo": a gift given in someone's name. */
+const dedLine = (g) => g.dedication_name ? `${({ xus: 'xuska', sharaf: 'sharafta', qurbaan: 'qurbaanka' })[g.dedication_kind] || 'sharafta'} ${g.dedication_name}` : null;
 
 /** What a gift of each size does — set per campaign by staff. */
 function impactList(c, pay, community) {

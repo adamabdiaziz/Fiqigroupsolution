@@ -12,6 +12,10 @@
  * When card payments are on: a switch between mobile money and
  * Card / Apple Pay / Google Pay (Stripe's checkout page), once or every
  * month — card first for people outside Somalia.
+ * ?kaar=1 opens on card, ?bil=1 on monthly, ?qurbaan=<names> makes the gift a
+ * qurbani for those names (every way to pay carries it). After a one-off
+ * card gift, the thank-you invites making it monthly (research: monthly
+ * givers stay ~80% vs ~32%).
  */
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -25,10 +29,10 @@ import { type Campaign, getCampaign, getMatches, getOrg, type Match, type Org, u
 import { digits, intlPhone, money, moneyShort } from '@/lib/format';
 import { contactFor, dialOf, flag, nameOf, useCountry } from '@/lib/country';
 import { getPref, receipts, setPref } from '@/lib/prefs';
-import { payByCard, rememberMonthly } from '@/lib/card';
-import { challenge, followCampaign, isFollowing, markGiven, pushMessage } from '@/lib/push';
+import { payByCard, rememberMonthly, type Cadence } from '@/lib/card';
+import { challenge, scheduleImpactDigest, followCampaign, isFollowing, markGiven, pushMessage } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
-import { tr } from '@/lib/i18n';
+import { tr, useLang } from '@/lib/i18n';
 import { Icon } from '@/ui/icon';
 import { Button, Card, Check, Empty, Field, Notice, Screen, Segmented, Skeleton, tap, Txt, useTheme } from '@/ui/kit';
 import { useToast } from '@/ui/toast';
@@ -68,7 +72,7 @@ async function poll(reference: string, stopped: () => boolean) {
 }
 
 export default function Give() {
-  const { slug, lacag, ururiye } = useLocalSearchParams<{ slug: string; lacag?: string; ururiye?: string }>();
+  const { slug, lacag, ururiye, kaar, bil, qurbaan } = useLocalSearchParams<{ slug: string; lacag?: string; ururiye?: string; kaar?: string; bil?: string; qurbaan?: string }>();
   const { data, loading } = useLoad(async () => {
     const [d, org] = await Promise.all([getCampaign(String(slug)), getOrg()]);
     const match = d ? (await getMatches(d.campaign.campaign_id).catch(() => []))[0] ?? null : null;
@@ -77,24 +81,25 @@ export default function Give() {
   if (loading) return <Screen top><Skeleton h={60} /><Skeleton h={200} r={20} /></Screen>;
   if (!data) return <Screen top><Empty icon="flag" title={tr('Ololahan lama helin', 'Campaign not found')} /></Screen>;
   if (data.c.status !== 'furan') return <Screen top><Empty icon="lock" title={tr('Ololahan waa xiran yahay', 'This campaign is closed')} text={tr('Tabaruc cusub ma qaato. Mahadsanid.', 'It no longer takes gifts. Thank you.')} /></Screen>;
-  return <Methods d={data} start={Number(lacag) || undefined} fundraiser={ururiye} />;
+  return <Methods d={data} start={Number(lacag) || undefined} fundraiser={ururiye} preferCard={kaar === '1'} monthly={bil === '1'} qurbaan={qurbaan?.trim() || undefined} />;
 }
 
 /** Mobile money (WaafiPay or the numbers), and — when it is on — card / Apple Pay / Google Pay. */
-function Methods({ d, start, fundraiser }: { d: { c: Campaign; zakat: boolean; org: Org | null; match: Match | null }; start?: number; fundraiser?: string }) {
+function Methods({ d, start, fundraiser, preferCard, monthly, qurbaan }: { d: { c: Campaign; zakat: boolean; org: Org | null; match: Match | null }; start?: number; fundraiser?: string; preferCard?: boolean; monthly?: boolean; qurbaan?: string }) {
   const t = useTheme();
   const { code } = useCountry();
   const card = !!d.org?.card_payments_enabled;
-  const [via, setVia] = useState<'mobile' | 'kaar'>(card && code && code !== 'SO' ? 'kaar' : 'mobile');
+  const [via, setVia] = useState<'mobile' | 'kaar'>(card && (preferCard || (code && code !== 'SO')) ? 'kaar' : 'mobile');
   const top = card ? <Segmented<'mobile' | 'kaar'> options={[['mobile', tr('Lacag mobile', 'Mobile money')], ['kaar', tr('Kaar · Apple/Google Pay', 'Card · Apple/Google Pay')]]} value={via} onChange={setVia} /> : null;
-  if (card && via === 'kaar') return <CardPay c={d.c} zakat={d.zakat} org={d.org!} start={start} match={d.match} fundraiser={fundraiser} top={top} />;
+  if (card && via === 'kaar') return <CardPay c={d.c} zakat={d.zakat} org={d.org!} start={start} match={d.match} fundraiser={fundraiser} top={top} monthly={monthly} qurbaan={qurbaan} />;
   return d.org?.online_payments_enabled
-    ? <Online c={d.c} zakat={d.zakat} org={d.org} start={start} match={d.match} fundraiser={fundraiser} top={top} />
-    : <Manual c={d.c} org={d.org} t={t} match={d.match} fundraiser={fundraiser} start={start} top={top} />;
+    ? <Online c={d.c} zakat={d.zakat} org={d.org} start={start} match={d.match} fundraiser={fundraiser} top={top} qurbaan={qurbaan} />
+    : <Manual c={d.c} org={d.org} t={t} match={d.match} fundraiser={fundraiser} start={start} top={top} qurbaan={qurbaan} />;
 }
 
 /* ================================================================== card */
-function CardPay({ c, zakat, org, start, match, fundraiser, top }: { c: Campaign; zakat: boolean; org: Org; start?: number; match: Match | null; fundraiser?: string; top: ReactNode }) {
+function CardPay({ c, zakat, org, start, match, fundraiser, top, monthly: startMonthly, qurbaan }: { c: Campaign; zakat: boolean; org: Org; start?: number; match: Match | null; fundraiser?: string; top: ReactNode; monthly?: boolean; qurbaan?: string }) {
+  const { lang } = useLang();
   const t = useTheme();
   const last = getPref<{ name: string; anon: boolean; email?: string } | null>('donor', null);
   const [amount, setAmount] = useState<number>(start && start >= 1 ? start : 25);
@@ -103,7 +108,8 @@ function CardPay({ c, zakat, org, start, match, fundraiser, top }: { c: Campaign
   const [name, setName] = useState(last?.name || '');
   const [anon, setAnon] = useState(last?.anon || false);
   const [email, setEmail] = useState(last?.email || '');
-  const [monthly, setMonthly] = useState(false);
+  const [cadence, setCadence] = useState<Cadence>(startMonthly && !qurbaan ? 'monthly' : 'once');
+  const monthly = cadence === 'monthly';
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [result, setResult] = useState<Awaited<ReturnType<typeof payByCard>> | null>(null);
@@ -116,12 +122,13 @@ function CardPay({ c, zakat, org, start, match, fundraiser, top }: { c: Campaign
     if (email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return setErr(tr('Iimaylku sax ma aha.', 'The email isn’t valid.'));
     setBusy(true);
     try {
-      const r = await payByCard({ campaign_id: c.campaign_id, amount, fund, donor_name: name.trim(), is_anonymous: anon, email: email.trim() || null, monthly, fundraiser: fundraiser || null });
+      const r = await payByCard({ campaign_id: c.campaign_id, amount, fund, donor_name: name.trim(), is_anonymous: anon, email: email.trim() || null, cadence, fundraiser: fundraiser || null,
+        ...(qurbaan ? { dedication_kind: 'qurbaan', dedication_name: qurbaan } : {}) });
       setPref('donor', { ...(getPref<Record<string, unknown>>('donor', {}) || {}), name: name.trim(), anon, email: email.trim(), amount });
       if (r.state === 'paid' || r.state === 'active') {
         tap('success');
         if (r.receipt_token) receipts.add({ token: r.receipt_token, title: c.title, amount, at: new Date().toISOString() });
-        if (r.state === 'active') rememberMonthly({ reference: r.reference, amount, title: c.title, slug: c.slug, at: new Date().toISOString() });
+        if (r.state === 'active') { rememberMonthly({ reference: r.reference, amount, title: c.title, slug: c.slug, at: new Date().toISOString(), cadence }); scheduleImpactDigest(lang).catch(() => {}); }
         if (challenge()) markGiven();
       }
       setResult(r);
@@ -141,6 +148,13 @@ function CardPay({ c, zakat, org, start, match, fundraiser, top }: { c: Campaign
         </Animated.View>
         {result.receipt_token ? <Button title={tr('Fur rasiidkaaga', 'Open your receipt')} icon="receipt" onPress={() => router.replace({ pathname: '/rasiid/[token]', params: { token: result.receipt_token! } })} />
           : <Notice text={tr('Rasiidku wuxuu soo muuqanayaa daqiiqad gudaheed — Stripe sidoo kale iimayl ayuu kuu soo diray.', 'Your receipt will appear within a minute — Stripe has also emailed you.')} />}
+        {result.state === 'paid' && !qurbaan ? (
+          <View style={{ gap: 10, padding: 16, borderRadius: Radius.xl, backgroundColor: t.surface2 }}>
+            <Txt v="h3">{tr(`Ka dhig ${money(amount)} bil walba?`, `Make it ${money(amount)} every month?`)}</Txt>
+            <Txt v="small">{tr(`Deeq joogto ah ayaa mashaariicda u ogolaata inay qorsheeyaan — ${money(amount * 12)} sannadkii. Waad joojin kartaa goor walba.`, `A regular gift lets projects plan ahead — ${money(amount * 12)} a year. Stop any time.`)}</Txt>
+            <Button title={tr('Haa, bil walba', 'Yes, every month')} icon="calendar" small onPress={() => { setCadence('monthly'); setResult(null); }} />
+          </View>
+        ) : null}
         <FollowAfterGift slug={c.slug} />
         <Button title={tr('Ku wadaag saaxiibbada', 'Share with friends')} kind="secondary" icon="share" onPress={() => router.push({ pathname: '/wadaag/[slug]', params: { slug: c.slug, deeq: '1' } })} />
       </Screen>
@@ -159,21 +173,32 @@ function CardPay({ c, zakat, org, start, match, fundraiser, top }: { c: Campaign
       <View style={{ gap: 12 }}>
         <Step n={1} title={tr('Qiimaha', 'Amount')} />
         <Text style={{ fontSize: 44, fontWeight: '700', letterSpacing: -1, color: ok ? t.ink : t.muted, textAlign: 'center', fontVariant: ['tabular-nums'] }}>{money(ok ? amount : 0)}{monthly ? <Text style={{ fontSize: 18, color: t.muted }}>{tr(' /bil', ' /mo')}</Text> : null}</Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {PRESETS.map((v) => {
-            const on = amount === v && !custom;
-            return (
-              <Pressable key={v} onPress={() => { tap(); setAmount(v); setCustom(''); }} accessibilityRole="radio" aria-checked={on}
-                style={{ flex: 1, minHeight: 50, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.ink : t.surface2 }}>
-                <Text style={{ fontSize: 17, fontWeight: '700', color: on ? '#FFFFFF' : t.ink }}>${v}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        <TextInput value={custom} onChangeText={(v) => { setCustom(v); setAmount(Number(v) || 0); }} keyboardType="decimal-pad" placeholder={tr('Qiime kale', 'Other amount')}
-          placeholderTextColor={t.muted} accessibilityLabel={tr('Qiime kale', 'Other amount')}
-          style={{ minHeight: 50, borderRadius: Radius.md, paddingHorizontal: 14, fontSize: 16, color: t.ink, backgroundColor: t.surface2 }} />
-        <Check label={tr('Bil walba si toos ah — waad joojin kartaa goor walba', 'Every month automatically — stop any time')} value={monthly} onChange={setMonthly} />
+        {/* a qurbani's price is the animals chosen — no other amounts */}
+        {qurbaan ? null : (
+          <>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {PRESETS.map((v) => {
+                const on = amount === v && !custom;
+                return (
+                  <Pressable key={v} onPress={() => { tap(); setAmount(v); setCustom(''); }} accessibilityRole="radio" aria-checked={on}
+                    style={{ flex: 1, minHeight: 50, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.ink : t.surface2 }}>
+                    <Text style={{ fontSize: 17, fontWeight: '700', color: on ? '#FFFFFF' : t.ink }}>${v}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <TextInput value={custom} onChangeText={(v) => { setCustom(v); setAmount(Number(v) || 0); }} keyboardType="decimal-pad" placeholder={tr('Qiime kale', 'Other amount')}
+              placeholderTextColor={t.muted} accessibilityLabel={tr('Qiime kale', 'Other amount')}
+              style={{ minHeight: 50, borderRadius: Radius.md, paddingHorizontal: 14, fontSize: 16, color: t.ink, backgroundColor: t.surface2 }} />
+          </>
+        )}
+        {qurbaan ? <Notice text={tr(`Qurbaanka: ${qurbaan}`, `Qurbani for: ${qurbaan}`)} /> : (
+          <View style={{ gap: 6 }}>
+            <Segmented<Cadence> options={[['once', tr('Hal mar', 'Once')], ['monthly', tr('Bil walba', 'Every month')]]} value={cadence} onChange={setCadence} />
+            <Txt v="small">{monthly ? tr(`${money(amount)} bil walba = ${money(amount * 12)} sannadkii · waad joojin kartaa goor walba (Aniga → Qorshaha deeqda)`, `${money(amount)} a month = ${money(amount * 12)} a year · stop any time (Me → Giving plan)`)
+              : tr('Deeq bil walba ah ayaa mashaariicda u ogolaata inay hore u qorsheeyaan.', 'A monthly gift lets projects plan ahead.')}</Txt>
+          </View>
+        )}
       </View>
 
       <View style={{ gap: 10 }}>
@@ -243,7 +268,7 @@ function Step({ n, title }: { n: number; title: string }) {
 }
 
 /* ================================================================ online */
-function Online({ c, zakat, org, start, match, fundraiser, top }: { c: Campaign; zakat: boolean; org: Org; start?: number; match: Match | null; fundraiser?: string; top?: ReactNode }) {
+function Online({ c, zakat, org, start, match, fundraiser, top, qurbaan }: { c: Campaign; zakat: boolean; org: Org; start?: number; match: Match | null; fundraiser?: string; top?: ReactNode; qurbaan?: string }) {
   const t = useTheme();
   const toast = useToast();
   const impact = (c.impact || []).filter((x) => x.amount >= 1 && x.amount <= 2000 && x.label).sort((a, b) => a.amount - b.amount).slice(0, 4);
@@ -256,9 +281,9 @@ function Online({ c, zakat, org, start, match, fundraiser, top }: { c: Campaign;
   const [name, setName] = useState(last?.name || '');
   const [anon, setAnon] = useState(last?.anon || false);
   const [phone, setPhone] = useState(last?.phone || '');
-  const [ded, setDed] = useState(false);
-  const [dedKind, setDedKind] = useState<'xus' | 'sharaf'>('xus');
-  const [dedName, setDedName] = useState('');
+  const [ded, setDed] = useState(!!qurbaan);
+  const [dedKind, setDedKind] = useState<'xus' | 'sharaf' | 'qurbaan'>(qurbaan ? 'qurbaan' : 'xus');
+  const [dedName, setDedName] = useState(qurbaan || '');
   const [err, setErr] = useState<string | null>(null);
   const [stage, setStage] = useState<'form' | 'wait' | 'done' | 'declined' | 'unsure'>('form');
   const [result, setResult] = useState<{ reference?: string; message?: string; receipt_token?: string; amount?: number }>({});
@@ -317,7 +342,8 @@ function Online({ c, zakat, org, start, match, fundraiser, top }: { c: Campaign;
         </Animated.View>
         {result.receipt_token ? <Button title={tr('Fur rasiidkaaga', 'Open your receipt')} icon="receipt" onPress={() => router.replace({ pathname: '/rasiid/[token]', params: { token: result.receipt_token! } })} /> : null}
         <FollowAfterGift slug={c.slug} />
-        <Button title={tr('Ka dhig deeq joogto ah', 'Make it a regular gift')} kind="secondary" icon="calendar" onPress={() => router.push({ pathname: '/qorshe', params: { slug: c.slug, lacag: String(result.amount ?? amount) } })} />
+        {org.card_payments_enabled ? <Button title={tr('Ka dhig bil walba (kaar, si toos ah)', 'Make it monthly (card, automatic)')} kind="secondary" icon="calendar" onPress={() => router.replace({ pathname: '/bixi/[slug]', params: { slug: c.slug, lacag: String(result.amount ?? amount), kaar: '1', bil: '1' } })} />
+          : <Button title={tr('Ka dhig deeq joogto ah', 'Make it a regular gift')} kind="secondary" icon="calendar" onPress={() => router.push({ pathname: '/qorshe', params: { slug: c.slug, lacag: String(result.amount ?? amount) } })} />}
         <Button title={tr('Eeg saamaynta deeqdaada', 'See your impact')} kind="secondary" icon="sparkle" onPress={() => router.replace('/saamayn')} />
         <Button title={tr('Ku wadaag saaxiibbada', 'Share with friends')} kind="secondary" icon="share" onPress={() => router.push({ pathname: '/wadaag/[slug]', params: { slug: c.slug, deeq: '1' } })} />
         <Card style={{ gap: 6 }}>
@@ -383,10 +409,10 @@ function Online({ c, zakat, org, start, match, fundraiser, top }: { c: Campaign;
       <Field label={tr('Lambarka telefoonka', 'Phone number')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="61 512 3456"
         hint={d ? `${wallet(d) || 'Lambar'} · +252 ${d.slice(0, 2)} ${d.slice(2, 5)} ${d.slice(5)}` : tr("Lambarka xisaabta lacagta ee aad ka bixinayso", "The mobile-money number you’re paying from")} />
       <Check label={tr('Ha muujin magacayga bogga dadweynaha', 'Don’t show my name publicly')} value={anon} onChange={setAnon} />
-      <Check label={tr('U bixi magaca qof kale (xus ama sharaf)', 'Give in someone’s name (memory or honour)')} value={ded} onChange={setDed} />
-      {ded ? (
+      {qurbaan ? <Notice text={tr(`Qurbaanka: ${qurbaan}`, `Qurbani for: ${qurbaan}`)} /> : <Check label={tr('U bixi magaca qof kale (xus ama sharaf)', 'Give in someone’s name (memory or honour)')} value={ded} onChange={setDed} />}
+      {ded && !qurbaan ? (
         <Animated.View entering={FadeIn} style={{ gap: 12, padding: 14, borderRadius: Radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: t.pri, backgroundColor: t.priTint }}>
-          <Segmented<'xus' | 'sharaf'> options={[['xus', tr('Xus — qof dhintay', 'In memory — someone who passed away')], ['sharaf', tr('Sharaf — qof nool', 'In honour — someone living')]]} value={dedKind} onChange={setDedKind} />
+          <Segmented<'xus' | 'sharaf' | 'qurbaan'> options={[['xus', tr('Xus — qof dhintay', 'In memory — someone who passed away')], ['sharaf', tr('Sharaf — qof nool', 'In honour — someone living')]]} value={dedKind} onChange={setDedKind} />
           <Field label={tr('Magaca qofka', 'Their name')} value={dedName} onChangeText={setDedName} placeholder={tr('Magaca', 'Name')} hint={tr('Wuxuu ka muuqanayaa rasiidka iyo liiska bixiyayaasha.', 'It appears on the receipt and in the list of donors.')} />
         </Animated.View>
       ) : null}
@@ -422,7 +448,7 @@ function Waiting({ phone, amount }: { phone: string; amount: number }) {
 }
 
 /* ================================================================ manual */
-function Manual({ c, org, match, fundraiser, start, top }: { c: Campaign; org: Org | null; t: ReturnType<typeof useTheme>; match: Match | null; fundraiser?: string; start?: number; top?: ReactNode }) {
+function Manual({ c, org, match, fundraiser, start, top, qurbaan }: { c: Campaign; org: Org | null; t: ReturnType<typeof useTheme>; match: Match | null; fundraiser?: string; start?: number; top?: ReactNode; qurbaan?: string }) {
   const t = useTheme();
   const toast = useToast();
   // The person's country's ways to give; head office's when the country has none of its own.
@@ -435,8 +461,8 @@ function Manual({ c, org, match, fundraiser, start, top }: { c: Campaign; org: O
   const dial = dialOf(info?.whatsapp || info?.phone ? code : 'SO', countries);
   const sent = amount ? money(amount) + ' ' : '';
   const message = tr(
-    `Asc, waxaan ${sent || 'lacag '}u diray mashruuca "${c.title}"${fundraiser ? ` (bogga ${fundraiser})` : ''}. Tixraaca SMS-ka: `,
-    `Hello, I sent ${sent || 'money '}to the project "${c.title}"${fundraiser ? ` (page ${fundraiser})` : ''}. The SMS reference: `);
+    `Asc, waxaan ${sent || 'lacag '}u diray mashruuca "${c.title}"${fundraiser ? ` (bogga ${fundraiser})` : ''}${qurbaan ? `. Qurbaanka: ${qurbaan}` : ''}. Tixraaca SMS-ka: `,
+    `Hello, I sent ${sent || 'money '}to the project "${c.title}"${fundraiser ? ` (page ${fundraiser})` : ''}${qurbaan ? `. Qurbani for: ${qurbaan}` : ''}. The SMS reference: `);
   return (
     <Screen top>
       {top}

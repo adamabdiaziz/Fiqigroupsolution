@@ -138,6 +138,8 @@ function AppStack() {
       <Stack.Screen name="war/[id]" options={{ title: '' }} />
       <Stack.Screen name="boggayga" options={{ title: '' }} />
       <Stack.Screen name="khariidad" options={{ title: '' }} />
+      <Stack.Screen name="tobanka" options={{ title: '' }} />
+      <Stack.Screen name="qurbaan" options={{ title: '' }} />
       <Stack.Screen name="chat/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="koox/[id]" options={{ title: tr('Kooxda', 'Group') }} />
       <Stack.Screen name="koox/cusub" options={{ title: tr('Koox cusub', 'New group'), presentation: 'modal' }} />

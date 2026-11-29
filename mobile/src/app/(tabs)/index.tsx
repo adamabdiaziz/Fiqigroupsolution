@@ -24,6 +24,7 @@ import { useCountry } from '@/lib/country';
 import { tr } from '@/lib/i18n';
 import { receipts } from '@/lib/prefs';
 import { challenge, givingPlan } from '@/lib/push';
+import { qurbaniSoon, seasonNow } from '@/lib/seasons';
 import { useCounts } from '@/lib/reactions';
 import { useSession } from '@/lib/session';
 import { Icon, type IconName } from '@/ui/icon';
@@ -63,7 +64,10 @@ export default function Home() {
   const hello = hour < 12 ? tr('Subax wanaagsan', 'Good morning') : hour < 17 ? tr('Galab wanaagsan', 'Good afternoon') : hour < 21 ? tr('Fiid wanaagsan', 'Good evening') : tr('Habeen wanaagsan', 'Good evening');
   const hasGiven = receipts.list().length > 0;
   const openCamps = camps.filter((c) => c.status === 'furan').length;
+  const season = seasonNow();
   const suggestion = !settled ? <CountryPrompt />
+    : season ? <Suggestion icon="sparkle" title={season.title} text={tr('Deeq habeen kasta oo aadan illoobin — si toos ah ama xusuusin.', 'A gift every night you won’t forget — automatic or with a reminder.')} to={{ pathname: '/tobanka', params: { xilli: season.key } }} />
+    : qurbaniSoon() ? <Suggestion icon="heart" title={tr('Qurbaanka sannadkan', 'This year’s qurbani')} text={tr('Dooro xoolaha iyo magacyada — sawir caddayn ah ayaad helaysaa.', 'Choose the animal and the names — you get photo proof.')} to="/qurbaan" />
     : !challenge() && openCamps ? <Suggestion icon="flag" title={tr('30 maalmood oo khayr ah', '30 days of good')} text={tr('$1–$10 maalintii, maalin kasta mashruuc kale — xusuusin ayaa lagu siinayaa.', '$1–$10 a day, a different project each day — with a daily reminder.')} to="/khayr30" />
     : hasGiven && !givingPlan() ? <Suggestion icon="calendar" title={tr('Ka dhig deeqdaada mid joogto ah', 'Make your giving regular')} text={tr('Bil walba, Jimce walba ama habeennada Ramadaan — waan ku xusuusinaynaa.', 'Monthly, on Fridays or in Ramadan — we’ll remind you.')} to="/qorshe" />
       : hasGiven ? <Suggestion icon="sparkle" title={tr('Eeg saamaynta deeqdaada', 'See your impact')} text={tr('Ololeyaasha aad taageertay iyo waxa lacagtaadu qabatay.', 'The projects you backed and what your money did.')} to="/saamayn" />

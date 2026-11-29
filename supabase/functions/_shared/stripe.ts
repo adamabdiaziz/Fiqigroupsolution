@@ -26,21 +26,37 @@ export function cents(amount: number): number | null {
   return Number.isFinite(amount) && Math.abs(c - amount * 100) < 1e-6 && c > 0 ? c : null;
 }
 
+export type Cadence = 'once' | 'monthly' | 'daily';
 export type Checkout = {
-  reference: string; amount: number; monthly: boolean; title: string; email?: string | null;
+  reference: string; amount: number; monthly?: boolean; cadence?: Cadence; title: string; email?: string | null;
   successUrl: string; cancelUrl: string;
+  /** daily plans: the first charge's time (unix seconds), when it is later than now */
+  firstChargeAt?: number | null;
 };
+
+/** Stripe only accepts a trial end at least 48 hours ahead; nearer than that, the plan starts now. */
+export function trialEndFor(firstChargeAt: number | null | undefined, nowSec = Math.floor(Date.now() / 1000)) {
+  return firstChargeAt && firstChargeAt - nowSec >= 48 * 3600 ? Math.floor(firstChargeAt) : null;
+}
+
+/**
+ * When a daily plan of n charges should stop: half a day after the n-th
+ * charge, so exactly n invoices are paid. `firstSec` is when the first one is
+ * (now, or the trial end).
+ */
+export function cancelAtFor(firstSec: number, n: number) {
+  return Math.floor(firstSec + (n - 1) * 86400 + 12 * 3600);
+}
 
 /** The Checkout Session request: one donation, or the same amount every month. */
 export function checkoutBody(c: Checkout): Record<string, unknown> {
-  const price: Record<string, unknown> = {
-    currency: 'usd',
-    unit_amount: cents(c.amount),
-    product_data: { name: c.monthly ? `Deeq bil walba · ${c.title}`.slice(0, 120) : `Tabaruc · ${c.title}`.slice(0, 120) },
-  };
-  if (c.monthly) price.recurring = { interval: 'month' };
+  const cadence: Cadence = c.cadence ?? (c.monthly ? 'monthly' : 'once');
+  const recurring = cadence !== 'once';
+  const name = cadence === 'monthly' ? `Deeq bil walba · ${c.title}` : cadence === 'daily' ? `Deeq maalin walba · ${c.title}` : `Tabaruc · ${c.title}`;
+  const price: Record<string, unknown> = { currency: 'usd', unit_amount: cents(c.amount), product_data: { name: name.slice(0, 120) } };
+  if (recurring) price.recurring = { interval: cadence === 'daily' ? 'day' : 'month' };
   const body: Record<string, unknown> = {
-    mode: c.monthly ? 'subscription' : 'payment',
+    mode: recurring ? 'subscription' : 'payment',
     line_items: [{ price_data: price, quantity: 1 }],
     success_url: c.successUrl,
     cancel_url: c.cancelUrl,
@@ -48,8 +64,10 @@ export function checkoutBody(c: Checkout): Record<string, unknown> {
     metadata: { reference: c.reference },
     customer_email: c.email || undefined,
   };
-  if (c.monthly) body.subscription_data = { metadata: { reference: c.reference } };
-  else { body.payment_intent_data = { metadata: { reference: c.reference } }; body.submit_type = 'donate'; }
+  if (recurring) {
+    const trialEnd = cadence === 'daily' ? trialEndFor(c.firstChargeAt) : null;
+    body.subscription_data = { metadata: { reference: c.reference }, trial_end: trialEnd ?? undefined };
+  } else { body.payment_intent_data = { metadata: { reference: c.reference } }; body.submit_type = 'donate'; }
   return body;
 }
 

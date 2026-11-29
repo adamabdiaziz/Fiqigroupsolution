@@ -719,7 +719,7 @@ export function contributionForm(c, ctx, preset = {}) {
   if (gateway) for (const x of [amount, cur, ref, status]) x.disabled = true;
   const anon = chk('Qarsoodi dadweynaha', 'Bogga dadweynaha wuxuu qorayaa "Qof qarsoodi ah". Magaca dhabta ah wuxuu ku jiraa diiwaanka.', v('is_anonymous', false));
   const note = ta({ value: v('note'), maxlength: 2000, rows: 3 });
-  const dedKind = sel([['', 'Maya'], ['xus', 'Xus — qof dhintay (sadaqo jaariya)'], ['sharaf', 'Sharaf — qof nool']], v('dedication_kind', ''));
+  const dedKind = sel([['', 'Maya'], ['xus', 'Xus — qof dhintay (sadaqo jaariya)'], ['sharaf', 'Sharaf — qof nool'], ['qurbaan', 'Qurbaan — magacyada loo gawracayo']], v('dedication_kind', ''));
   const dedName = inp({ value: v('dedication_name'), maxlength: 120, placeholder: 'Magaca qofka' });
   const dedNameFld = fld('Magaca', dedName, 'Wuxuu ka muuqanayaa rasiidka iyo liiska bixiyayaasha.');
   const syncDed = () => { dedNameFld.hidden = !dedKind.value; };

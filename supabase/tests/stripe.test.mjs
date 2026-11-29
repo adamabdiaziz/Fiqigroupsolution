@@ -3,7 +3,7 @@
  * run in Node (which strips the TypeScript types).   npm run db:test
  */
 import { createHmac } from 'node:crypto';
-import { cents, checkoutBody, form, invoiceSubscription, verifySignature } from '../functions/_shared/stripe.ts';
+import { cancelAtFor, cents, checkoutBody, form, invoiceSubscription, trialEndFor, verifySignature } from '../functions/_shared/stripe.ts';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log('  ok  ', name); } else { fail++; console.log('  FAIL', name, extra); } };
@@ -22,6 +22,17 @@ const monthly = checkoutBody({ reference: 'KR-2', amount: 10, monthly: true, tit
 ok('a monthly gift is a subscription', monthly.mode === 'subscription' && monthly.line_items[0].price_data.recurring.interval === 'month');
 ok('…carrying the reference to every invoice', monthly.subscription_data.metadata.reference === 'KR-2' && monthly.client_reference_id === 'KR-2');
 ok('…and the email for Stripe’s receipts', monthly.customer_email === 'a@b.so' && !('submit_type' in monthly));
+
+console.log('daily plans (ten nights)');
+const t0 = 1_800_000_000;
+const daily = checkoutBody({ reference: 'KR-3', amount: 10, cadence: 'daily', firstChargeAt: t0 + 5 * 86400, title: 'Ceel', successUrl: 'https://x/ok', cancelUrl: 'https://x/no' });
+ok('a daily plan is a subscription charged every day', daily.mode === 'subscription' && daily.line_items[0].price_data.recurring.interval === 'day');
+ok('a later start uses a trial until the first night', typeof daily.subscription_data.trial_end === 'number');
+ok('a start under 48 hours away starts now (Stripe’s minimum)', trialEndFor(t0 + 3600, t0) === null && trialEndFor(t0 + 3 * 86400, t0) === t0 + 3 * 86400);
+const stop = cancelAtFor(t0, 10);
+ok('ten charges then stop: after the 10th, before an 11th', stop > t0 + 9 * 86400 && stop < t0 + 10 * 86400);
+ok('one charge stops the same day', cancelAtFor(t0, 1) < t0 + 86400);
+ok('the old monthly flag still means monthly', checkoutBody({ reference: 'KR-4', amount: 5, monthly: true, title: 'x', successUrl: 'https://x', cancelUrl: 'https://x' }).line_items[0].price_data.recurring.interval === 'month');
 
 console.log('webhook signature');
 const secret = 'whsec_test_123';

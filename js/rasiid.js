@@ -49,7 +49,7 @@ function state(text) {
       el('b', { textContent: money(r.amount, r.currency) })),
     el('div', { className: 'rc-rows' },
       row('Bixiyaha', r.is_anonymous ? 'Bixiye qarsoodi ah' : r.donor_name),
-      r.dedication_name ? row(r.dedication_kind === 'xus' ? 'Xuska' : 'Sharafta', r.dedication_name) : null,
+      r.dedication_name ? row(r.dedication_kind === 'xus' ? 'Xuska' : r.dedication_kind === 'qurbaan' ? 'Qurbaanka' : 'Sharafta', r.dedication_name) : null,
       row('Ololaha', r.campaign_title),
       row('Sanduuqa', FUND[r.fund] || r.fund),
       row('Habka', r.method),

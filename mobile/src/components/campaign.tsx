@@ -18,7 +18,7 @@ import { Avatar, hair, Progress, Tag, tap, useTheme } from '@/ui/kit';
 
 export const CAT_ICON: Record<string, IconName> = {
   Biyo: 'water', Caafimaad: 'heart', Cunto: 'inbox', Abaar: 'inbox', Hoy: 'home', Waxbarasho: 'report',
-  'Agoon iyo Carmal': 'people', Aas: 'flag', Nabad: 'shield', 'Mag / Diya': 'shield', Khilaaf: 'shield', Kale: 'hand',
+  'Agoon iyo Carmal': 'people', Aas: 'flag', Qurbaan: 'sparkle', Nabad: 'shield', 'Mag / Diya': 'shield', Khilaaf: 'shield', Kale: 'hand',
 };
 export const catIcon = (c?: string | null) => CAT_ICON[c || ''] || 'hand';
 
@@ -77,7 +77,7 @@ export function CampaignCard({ c, wide }: { c: Campaign; wide?: boolean; lead?: 
 }
 
 export const dedLine = (g: Pick<Gift, 'dedication_kind' | 'dedication_name'>) =>
-  g.dedication_name ? `${g.dedication_kind === 'xus' ? 'xuska' : 'sharafta'} ${g.dedication_name}` : null;
+  g.dedication_name ? `${({ xus: 'xuska', sharaf: 'sharafta', qurbaan: 'qurbaanka' } as Record<string, string>)[g.dedication_kind || ''] || 'sharafta'} ${g.dedication_name}` : null;
 
 export function GiftRow({ g, sub, first }: { g: Gift; sub?: string; first?: boolean }) {
   const t = useTheme();

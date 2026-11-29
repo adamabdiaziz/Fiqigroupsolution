@@ -1,9 +1,10 @@
 /**
  * kaar-webhook — Stripe tells us what happened; only this records card gifts.
  *
- *   checkout.session.completed   one-time: paid → one gift. monthly: the
- *                                subscription is now active (its invoices are
- *                                the gifts).
+ *   checkout.session.completed   one-time: paid → one gift. monthly / daily:
+ *                                the subscription is now active (its invoices
+ *                                are the gifts); a daily plan is told when to
+ *                                stop (after its n-th charge).
  *   invoice.paid                 a monthly payment → one gift per invoice
  *   checkout.session.expired     the donor left the checkout page
  *   customer.subscription.deleted  the monthly gift stopped
@@ -15,11 +16,12 @@
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { eatDate } from '../_shared/credit.ts';
-import { invoiceSubscription, verifySignature } from '../_shared/stripe.ts';
+import { cancelAtFor, invoiceSubscription, stripe, verifySignature } from '../_shared/stripe.ts';
 
 type Card = {
   id: string; reference_id: string; campaign_id: string; amount: number; fund: string; donor_name: string; is_anonymous: boolean;
   email: string | null; monthly: boolean; status: string; fundraiser_id: string | null; dedication_kind: string | null; dedication_name: string | null;
+  cadence: 'once' | 'monthly' | 'daily'; occurrences: number | null;
 };
 
 Deno.serve(async (req) => {
@@ -41,7 +43,7 @@ Deno.serve(async (req) => {
     const { error } = await admin.from('contributions').upsert({
       campaign_id: cp.campaign_id, donor_name: cp.donor_name, is_anonymous: cp.is_anonymous, amount, currency: 'USD', fund: cp.fund,
       method: 'Kaar', reference: gatewayRef, received_on: eatDate(), status: 'la helay',
-      note: `Kaar${cp.monthly ? ' · bil walba' : ''} · ${cp.reference_id}`, source: 'kaar', card_payment_id: cp.id, gateway_ref: gatewayRef,
+      note: `Kaar${cp.cadence === 'monthly' ? ' · bil walba' : cp.cadence === 'daily' ? ' · maalin walba' : ''} · ${cp.reference_id}`, source: 'kaar', card_payment_id: cp.id, gateway_ref: gatewayRef,
       fundraiser_id: cp.fundraiser_id, dedication_kind: cp.dedication_name ? cp.dedication_kind : null, dedication_name: cp.dedication_kind ? cp.dedication_name : null,
     }, { onConflict: 'gateway_ref', ignoreDuplicates: true });
     if (error) throw error;
@@ -53,6 +55,14 @@ Deno.serve(async (req) => {
       if (!cp) return new Response('unknown', { status: 200 });
       if (o.mode === 'subscription') {
         await admin.from('card_payments').update({ status: 'active', stripe_subscription_id: o.subscription, stripe_customer_id: o.customer, stripe_session_id: o.id }).eq('id', cp.id);
+        // a daily plan (ten nights / ten days) stops by itself after its last charge
+        const key = (Deno.env.get('STRIPE_SECRET_KEY') || '').trim();
+        if (cp.cadence === 'daily' && cp.occurrences && key && typeof o.subscription === 'string') {
+          const sub = await stripe(key, 'GET', `subscriptions/${encodeURIComponent(o.subscription)}`);
+          const first = Number(sub.json?.trial_end) || Math.floor(Date.now() / 1000);
+          const set = await stripe(key, 'POST', `subscriptions/${encodeURIComponent(o.subscription)}`, { cancel_at: cancelAtFor(first, cp.occurrences) });
+          if (!set.ok) throw new Error(`cancel_at: ${set.json?.error?.message || set.status}`);
+        }
       } else if (o.payment_status === 'paid') {
         await credit(cp, String(o.payment_intent || o.id), Number(o.amount_total) / 100);
         await admin.from('card_payments').update({ status: 'paid', stripe_session_id: o.id, stripe_customer_id: o.customer ?? null }).eq('id', cp.id);

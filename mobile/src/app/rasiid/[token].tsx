@@ -47,7 +47,7 @@ export default function Receipt() {
           </View>
           <View style={{ padding: 18 }}>
             <KV k="Bixiyaha" v={data.is_anonymous ? 'Bixiye qarsoodi ah' : data.donor_name} />
-            {data.dedication_name ? <KV k={data.dedication_kind === 'xus' ? 'Xuska' : 'Sharafta'} v={data.dedication_name} /> : null}
+            {data.dedication_name ? <KV k={data.dedication_kind === 'xus' ? 'Xuska' : data.dedication_kind === 'qurbaan' ? 'Qurbaanka' : 'Sharafta'} v={data.dedication_name} /> : null}
             <KV k="Ololaha" v={data.campaign_title} />
             <KV k="Sanduuqa" v={FUND[data.fund] || data.fund} />
             <KV k="Habka" v={data.method} />

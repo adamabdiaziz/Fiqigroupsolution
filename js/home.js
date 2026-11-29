@@ -84,7 +84,7 @@ function feed(gifts, titles) {
   const box = $('liveFeed');
   if (!box || !gifts.length) return;
   $('liveFeedList').replaceChildren(...gifts.map((g, i) => {
-    const ded = g.dedication_name ? ` · ${g.dedication_kind === 'xus' ? 'xuska' : 'sharafta'} ${g.dedication_name}` : '';
+    const ded = g.dedication_name ? ` · ${({ xus: 'xuska', sharaf: 'sharafta', qurbaan: 'qurbaanka' })[g.dedication_kind] || 'sharafta'} ${g.dedication_name}` : '';
     return el('li', { style: `animation-delay:${i * 60}ms` },
       el('span', { className: 'hm-feed-av', textContent: g.is_anonymous ? '?' : initials(g.display_name), 'aria-hidden': 'true' }),
       el('span', {}, el('b', { textContent: g.display_name }), el('small', { textContent: `${titles[g.campaign_id] || ''}${ded} · ${ago(g.created_at)}` })),

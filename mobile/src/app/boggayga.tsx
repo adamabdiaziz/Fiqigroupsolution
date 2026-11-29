@@ -102,7 +102,7 @@ function Page({ f, open, onToggle }: { f: MyFundraiser; open: boolean; onToggle:
             <Txt v="label">{tr('Kuwa ku deeqay', 'Who gave')}</Txt>
             {data?.[0]?.length ? data[0].slice(0, 30).map((g, i) => (
               <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, paddingVertical: 6, borderTopWidth: i ? 1 : 0, borderTopColor: t.line }}>
-                <Text style={{ flex: 1, fontSize: 14.5, color: t.ink }}>{g.display_name}{g.dedication_name ? tr(` · ${g.dedication_kind === 'xus' ? 'xuska' : 'sharafta'} ${g.dedication_name}`, ` · ${g.dedication_kind === 'xus' ? 'in memory of' : 'in honour of'} ${g.dedication_name}`) : ''}</Text>
+                <Text style={{ flex: 1, fontSize: 14.5, color: t.ink }}>{g.display_name}{g.dedication_name ? tr(` · ${g.dedication_kind === 'xus' ? 'xuska' : g.dedication_kind === 'qurbaan' ? 'qurbaanka' : 'sharafta'} ${g.dedication_name}`, ` · ${g.dedication_kind === 'xus' ? 'in memory of' : g.dedication_kind === 'qurbaan' ? 'qurbani for' : 'in honour of'} ${g.dedication_name}`) : ''}</Text>
                 <Text style={{ fontSize: 14.5, fontWeight: '600', color: t.ink, fontVariant: ['tabular-nums'] }}>{money(g.amount, g.currency)}</Text>
                 <Text style={{ width: 70, textAlign: 'right', fontSize: 12.5, color: t.muted }}>{soDate(g.received_on)}</Text>
               </View>

@@ -14,7 +14,8 @@
  * on in the Stripe dashboard — nothing to install in the app.
  *
  * Public actions:
- *   start   { campaign_id, amount, fund, donor_name, is_anonymous, email?, monthly?, fundraiser?, dedication_kind?, dedication_name? }
+ *   start   { campaign_id, amount, fund, donor_name, is_anonymous, email?, cadence? ('once' | 'monthly' | 'daily'),
+ *             occurrences? (daily: 1–30), starts_on? (daily: the first day), fundraiser?, dedication_kind?, dedication_name? }
  *           → writes a card_payments row FIRST, then asks Stripe for a checkout
  *             page; returns { url, reference }. The gift is recorded only by
  *             the signed webhook.
@@ -27,7 +28,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { cors, reply } from '../_shared/http.ts';
 import { newReference, fingerprint } from '../_shared/waafi.ts';
 import { eatDate } from '../_shared/credit.ts';
-import { checkoutBody, cents, stripe } from '../_shared/stripe.ts';
+import { checkoutBody, cents, stripe, type Cadence } from '../_shared/stripe.ts';
 
 const FUNDS = ['Guud', 'Zakada', 'Sadaqo'];
 const MIN = 1;
@@ -66,7 +67,13 @@ Deno.serve(async (req) => {
     if (name.length < 2) return reply({ error: 'Geli magacaaga (ama dooro "magac la\'aan").' }, 400, origin);
     const email = String(body.email || '').trim().slice(0, 200) || null;
     if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return reply({ error: 'Iimaylku sax ma aha.' }, 400, origin);
-    const monthly = body.monthly === true;
+    const cadence: Cadence = ['once', 'monthly', 'daily'].includes(String(body.cadence)) ? String(body.cadence) as Cadence : body.monthly === true ? 'monthly' : 'once';
+    const monthly = cadence !== 'once';
+    const occurrences = cadence === 'daily' ? Math.round(Number(body.occurrences)) : null;
+    if (cadence === 'daily' && !(occurrences! >= 1 && occurrences! <= 30)) return reply({ error: 'Tirada maalmaha waa inay u dhexeyso 1 iyo 30.' }, 400, origin);
+    const startsOn = cadence === 'daily' && /^\d{4}-\d{2}-\d{2}$/.test(String(body.starts_on || '')) ? String(body.starts_on) : null;
+    // the first charge on the evening of the chosen day (18:00 East Africa = 15:00 UTC), if that is still ahead
+    const firstChargeAt = startsOn ? Math.floor(Date.parse(`${startsOn}T15:00:00Z`) / 1000) : null;
 
     const campaignId = String(body.campaign_id || '');
     if (!/^[0-9a-f-]{36}$/i.test(campaignId)) return reply({ error: 'Mashruuc aan la aqoon.' }, 400, origin);
@@ -81,8 +88,8 @@ Deno.serve(async (req) => {
       const { data: fr } = await admin.from('fundraisers').select('id').eq('campaign_id', camp.id).eq('slug', fslug).eq('status', 'la ansixiyay').maybeSingle();
       fundraiserId = fr?.id ?? null;
     }
-    const dedKind = ['xus', 'sharaf'].includes(String(body.dedication_kind)) ? String(body.dedication_kind) : null;
-    const dedName = dedKind ? String(body.dedication_name || '').replace(/\s+/g, ' ').trim().slice(0, 120) : '';
+    const dedKind = ['xus', 'sharaf', 'qurbaan'].includes(String(body.dedication_kind)) ? String(body.dedication_kind) : null;
+    const dedName = dedKind ? String(body.dedication_name || '').replace(/\s+/g, ' ').trim().slice(0, dedKind === 'qurbaan' ? 400 : 120) : '';
     if (dedKind && dedName.length < 2) return reply({ error: 'Geli magaca qofka aad u bixinayso.' }, 400, origin);
 
     const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || req.headers.get('cf-connecting-ip') || 'unknown';
@@ -98,7 +105,7 @@ Deno.serve(async (req) => {
     // 1. our record first
     const reference = newReference().replace(/^FX-/, 'KR-');
     const { data: cp, error: insErr } = await admin.from('card_payments').insert({
-      reference_id: reference, campaign_id: camp.id, amount, fund, donor_name: name, is_anonymous: isAnon, email, monthly,
+      reference_id: reference, campaign_id: camp.id, amount, fund, donor_name: name, is_anonymous: isAnon, email, monthly, cadence, occurrences, starts_on: startsOn,
       fundraiser_id: fundraiserId, dedication_kind: dedKind, dedication_name: dedKind ? dedName : null, client_hash: client,
     }).select('id').single();
     if (insErr || !cp) return reply({ error: 'Lama bilaabi karin. Isku day mar kale.' }, 500, origin);
@@ -106,7 +113,7 @@ Deno.serve(async (req) => {
     // 2. Stripe's checkout page
     const back = `${site}/kaar.html?ref=${encodeURIComponent(reference)}&olole=${encodeURIComponent(camp.slug)}`;
     const r = await stripe(key, 'POST', 'checkout/sessions', checkoutBody({
-      reference, amount, monthly, title: camp.title, email, successUrl: back, cancelUrl: `${back}&jooji=1`,
+      reference, amount, cadence, firstChargeAt, title: camp.title, email, successUrl: back, cancelUrl: `${back}&jooji=1`,
     }));
     if (!r.ok || !r.json.url) {
       await admin.from('card_payments').update({ status: 'failed', message: String(r.json?.error?.message || `stripe ${r.status}`).slice(0, 500) }).eq('id', cp.id);
@@ -120,7 +127,7 @@ Deno.serve(async (req) => {
   if (action === 'status' || action === 'cancel') {
     const reference = String(body.reference || '');
     if (!/^[A-Za-z0-9._-]{8,50}$/.test(reference)) return reply({ error: 'Tixraac khaldan.' }, 400, origin);
-    const { data: cp } = await admin.from('card_payments').select('id, status, amount, monthly, stripe_subscription_id').eq('reference_id', reference).maybeSingle();
+    const { data: cp } = await admin.from('card_payments').select('id, status, amount, monthly, cadence, occurrences, stripe_subscription_id').eq('reference_id', reference).maybeSingle();
     if (!cp) return reply({ error: 'Lama helin.' }, 404, origin);
 
     if (action === 'cancel') {
@@ -136,7 +143,8 @@ Deno.serve(async (req) => {
       .eq('card_payment_id', cp.id).eq('status', 'la helay').order('created_at', { ascending: false }).limit(1);
     const last = gifts?.[0];
     const state = cp.status === 'pending' && last ? (cp.monthly ? 'active' : 'paid') : cp.status;
-    return reply({ state, reference, amount: cp.amount, monthly: cp.monthly, receipt_token: last?.receipt_token ?? null }, 200, origin);
+    const { count: paid } = await admin.from('contributions').select('id', { count: 'exact', head: true }).eq('card_payment_id', cp.id).eq('status', 'la helay');
+    return reply({ state, reference, amount: cp.amount, monthly: cp.monthly, cadence: cp.cadence, occurrences: cp.occurrences, paid: paid ?? 0, receipt_token: last?.receipt_token ?? null }, 200, origin);
   }
 
   /* =========================================================== config == */

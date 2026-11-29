@@ -35,6 +35,9 @@ function dayLabel(iso: string) {
 const NAME_COLORS = ['#1F7AEC', '#C2410C', '#7C3AED', '#0E7490', '#BE185D', '#15803D', '#B45309', '#4F46E5'];
 const nameColor = (id?: string | null) => NAME_COLORS[(id || '').split('').reduce((s, c) => s + c.charCodeAt(0), 0) % NAME_COLORS.length];
 
+/** How many messages a conversation opens with. */
+const PAGE = 120;
+
 export function ChatView({ messages, mine, onSend, header, note, names, bottomInset = 0, disabled, readAt, colorNames, onLongPress, onName, selected, onPressMsg }: {
   messages: Msg[]; mine: (m: Msg) => boolean; onSend: (body: string) => Promise<void>; header?: React.ReactNode; note?: string;
   names?: (m: Msg) => string | null | undefined; bottomInset?: number; disabled?: string | null;
@@ -52,6 +55,11 @@ export function ChatView({ messages, mine, onSend, header, note, names, bottomIn
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  // A long group chat opens on its latest messages; earlier ones load on request
+  // (drawing hundreds of bubbles at once is what makes a chat slow to open).
+  const [shown, setShown] = useState(PAGE);
+  const start = Math.max(0, messages.length - shown);
+  const list = start ? messages.slice(start) : messages;
   useEffect(() => { const id = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 60); return () => clearTimeout(id); }, [messages.length]);
 
   const send = async () => {
@@ -63,9 +71,17 @@ export function ChatView({ messages, mine, onSend, header, note, names, bottomIn
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: WA.wallpaper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
-      <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: 10, paddingVertical: 10, maxWidth: MaxWidth, width: '100%', alignSelf: 'center' }} keyboardDismissMode="interactive">
+      <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: 10, paddingVertical: 10, maxWidth: MaxWidth, width: '100%', alignSelf: 'center' }} keyboardDismissMode="interactive"
+        maintainVisibleContentPosition={start || shown > PAGE ? { minIndexForVisible: 2 } : undefined}>
         {header}
-        {messages.map((m, i) => {
+        {start ? (
+          <Pressable onPress={() => { tap(); setShown((n) => n + PAGE); }} accessibilityRole="button" hitSlop={6}
+            style={({ pressed }) => ({ alignSelf: 'center', marginVertical: 6, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16, backgroundColor: '#FFFFFF', opacity: pressed ? 0.7 : 1 })}>
+            <Text style={{ fontSize: 13, fontWeight: '600', color: WA.accentText }}>{tr(`Fariimaha hore · ${start}`, `Earlier messages · ${start}`)}</Text>
+          </Pressable>
+        ) : <View />}
+        {list.map((m, k) => {
+          const i = start + k;
           const me = mine(m);
           const day = dayLabel(m.created_at);
           const showDay = i === 0 || dayLabel(messages[i - 1].created_at) !== day;

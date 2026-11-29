@@ -18,7 +18,7 @@
  * a photo from a project leads.
  */
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -28,9 +28,9 @@ import { EventCard } from '@/components/events';
 import { MediaCarousel, mediaOf } from '@/components/media';
 import { Reactions } from '@/components/reactions';
 import { Radius } from '@/constants/theme';
-import { type Campaign, type Event, type Gift, type Notice, type Poll, type SupportWord, type Update } from '@/lib/api';
+import { type Campaign, type Event, type Gift, type Notice, phaseOf, type Poll, type SupportWord, type Update } from '@/lib/api';
 import { flag } from '@/lib/country';
-import { ago, moneyShort } from '@/lib/format';
+import { ago, moneyShort, soDate } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { type Counts } from '@/lib/reactions';
 import { Icon, type IconName } from '@/ui/icon';
@@ -177,7 +177,11 @@ const placeOf = (country: string | null) => (country ? `${flag(country)} ` : '')
 
 /* --------------------------------------------------------------- posts */
 
-export function FeedPost({ p, counts }: { p: Post; counts: Record<string, Counts> }) {
+/**
+ * One post. Memoised, and given only its own reaction totals: reacting to
+ * one post redraws that post, not the whole feed.
+ */
+export const FeedPost = memo(function FeedPost({ p, count }: { p: Post; count?: Counts }) {
   const t = useTheme();
   if (p.kind === 'update') {
     const { u, camp } = p;
@@ -200,7 +204,7 @@ export function FeedPost({ p, counts }: { p: Post; counts: Record<string, Counts
         ) : null}
         {camp ? <ProgressStrip c={camp} /> : null}
         <View style={{ gap: 10 }}>
-          <Reactions id={u.id} counts={counts[u.id]} />
+          <Reactions id={u.id} counts={count} />
           <Pressable onPress={() => { tap(); router.push({ pathname: '/war/[id]', params: { id: u.id } }); }} accessibilityRole="link"
             accessibilityLabel={u.replies ? tr(`${u.replies} jawaab — akhri ama ka jawaab`, `${u.replies} replies — read or reply`) : tr('Ka jawaab', 'Reply')}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', opacity: pressed ? 0.6 : 1 })}>
@@ -216,7 +220,7 @@ export function FeedPost({ p, counts }: { p: Post; counts: Record<string, Counts
     const c = p.camp;
     return (
       <View style={{ gap: 12 }}>
-        <Head camp={c} title={c.title} sub={`${placeOf(c.country)}${tr('Mashruuc cusub', 'New project')} · ${ago(c.created_at)}`} />
+        <Head camp={c} title={c.title} sub={`${placeOf(c.country)}${phaseOf(c) === 'upcoming' ? tr(`Soo socda · wuxuu bilaabanayaa ${soDate(c.starts_on)}`, `Coming up · starts ${soDate(c.starts_on)}`) : `${tr('Mashruuc cusub', 'New project')} · ${ago(c.created_at)}`}`} />
         <Pressable onPress={() => { tap(); openCampaign(c.slug); }} accessibilityRole="button" accessibilityLabel={c.title}
           style={({ pressed }) => ({ gap: 10, opacity: pressed ? 0.85 : 1 })}>
           <View style={{ aspectRatio: 16 / 10, borderRadius: Radius.lg, overflow: 'hidden', backgroundColor: t.surface2 }}><Cover c={c} /></View>
@@ -254,9 +258,9 @@ export function FeedPost({ p, counts }: { p: Post; counts: Record<string, Counts
     return (
       <Pressable onPress={() => { tap(); openCampaign(c.slug); }} accessibilityRole="button"
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.7 : 1 })}>
-        <View style={{ width: 58, height: 40 }}>
+        <View style={{ width: 68, height: 40 }}>
           {(shown.length ? shown : ['?']).slice(0, 2).map((n, i) => (
-            <View key={n + i} style={{ position: 'absolute', left: i * 18, borderRadius: 22, borderWidth: 2, borderColor: t.bg }}>
+            <View key={n + i} style={{ position: 'absolute', left: i * 28, borderRadius: 22, borderWidth: 2, borderColor: t.bg }}>
               <Avatar name={n === '?' ? null : n} anon={n === '?'} size={36} />
             </View>
           ))}
@@ -306,7 +310,20 @@ export function FeedPost({ p, counts }: { p: Post; counts: Record<string, Counts
       </Pressable>
     </View>
   );
-}
+});
+
+/** A post's own reaction totals (only news posts have them). */
+export const countOf = (p: Post, counts: Record<string, Counts>) => (p.kind === 'update' ? counts[p.u.id] : undefined);
+
+/** One post as a row of a feed: space, and a thin line above it (none above the first). */
+export const FeedRow = memo(function FeedRow({ p, first, count }: { p: Post; first?: boolean; count?: Counts }) {
+  const t = useTheme();
+  return (
+    <View style={{ paddingVertical: 20, borderTopWidth: first ? 0 : 1, borderTopColor: t.line }}>
+      <FeedPost p={p} count={count} />
+    </View>
+  );
+});
 
 /** The feed: posts separated by space and a thin line, with something slotted in after the second. */
 export function Feed({ posts, counts, insert }: { posts: Post[]; counts: Record<string, Counts>; insert?: React.ReactNode }) {
@@ -316,9 +333,7 @@ export function Feed({ posts, counts, insert }: { posts: Post[]; counts: Record<
       {posts.map((p, i) => (
         <View key={p.id}>
           {i === 2 && insert ? <View style={{ paddingVertical: 20, borderTopWidth: 1, borderTopColor: t.line }}>{insert}</View> : null}
-          <View style={{ paddingVertical: 20, borderTopWidth: i ? 1 : 0, borderTopColor: t.line }}>
-            <FeedPost p={p} counts={counts} />
-          </View>
+          <FeedRow p={p} first={!i} count={countOf(p, counts)} />
         </View>
       ))}
       {posts.length < 3 && insert ? <View style={{ paddingVertical: 20, borderTopWidth: posts.length ? 1 : 0, borderTopColor: t.line }}>{insert}</View> : null}
@@ -341,8 +356,15 @@ export function weekly(rows: { amount: number; received_on: string }[], n = 8) {
   return out;
 }
 
-/** The community at a glance: this month's gifts, eight weeks as bars, and where the money went. */
-export function Pulse({ weeks, raised, spent, projects, done, gifts, onMore }: { weeks: number[]; raised: number; spent: number; projects: number; done: number; gifts: number; onMore?: () => void }) {
+/**
+ * The community at a glance: this month's gifts, eight weeks as bars, where
+ * the money went, and — with `phases` (public_impact, the same figures as
+ * the website) — how many projects are done, under way and coming up.
+ */
+export function Pulse({ weeks, raised, spent, projects, done, gifts, phases, onMore, onProgress }: {
+  weeks: number[]; raised: number; spent: number; projects: number; done: number; gifts: number;
+  phases?: { ongoing: number; upcoming: number; completed: number } | null; onMore?: () => void; onProgress?: () => void;
+}) {
   const t = useTheme();
   const recent = weeks.slice(-4).reduce((s, x) => s + x, 0);
   const before = weeks.slice(0, 4).reduce((s, x) => s + x, 0);
@@ -350,8 +372,10 @@ export function Pulse({ weeks, raised, spent, projects, done, gifts, onMore }: {
   const max = Math.max(1, ...weeks);
   const usedPct = raised ? Math.min(100, Math.round((spent / raised) * 100)) : 0;
   return (
-    <View style={{ gap: 16, padding: 18, borderRadius: Radius.xl, backgroundColor: t.surface2 }}
-      accessible accessibilityLabel={tr(`Bishan ${moneyShort(recent)} ayaa la helay. ${usedPct}% lacagta waa la geeyay mashaariicda.`, `${moneyShort(recent)} given this month. ${usedPct}% of the money has gone to projects.`)}>
+    <View style={{ gap: 16, padding: 18, borderRadius: Radius.xl, backgroundColor: t.surface2 }}>
+      {/* the figures read as one sentence; the links below stay separately reachable */}
+      <View style={{ gap: 16 }} accessible
+        accessibilityLabel={tr(`Bishan ${moneyShort(recent)} ayaa la helay. ${usedPct}% lacagta waa la geeyay mashaariicda.`, `${moneyShort(recent)} given this month. ${usedPct}% of the money has gone to projects.`)}>
       <View style={{ gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <Text style={{ fontSize: 13.5, color: t.muted }}>{tr('Deeqaha bishan', 'Given this month')}</Text>
@@ -387,20 +411,41 @@ export function Pulse({ weeks, raised, spent, projects, done, gifts, onMore }: {
           </Text>
         </View>
       ) : null}
+      </View>
 
       <View style={{ flexDirection: 'row', gap: 10, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#E4E4E7' }}>
-        <Mini n={String(projects)} l={tr('mashruuc furan', 'open projects')} />
-        <Mini n={String(done)} l={tr('shaqo la dhammeeyay', 'jobs completed')} />
-        <Mini n={String(gifts)} l={tr('tabaruc labadii bilood', 'gifts in 2 months')} />
+        {phases ? (
+          <>
+            <Mini n={String(phases.completed)} l={tr('mashruuc la dhammeeyay', 'projects completed')} />
+            <Mini n={String(phases.ongoing)} l={tr('hadda socda', 'under way now')} />
+            <Mini n={String(phases.upcoming)} l={tr('soo socda', 'coming up')} />
+          </>
+        ) : (
+          <>
+            <Mini n={String(projects)} l={tr('mashruuc furan', 'open projects')} />
+            <Mini n={String(done)} l={tr('shaqo la dhammeeyay', 'jobs completed')} />
+            <Mini n={String(gifts)} l={tr('tabaruc labadii bilood', 'gifts in 2 months')} />
+          </>
+        )}
       </View>
-      {onMore ? (
-        <Pressable onPress={() => { tap(); onMore(); }} accessibilityRole="link" hitSlop={6}
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: Radius.pill, backgroundColor: t.bg, opacity: pressed ? 0.7 : 1 })}>
-          <Icon name="chart" size={16} color={t.ink} width={1.9} />
-          <Text style={{ fontSize: 14.5, fontWeight: '600', color: t.ink }}>{tr('Eeg xisaabta oo dhan', 'See all the accounts')}</Text>
-        </Pressable>
+      {onMore || onProgress ? (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {onProgress ? <PulseLink icon="flag" label={tr('Horumarka', 'Progress')} hint={tr('Waxa la qabtay, socda iyo soo socda', 'Done, under way and coming up')} onPress={onProgress} /> : null}
+          {onMore ? <PulseLink icon="chart" label={onProgress ? tr('Xisaabta', 'Accounts') : tr('Eeg xisaabta oo dhan', 'See all the accounts')} hint={tr('Halka lacagtu ka timid iyo halka ay aaday', 'Where the money came from and went')} onPress={onMore} /> : null}
+        </View>
       ) : null}
     </View>
+  );
+}
+
+function PulseLink({ icon, label, hint, onPress }: { icon: IconName; label: string; hint: string; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable onPress={() => { tap(); onPress(); }} accessibilityRole="link" accessibilityHint={hint} hitSlop={6}
+      style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: Radius.pill, backgroundColor: t.bg, opacity: pressed ? 0.7 : 1 })}>
+      <Icon name={icon} size={16} color={t.ink} width={1.9} />
+      <Text numberOfLines={1} style={{ fontSize: 14.5, fontWeight: '600', color: t.ink }}>{label}</Text>
+    </Pressable>
   );
 }
 

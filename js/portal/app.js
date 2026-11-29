@@ -21,6 +21,7 @@ import * as E from './views-events.js';
 import * as R from './views-users-review.js';
 import * as Y from './views-community.js';
 import { twoFactorGate } from './mfa-gate.js';
+import { guardSession } from './session-guard.js';
 import { viewPicker, branchLine } from './branch.js';
 
 /* ------------------------------------------------------------- the map */
@@ -271,6 +272,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', () => { closeDrawer(); render(); });
 
 document.getElementById('signOut').addEventListener('click', async () => {
+  try { localStorage.setItem('fiqi.portal.active', 'out'); } catch { /* ignore */ }   // the other portal tabs follow
   await supabase.auth.signOut();
   location.href = 'soo-gal.html';
 });
@@ -308,6 +310,8 @@ function deny(title, text) {
 
   // Money roles must be on their second factor before the portal opens.
   if (!(await twoFactorGate(profile))) return;
+  // Idle 15 minutes or signed in 12 hours: out (see session-guard.js).
+  guardSession(supabase, session);
 
   me.profile = profile;
   document.getElementById('meName').textContent = profile.full_name;

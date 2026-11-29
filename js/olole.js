@@ -10,6 +10,7 @@ import { icon } from './icons.js';
 import { supabase } from './supabase-client.js';
 import { money, soDate } from './auth.js';
 import { openGive } from './bixi.js';
+import { current as visitorCountry } from './country.js';
 import { openPoster } from './poster.js';
 import { updatesFeed } from './updates-feed.js';
 import { fundraiserBanner, fundraisersTab, supportTab, startFundraiser } from './olole-community.js';
@@ -19,7 +20,11 @@ const view = $('view');
 const toast = (m) => (window.fxToast ? window.fxToast(m) : undefined);
 
 const el = (tag, props = {}, ...kids) => {
-  const n = Object.assign(document.createElement(tag), props);
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (/^(aria|data)-/.test(k)) { if (v != null && v !== false) n.setAttribute(k, String(v)); } // attributes, not properties
+    else n[k] = v;
+  }
   for (const k of kids.flat()) if (k != null) n.append(k);
   return n;
 };
@@ -73,7 +78,7 @@ function impactList(c, pay, community) {
   const rows = Array.isArray(c.impact) ? c.impact.filter((x) => Number(x.amount) > 0 && x.label) : [];
   if (!rows.length) return null;
   const give = (amount) => pay.enabled
-    ? openGive({ ...c, zakat_eligible: pay.zakat }, { note: pay.note, amount, fundraiser: community.active?.slug, onPaid: () => { pay.dirty = true; } })
+    ? openGive({ ...c, zakat_eligible: pay.zakat }, { note: pay.note, online: pay.online, card: pay.card, preferCard: pay.preferCard, cardNote: pay.cardNote, amount, fundraiser: community.active?.slug, onPaid: () => { pay.dirty = true; } })
     : (location.href = 'taageer.html');
   return el('div', { className: 'cmp-impact' },
     el('p', { className: 'cmp-recent-h', textContent: 'Waxa tabarucaagu qabto' }),
@@ -179,7 +184,7 @@ function render(c, gifts, spends, funds, pay, updates, org, match, community = {
           pay.enabled
             ? el('button', {
                 className: 'cmp-btn cmp-give', type: 'button',
-                onclick: () => openGive({ ...c, zakat_eligible: pay.zakat }, { note: pay.note, fundraiser: community.active?.slug, onPaid: () => { pay.dirty = true; } }),
+                onclick: () => openGive({ ...c, zakat_eligible: pay.zakat }, { note: pay.note, online: pay.online, card: pay.card, preferCard: pay.preferCard, cardNote: pay.cardNote, fundraiser: community.active?.slug, onPaid: () => { pay.dirty = true; } }),
               }, document.createTextNode('Bixi hadda'),
               el('small', { className: 'cmp-give-sub', textContent: 'EVC Plus · Zaad · Sahal' }))
             : el('a', { className: 'cmp-btn cmp-give', href: 'taageer.html' },
@@ -346,7 +351,7 @@ async function load(quiet) {
       supabase.from('expenses_public').select('*')
         .eq('campaign_id', c.campaign_id).order('spent_on', { ascending: false }).limit(300),
       supabase.from('fund_totals').select('*').eq('campaign_id', c.campaign_id),
-      supabase.from('org_settings').select('org_name, phone, evc_number, zaad_number, sahal_number, edahab_number, online_payments_enabled, online_payment_note').eq('id', 1).maybeSingle(),
+      supabase.from('org_settings').select('org_name, phone, evc_number, zaad_number, sahal_number, edahab_number, online_payments_enabled, online_payment_note, card_payments_enabled, card_payment_note').eq('id', 1).maybeSingle(),
       supabase.from('campaign_updates_public').select('*').eq('campaign_id', c.campaign_id)
         .order('happened_on', { ascending: false }).order('created_at', { ascending: false }).limit(100),
       supabase.from('campaigns').select('zakat_eligible').eq('id', c.campaign_id).maybeSingle(),
@@ -355,8 +360,14 @@ async function load(quiet) {
       supabase.from('support_public').select('*').eq('campaign_id', c.campaign_id).order('created_at', { ascending: false }).limit(60),
     ]);
 
+    const online = Boolean(settings.data?.online_payments_enabled);
+    const card = Boolean(settings.data?.card_payments_enabled);
     const pay = {
-      enabled: Boolean(settings.data?.online_payments_enabled),
+      enabled: online || card,
+      online, card,
+      // outside Somalia, the card comes first
+      preferCard: card && Boolean(visitorCountry() && visitorCountry() !== 'SO'),
+      cardNote: settings.data?.card_payment_note || '',
       note: settings.data?.online_payment_note || '',
       dirty: false,
       zakat: Boolean(extra.data?.zakat_eligible),
@@ -372,7 +383,7 @@ async function load(quiet) {
     const q = new URLSearchParams(location.search);
     if (!quiet && q.get('bixi') === '1' && pay.enabled && c.status === 'furan') {
       const fund = ['Guud', 'Sadaqo', 'Zakada'].includes(q.get('sanduuq')) ? q.get('sanduuq') : undefined;
-      openGive({ ...c, zakat_eligible: pay.zakat }, { note: pay.note, amount: Number(q.get('lacag')) || undefined, fund, fundraiser: q.get('f') || undefined, onPaid: () => { pay.dirty = true; } });
+      openGive({ ...c, zakat_eligible: pay.zakat }, { note: pay.note, online: pay.online, card: pay.card, preferCard: pay.preferCard, cardNote: pay.cardNote, amount: Number(q.get('lacag')) || undefined, fund, fundraiser: q.get('f') || undefined, onPaid: () => { pay.dirty = true; } });
     }
   } catch (error) {
     console.error('[fiqi] campaign load failed:', error);

@@ -6,6 +6,7 @@ import { activeMatch, matchForm, matchPanel } from './views-members.js';
 import { updatesPane } from './views-updates.js';
 import { accountSelect } from './views-accounts.js';
 import { countryField } from './branch.js';
+import { phaseOf } from '../phase.js'; // the same rule as the database, the website and the app
 import {
   h, icon, btn, tag, fld, inp, ta, sel, chk, empty, searchBox, seg, group,
   money, soDate, ago, today, toast, openDrawer, confirmStep, initials, dbMessage,
@@ -61,6 +62,50 @@ export function photoField(label, hint, { accept = 'image/*,application/pdf', cu
 }
 
 const STATUS_TAG = { furan: ['Furan', 'ok'], qabyo: ['Qabyo', 'warn'], xiran: ['La xiray', 'mute'] };
+
+const PHASE_TAG = { draft: ['Qabyo — dadweynuhu ma arkaan', 'warn'], upcoming: ['Soo socda', 'info'], ongoing: ['Socda', 'ok'], completed: ['La dhammeeyay', 'mute'] };
+
+/**
+ * Where this campaign shows, and what it still lacks before it reads well
+ * there: the website page, the app (the same data — both read it live), push
+ * to phones that follow new campaigns, and the share preview. A checklist
+ * of what donors look for on a fundraiser page (photo, story, goal, what a
+ * gift does, place, dates).
+ */
+function reachPanel(c) {
+  const phase = phaseOf(c);
+  const live = phase !== 'draft';
+  const site = location.origin.replace(/\/$/, '');
+  const checks = [
+    [!!c.cover_url, 'Sawir dabool (cover)', 'Bogagga sawir leh ayaa aad loogu deeqaa'],
+    [!!(c.summary && c.summary.length >= 30), 'Soo koobid (ugu yaraan 30 xaraf)', 'Waxa ka muuqda kaarka iyo wadaagidda'],
+    [!!(c.description && c.description.length >= 200), 'Sheeko buuxda (200+ xaraf)', 'Maxaa loo baahan yahay, yaa ka faa’iidaysanaya'],
+    [Number(c.goal_amount) > 0, 'Yool lacageed', 'Bar-horumarku wuxuu dhiirrigeliyaa bixiyayaasha'],
+    [Array.isArray(c.impact) && c.impact.length >= 2, 'Waxa deeq kasta qabato (2+ qiime)', '“$25 = biyo qoys bil” — badhamada bixinta'],
+    [!!c.location, 'Goobta', 'Khariidadda iyo kalsoonida'],
+    [!!c.starts_on, 'Taariikhda bilowga', 'Waxay go’aamisaa “soo socda” ama “socda”'],
+  ];
+  const done = checks.filter(([ok]) => ok).length;
+  const row = (on, label, note) => h('div', { class: 'olist-row' }, h('span', { class: `tag t-${on ? 'ok' : 'mute'}` }, on ? icon('check', 13) : '—'), h('span', { text: label }), note ? h('small', { class: 'sub', text: note }) : null);
+  const [pl, pk] = PHASE_TAG[phase];
+  return h('div', { class: 'panel', style: 'margin-top:16px' },
+    h('div', { class: 'panel-h' }, h('div', {},
+      h('h2', {}, 'Halka uu ka muuqdo ', tag(pl, pk)),
+      h('p', { text: live ? 'Website-ka iyo app-ka waxay akhriyaan isla xogtan isla markiiba — beddel kasta oo halkan ah wuu ka muuqanayaa labadaba.' : 'Qabyo: cidna ma arki karto ilaa aad daabacdo.' }))),
+    h('div', { class: 'panel-b', style: 'display:grid;gap:14px' },
+      h('div', { class: 'olist' },
+        row(live, 'Website-ka', live ? `${site}/olole.html?olole=${c.slug}` : null),
+        row(live, 'App-ka (Ololeyaal, Hoyga, Horumarka)'),
+        row(live && phase !== 'completed', 'Ogeysiis taleefannada', live ? 'Marka la daabaco: kuwa la socda mashaariicda cusub ee dalkaas' : null),
+        row(live, 'Horumarka', phase === 'upcoming' ? 'Waxay ku jirtaa “Soo socda” ilaa taariikhda bilowga' : phase === 'ongoing' ? '“Socda”' : phase === 'completed' ? '“La dhammeeyay”' : null)),
+      live ? h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
+        h('a', { class: 'b b-sec b-sm', href: `olole.html?olole=${encodeURIComponent(c.slug)}`, target: '_blank', rel: 'noopener' }, icon('globe', 14), ' Eeg website-ka'),
+        h('a', { class: 'b b-sec b-sm', href: `horumarka.html`, target: '_blank', rel: 'noopener' }, icon('chart', 14), ' Eeg horumarka')) : null,
+      h('div', {},
+        h('p', { style: 'margin:0 0 8px;font-weight:600', text: `Diyaarinta bogga · ${done}/${checks.length}` }),
+        h('div', { class: 'meter', style: 'margin-bottom:10px' }, h('i', { style: `width:${Math.round((done / checks.length) * 100)}%` })),
+        h('div', { class: 'olist' }, checks.map(([ok, label, note]) => row(ok, label, ok ? null : note))))));
+}
 const EXP_TAG = { 'qabyo': 'mute', 'la gudbiyay': 'warn', 'la ansixiyay': 'ok', 'la diiday': 'bad' };
 const CON_TAG = { 'la helay': 'ok', 'ballanqaad': 'warn', 'la joojiyay': 'bad' };
 
@@ -282,7 +327,7 @@ export function campaigns(ctx) {
         const [lbl, k] = STATUS_TAG[c.status] || [c.status, 'mute'];
         return h('tr', {},
           h('td', {}, h('a', { class: 'rowlink', href: `#olole/${c.id}`, text: c.title }), h('span', { class: 'sub', text: [c.category, c.location, can.hq() && !me.view ? countryName(c.country) : null].filter(Boolean).join(' · ') })),
-          h('td', {}, tag(lbl, k), c.is_published ? null : h('span', { class: 'sub', text: 'Lama daabicin' })),
+          h('td', {}, tag(lbl, k), c.is_published ? h('span', { class: 'sub', text: PHASE_TAG[phaseOf(c)][0] }) : h('span', { class: 'sub', text: 'Lama daabicin' })),
           h('td', { style: 'min-width:190px' },
             h('span', { class: 'num pos', text: money(m.raised, c.currency) }),
             c.goal_amount ? h('span', { class: 'sub', text: `${Math.round(pct(m.raised, Number(c.goal_amount)))}% ee ${money(c.goal_amount, c.currency)}` }) : null,
@@ -431,7 +476,7 @@ export function campaignDetail(ctx, id) {
     sub: '',
     crumb: [['Ololeyaasha', '#ololeyaasha'], [c.title]],
     actions,
-    body: h('div', {}, head, kpis, meter, matchPanel(c, ctx), charts, h('div', { class: 'bar', style: 'margin-top:22px' }, tabs), pane),
+    body: h('div', {}, head, kpis, meter, reachPanel(c), matchPanel(c, ctx), charts, h('div', { class: 'bar', style: 'margin-top:22px' }, tabs), pane),
   };
 }
 

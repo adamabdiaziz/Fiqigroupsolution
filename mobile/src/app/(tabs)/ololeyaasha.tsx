@@ -7,6 +7,7 @@
  *   near goal    60 %+ — your gift could finish it
  *   your country projects where you are
  *   ending soon  14 days or fewer
+ *   coming up    open, but starting later (the same rule as the website's Horumarka)
  *   friends      personal fundraisers by people in the community
  *   all open     every open project
  *   completed    finished, with proof
@@ -21,7 +22,7 @@ import { CampaignCard, Cover } from '@/components/campaign';
 import { ProgressStrip } from '@/components/feed';
 import { FundraiserCard, StartFundraiser } from '@/components/fundraiser';
 import { Radius, Space } from '@/constants/theme';
-import { type Campaign, getCampaigns, getFundraisers, getMatches, useLoad } from '@/lib/api';
+import { type Campaign, getCampaigns, getFundraisers, getMatches, mogadishuToday, phaseOf, useLoad } from '@/lib/api';
 import { flag, mineFirst, nameOf, useCountry } from '@/lib/country';
 import { moneyShort } from '@/lib/format';
 import { tr } from '@/lib/i18n';
@@ -64,7 +65,10 @@ export default function Campaigns() {
     .filter((c) => !s || [c.title, c.category, c.location, c.summary].some((x) => String(x || '').toLowerCase().includes(s)))
     .sort((a, b) => (sort === 'dhow' ? pctOf(b) - pctOf(a) : new Date(b.created_at).getTime() - new Date(a.created_at).getTime())), code), [camps, sort, qayb, s, code]);
 
-  const live = camps.filter(open);
+  // Under way now; the ones that start later get their own row (and stay out of "most needed now").
+  const day = mogadishuToday();
+  const live = camps.filter((c) => phaseOf(c, day) === 'ongoing');
+  const next = camps.filter((c) => phaseOf(c, day) === 'upcoming').sort((a, b) => String(a.starts_on).localeCompare(String(b.starts_on)));
   const featured = [...live].filter((c) => c.goal_amount).sort((a, b) => gapOf(b) - gapOf(a))[0] || live[0];
   const near = live.filter((c) => pctOf(c) >= 0.6 && pctOf(c) < 1 && c !== featured).sort((a, b) => pctOf(b) - pctOf(a));
   const mine = code ? live.filter((c) => c.country === code && c !== featured) : [];
@@ -139,6 +143,7 @@ export default function Campaigns() {
           {near.length ? <Row title={tr('Ku dhow yoolka', 'Almost there')} sub={tr('Deeqdaadu way dhammaystiri kartaa', 'Your gift could finish it')} items={near} /> : null}
           {mine.length ? <Row title={`${flag(code)} ${nameOf(code, countries)}`} sub={tr('Mashaariicda dalkaaga', 'Projects in your country')} items={mine} /> : null}
           {soon.length ? <Row title={tr('Dhawaan dhammaanaya', 'Ending soon')} sub={tr('14 maalmood ama ka yar', '14 days or fewer')} items={soon} /> : null}
+          {next.length ? <Row title={tr('Soo socda', 'Coming up')} sub={tr('Way bilaabanayaan dhawaan — hore u taageer', 'Starting soon — back them early')} items={next} /> : null}
 
           <View style={{ gap: 14 }}>
             <SectionHead title={tr('Ururiyayaasha bulshada', 'Community fundraisers')} />
@@ -151,9 +156,9 @@ export default function Campaigns() {
           </View>
 
           <View style={{ gap: 16 }}>
-            <SectionHead title={tr('Dhammaan mashaariicda furan', 'All open projects')} />
+            <SectionHead title={tr('Mashaariicda socda', 'Under way now')} action={tr('Horumarka', 'Progress')} onAction={() => router.push('/horumarka')} />
             {live.length ? mineFirst(live, code).map((c) => <CampaignCard key={c.campaign_id} c={c} />) : (
-              <Text style={{ fontSize: 15, color: t.muted }}>{tr('Hadda mashruuc furan ma jiro. Eeg kuwii la dhammeeyay hoos.', 'No open projects right now. See the completed ones below.')}</Text>
+              <Text style={{ fontSize: 15, color: t.muted }}>{next.length ? tr('Hadda mashruuc socda ma jiro — eeg kuwa soo socda kor.', 'Nothing under way right now — see what’s coming up above.') : tr('Hadda mashruuc furan ma jiro. Eeg kuwii la dhammeeyay hoos.', 'No open projects right now. See the completed ones below.')}</Text>
             )}
           </View>
 

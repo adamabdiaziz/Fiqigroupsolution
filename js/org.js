@@ -15,7 +15,11 @@ import { start, current, info, onCountry, nameOf } from './country.js';
 const digits = (v) => String(v || '').replace(/\D/g, '');
 
 function el(tag, props = {}, ...kids) {
-  const n = Object.assign(document.createElement(tag), props);
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (/^(aria|data)-/.test(k)) { if (v != null && v !== false) n.setAttribute(k, String(v)); } // attributes, not properties
+    else n[k] = v;
+  }
   for (const k of kids) if (k != null) n.append(k);
   return n;
 }

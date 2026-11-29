@@ -9,10 +9,15 @@
 import { supabase } from './supabase-client.js';
 import { money } from './auth.js';
 import { current, mineFirst, nameOf, onCountry } from './country.js';
+import { loadImpact } from './phase.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
-  const n = Object.assign(document.createElement(tag), props);
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (/^(aria|data)-/.test(k)) { if (v != null && v !== false) n.setAttribute(k, String(v)); } // attributes, not properties
+    else n[k] = v;
+  }
   for (const k of kids.flat()) if (k != null) n.append(k);
   return n;
 };
@@ -113,7 +118,24 @@ function campaignCard(c) {
           el('span', { textContent: goal ? `${Math.round(pct)}% ee ${money(goal, c.currency)}` : `${c.contributor_count || 0} tabaruc` })))));
 }
 
+/** Done · going on · next — the same summary as horumarka.html and the app. */
+async function progress() {
+  const i = await loadImpact(supabase);
+  if (!i) return;
+  $('hmDone').textContent = String(i.projects.completed);
+  $('hmDoneS').textContent = i.proofs ? `${i.proofs} caddayn sawir leh` : 'mashaariic la dhammeeyay';
+  $('hmNow').textContent = String(i.projects.ongoing);
+  $('hmNext').textContent = String(i.projects.upcoming);
+  $('hmNextS').textContent = i.events_upcoming ? `+ ${i.events_upcoming} munaasabadood` : 'mashaariic la qorsheeyay';
+  if (!i.months.length) { $('hmBars').closest('.hm-prog-chart').style.display = 'none'; return; } // the counts only, until the summary is live
+  const max = Math.max(1, ...i.months.map((m) => Number(m.raised)));
+  $('hmBars').replaceChildren(...i.months.map((m) => el('i', { style: `height:${Math.max(6, (Number(m.raised) / max) * 100)}%`, title: `${m.month}: ${Math.round(m.raised)}` })));
+  const year = i.months.reduce((s, m) => s + Number(m.raised), 0);
+  $('hmBarsS').textContent = year ? `${Math.round(year).toLocaleString('en-US')} sannadkan` : '12-kii bilood ee u dambeeyay';
+}
+
 (async () => {
+  progress().catch(() => {});
   try {
     const [totals, spends, wells, recent] = await Promise.all([
       supabase.from('campaign_totals').select('*'),

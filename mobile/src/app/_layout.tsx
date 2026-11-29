@@ -130,6 +130,7 @@ function AppStack() {
       <Stack.Screen name="portal/war" options={{ presentation: 'modal', title: 'War cusub' }} />
       <Stack.Screen name="kayd" options={{ title: '' }} />
       <Stack.Screen name="xisaab" options={{ title: '' }} />
+      <Stack.Screen name="horumarka" options={{ title: '' }} />
       <Stack.Screen name="khayr30" options={{ title: '' }} />
       <Stack.Screen name="ururi" options={{ title: '', presentation: 'modal' }} />
       <Stack.Screen name="ururiye/[slug]" options={{ title: '' }} />

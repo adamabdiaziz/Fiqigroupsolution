@@ -19,7 +19,7 @@ import { CountryPrompt } from '@/components/country';
 import { buildFeed, Feed, Pulse, weekly } from '@/components/feed';
 import { StoriesRow } from '@/components/stories';
 import { MaxWidth, Radius, Space } from '@/constants/theme';
-import { getCampaigns, getEvents, getNotices, getPolls, getPulse, getRecentGifts, getSupportWords, getUpdates, useLoad } from '@/lib/api';
+import { getCampaigns, getEvents, getImpact, getNotices, getPolls, getPulse, getRecentGifts, getSupportWords, getUpdates, useLoad } from '@/lib/api';
 import { useCountry } from '@/lib/country';
 import { tr } from '@/lib/i18n';
 import { receipts } from '@/lib/prefs';
@@ -46,16 +46,18 @@ export default function Home() {
   const { code, settled } = useCountry();
   const { data, loading, refreshing, refresh, error } = useLoad(async () => {
     const soft = <T,>(p: Promise<T>, empty: T) => p.catch(() => empty);
-    const [camps, gifts, updates, events, words, pulse, polls, notices] = await Promise.all([
+    const [camps, gifts, updates, events, words, pulse, polls, notices, impact] = await Promise.all([
       getCampaigns(), soft(getRecentGifts(40), []), soft(getUpdates(40), []), soft(getEvents(), []), soft(getSupportWords(20), []), soft(getPulse(8), []),
-      soft(getPolls(), []), soft(getNotices(20), []),
+      soft(getPolls(), []), soft(getNotices(20), []), soft(getImpact(), null),
     ]);
-    return { camps, gifts, updates, events, words, pulse, polls, notices };
+    return { camps, gifts, updates, events, words, pulse, polls, notices, impact };
   }, [], 'hoyga-feed-v2');
 
   const camps = data?.camps || [];
-  const raised = camps.reduce((s, c) => s + Number(c.total_raised || 0), 0);
-  const spent = camps.reduce((s, c) => s + Number(c.total_spent || 0), 0);
+  // The website's own figures when we have them (public_impact, US dollars); otherwise the projects' sums.
+  const impact = data?.impact || null;
+  const raised = impact ? Number(impact.raised) : camps.reduce((s, c) => s + Number(c.total_raised || 0), 0);
+  const spent = impact ? Number(impact.spent) : camps.reduce((s, c) => s + Number(c.total_spent || 0), 0);
   const posts = data ? buildFeed(data, code) : [];
   const counts = useCounts((data?.updates || []).map((u) => u.id));
 
@@ -108,6 +110,7 @@ export default function Home() {
         {/* the community at a glance (once there is any money to show) */}
         {loading ? <Skeleton h={190} r={Radius.xl} /> : data && (raised || data.pulse.length) ? (
           <Pulse weeks={weekly(data.pulse, 8)} raised={raised} spent={spent} gifts={data.pulse.length} onMore={() => router.push('/xisaab')}
+            phases={impact?.projects} onProgress={() => router.push('/horumarka')}
             projects={camps.filter((c) => c.status === 'furan').length} done={data.updates.filter((u) => u.kind === 'dhammays').length} />
         ) : null}
 

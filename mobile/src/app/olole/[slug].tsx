@@ -22,7 +22,7 @@ import { SupportComposer } from '@/components/support';
 import { MediaCarousel, mediaOf } from '@/components/media';
 import { Reactions } from '@/components/reactions';
 import { catColor, MaxWidth, Radius, Space } from '@/constants/theme';
-import { getCampaign, getFundraisers, getMatches, getOrg, useLoad } from '@/lib/api';
+import { getCampaign, getFundraisers, getMatches, getOrg, phaseOf, useLoad } from '@/lib/api';
 import { SITE } from '@/lib/config';
 import { useCountry } from '@/lib/country';
 import { isEmail, money, moneyShort, soDate } from '@/lib/format';
@@ -76,6 +76,7 @@ export default function CampaignScreen() {
   const spent = Number(c.total_spent || 0);
   const pct = goal ? Math.min(100, (raised / goal) * 100) : 0;
   const closed = c.status !== 'furan';
+  const upcoming = phaseOf(c) === 'upcoming';
   const url = `${SITE}/o/${c.slug}`;
   const impact = (c.impact || []).filter((x) => Number(x.amount) > 0 && x.label);
   const give = (amount?: number) => router.push({ pathname: '/bixi/[slug]', params: { slug: c.slug, ...(amount ? { lacag: String(amount) } : {}) } });
@@ -154,6 +155,7 @@ export default function CampaignScreen() {
               </View>
             ) : null}
 
+            {upcoming ? <Notice icon="calendar" text={tr(`Mashruucani wuxuu bilaabanayaa ${soDate(c.starts_on)}. Hore ayaad u taageeri kartaa — deeqdaadu waxay diyaar u tahay maalinta shaqadu bilaabato.`, `This project starts ${soDate(c.starts_on)}. You can back it early — your gift is ready the day work begins.`)} /> : null}
             {closed ? <Notice text={`${tr('Ololahan waa la xiray.', 'This campaign has closed.')} ${c.closed_note || tr('Mahadsanid cid kasta oo ka qayb qaadatay.', 'Thank you to everyone who took part.')}`} /> : null}
 
             <View style={{ flexDirection: 'row', gap: 10 }}>

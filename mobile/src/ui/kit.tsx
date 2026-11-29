@@ -9,7 +9,7 @@
 import * as Haptics from 'expo-haptics';
 import { type ReactNode, useEffect } from 'react';
 import {
-  ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput,
+  ActivityIndicator, FlatList, type ListRenderItemInfo, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput,
   type TextInputProps, type TextStyle, View, type ViewStyle,
 } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
@@ -258,6 +258,40 @@ export function Screen({ children, refreshing, onRefresh, pad = true, top = fals
         </View>
       </ScrollView>
       {footer}
+    </View>
+  );
+}
+
+/**
+ * Screen, for long lists (a feed): only the rows on or near the screen are
+ * drawn, so it keeps scrolling smoothly on modest phones however much is
+ * loaded. Same margins, width and pull-to-refresh as Screen. `onEnd` asks
+ * for older rows as the person nears the bottom.
+ * (Settings per reactnative.dev/docs/optimizing-flatlist-configuration:
+ * tall rows, so few per batch and a smaller window.)
+ */
+export function ListScreen<T>({ data, keyOf, row, header, empty, end, refreshing, onRefresh, onEnd, top = false }: {
+  data: readonly T[]; keyOf: (item: T) => string; row: (item: T, index: number) => ReactNode;
+  header?: ReactNode; empty?: ReactNode; end?: ReactNode; refreshing?: boolean; onRefresh?: () => void; onEnd?: () => void; top?: boolean;
+}) {
+  const t = useTheme();
+  const ins = useSafeAreaInsets();
+  const wrap = { width: '100%', maxWidth: MaxWidth, alignSelf: 'center', paddingHorizontal: Space.xl } as const;
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <FlatList
+        data={data}
+        keyExtractor={keyOf}
+        renderItem={({ item, index }: ListRenderItemInfo<T>) => <View style={wrap}>{row(item, index)}</View>}
+        ListHeaderComponent={header ? <View style={wrap}>{header}</View> : undefined}
+        ListEmptyComponent={empty ? <View style={wrap}>{empty}</View> : undefined}
+        ListFooterComponent={end ? <View style={wrap}>{end}</View> : undefined}
+        initialNumToRender={4} maxToRenderPerBatch={3} updateCellsBatchingPeriod={40} windowSize={9}
+        onEndReached={onEnd} onEndReachedThreshold={0.8}
+        contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={t.muted} colors={[t.ink]} /> : undefined}
+        contentContainerStyle={{ paddingTop: top ? ins.top + Space.md : 0, paddingBottom: Space.huge }}
+      />
     </View>
   );
 }

@@ -58,6 +58,7 @@ const NAV = [
   {
     label: 'Xisaabtanka',
     items: [
+      { href: 'horumarka.html', icon: 'chart', title: 'Horumarka', blurb: 'Waxa la qabtay, socda iyo soo socda — khariidad iyo jadwal' },
       { href: 'ololeyaasha.html', icon: 'money', title: 'Lacagta & Ololeyaasha', blurb: 'Inta la ururiyay iyo meesha loo geliyay' },
       { href: 'xisaabtanka.html', icon: 'check', title: 'Sida aan u xisaabtanno', blurb: 'Yaa ansixiya, sidee zakada loo kala saaro' },
       { href: 'xisaabtanka.html#shaqada', icon: 'chart', title: 'Shaqada la dhammeeyay', blurb: 'Caddayn sawir iyo taariikh leh' },

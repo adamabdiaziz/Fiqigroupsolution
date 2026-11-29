@@ -89,8 +89,11 @@ export async function getRecentGifts(limit = 8) {
   return must(await supabase.from('contributions_public').select('*').order('created_at', { ascending: false }).limit(limit)) as Gift[];
 }
 
-export async function getUpdates(limit = 10) {
-  return must(await supabase.from('campaign_updates_public').select('*').order('created_at', { ascending: false }).limit(limit)) as Update[];
+/** The newest news first; with `before`, the page after that moment (the feed's "older posts"). */
+export async function getUpdates(limit = 10, before?: string) {
+  let q = supabase.from('campaign_updates_public').select('*').order('created_at', { ascending: false }).limit(limit);
+  if (before) q = q.lt('created_at', before);
+  return must(await q) as Update[];
 }
 
 export type SupportWord = Support & { campaign_slug: string };
@@ -130,6 +133,43 @@ export const eventEnd = (e: Pick<Event, 'starts_at' | 'ends_at'>) => new Date(e.
 export async function getWells() {
   const r = await supabase.from('wells').select('status');
   return (r.data || []) as { status: string }[];
+}
+
+/* ------------------------------------------------------------ progress */
+
+/**
+ * What a published project is now. The same rule as public.campaign_phase()
+ * in the database, the website (horumarka.html) and the portal, so a change
+ * staff make shows the same everywhere:
+ *   draft      not published, or still qabyo (nobody sees it)
+ *   completed  closed (xiran)
+ *   upcoming   open, but its start date is still ahead (Mogadishu time)
+ *   ongoing    everything else
+ */
+export type Phase = 'draft' | 'upcoming' | 'ongoing' | 'completed';
+export const mogadishuToday = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+export function phaseOf(c: Pick<Campaign, 'status' | 'starts_on'>, today = mogadishuToday()): Phase {
+  if (c.status === 'qabyo') return 'draft';
+  if (c.status === 'xiran') return 'completed';
+  return c.starts_on && c.starts_on > today ? 'upcoming' : 'ongoing';
+}
+
+/** The community's progress in one read: exactly the figures the website shows (US dollars only). */
+export type PublicImpact = {
+  raised: number; spent: number; gifts: number;
+  projects: { upcoming: number; ongoing: number; completed: number };
+  proofs: number; news: number; wells: number; countries: number;
+  households: number; people: number; helped: number; volunteers: number; events_upcoming: number;
+  months: { month: string; raised: number; spent: number }[];
+  causes: { category: string; spent: number }[];
+  updated_at: string;
+};
+
+/** null when it can't be read (offline with nothing saved): screens fall back to their own sums. */
+export async function getImpact(): Promise<PublicImpact | null> {
+  const { data, error } = await supabase.rpc('public_impact');
+  if (error || !data) return null;
+  return data as PublicImpact;
 }
 
 /** Public file URL for a storage path (campaign covers, update photos). */

@@ -132,6 +132,15 @@ $('googleBtn').addEventListener('click', async () => {
   if (error) { btn.disabled = false; say('oauthMsg', 'Google lama gaarin. Isku day mar kale.'); }
 });
 
+/** Signed out by the portal's session guard: say why (shown once). */
+(() => {
+  const why = new URLSearchParams(location.search).get('sabab');
+  const text = { fadhi: 'Amni ahaan waa lagaa saaray: 15 daqiiqo ayaan waxba la taabanin. Mar kale soo gal.', muddo: 'Fadhigaagu wuxuu jiray 12 saacadood — amni ahaan mar kale soo gal.', 'ka-bax': 'Waad ka baxday.' }[why || ''];
+  if (!text) return;
+  const box = $('pwMsg');
+  if (box) { box.textContent = text; box.hidden = false; box.classList.remove('bad'); }
+})();
+
 /** Coming back from Google with an error: say what happened, in Somali. */
 function oauthError() {
   const q = new URLSearchParams(location.search);

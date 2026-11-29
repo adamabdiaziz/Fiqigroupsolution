@@ -10,8 +10,8 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Radius } from '@/constants/theme';
-import { type Campaign, type Gift, publicFile } from '@/lib/api';
-import { ago, money, moneyShort } from '@/lib/format';
+import { type Campaign, type Gift, phaseOf, publicFile } from '@/lib/api';
+import { ago, money, moneyShort, soDate } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { Icon, type IconName } from '@/ui/icon';
 import { Avatar, hair, Progress, Tag, tap, useTheme } from '@/ui/kit';
@@ -54,12 +54,14 @@ export function CampaignCard({ c, wide }: { c: Campaign; wide?: boolean; lead?: 
   const raised = Number(c.total_raised || 0);
   const pct = goal ? Math.min(100, (raised / goal) * 100) : 0;
   const closed = c.status !== 'furan';
+  const upcoming = phaseOf(c) === 'upcoming';
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={c.title} onPress={() => { tap(); open(c); }}
+    <Pressable accessibilityRole="button" accessibilityLabel={upcoming ? `${c.title}. ${tr(`Wuxuu bilaabanayaa ${soDate(c.starts_on)}`, `Starts ${soDate(c.starts_on)}`)}` : c.title} onPress={() => { tap(); open(c); }}
       style={({ pressed }) => ({ width: wide ? 280 : undefined, gap: 10, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ aspectRatio: wide ? 4 / 3 : 3 / 2, borderRadius: Radius.lg, overflow: 'hidden', backgroundColor: t.surface2 }}>
         <Cover c={c} />
         {closed ? <View style={{ position: 'absolute', top: 10, left: 10 }}><Tag text={tr('La xiray', 'Closed')} tone="mute" /></View>
+          : upcoming ? <View style={{ position: 'absolute', top: 10, left: 10, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(10,10,11,0.78)' }}><Text style={{ fontSize: 12, fontWeight: '700', color: '#FFFFFF' }}>{tr(`Soo socda · ${soDate(c.starts_on)}`, `Coming up · ${soDate(c.starts_on)}`)}</Text></View>
           : c.zakat_eligible ? <View style={{ position: 'absolute', top: 10, left: 10, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.92)' }}><Text style={{ fontSize: 12, fontWeight: '700', color: '#0A0A0B' }}>{tr('Zakada waa la qaataa', 'Zakat eligible')}</Text></View> : null}
       </View>
       <View style={{ gap: 3 }}>

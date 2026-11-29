@@ -83,7 +83,8 @@ export default function Me() {
         <Row first icon="calendar" title={tr('Munaasabadaha', 'Events')} to="/munaasabado" />
         <Row icon="chat" title={tr('Nala soo xiriir', 'Contact us')} to="/xiriir" />
         <Row icon="chart" title={tr('Xisaabta bulshada', 'The community’s accounts')} to="/xisaab" />
-        <Row icon="people" title={tr('U ururi saaxiibbadaa', 'Raise with your friends')} to="/ururi" />
+        <Row icon="people" title={tr('Boggayga ururinta', 'My fundraising pages')} to="/boggayga" />
+        <Row icon="pin" title={tr('Khariidadda caddaynta', 'The proof map')} to="/khariidad" />
       </Group>
 
       {session ? (

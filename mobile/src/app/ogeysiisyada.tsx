@@ -15,7 +15,7 @@ import { useToast } from '@/ui/toast';
 
 const ROWS = (): [keyof PushPrefs, string, string][] => [
   ['war', tr('Wararka ololeyaasha aan raaco', 'News from campaigns I follow'), tr('Caddaynta shaqada la dhammeeyay iyo war kasta — iyo ololeyaasha aad wax ku bixisay', 'Proof of finished work and every update — also from campaigns you gave to')],
-  ['olole_cusub', tr('Ololeyaal cusub', 'New campaigns and events'), tr('Marka olole cusub laga furo dalkaaga', 'When a campaign or event starts in your country')],
+  ['olole_cusub', tr('Wax cusub oo dalkaaga', 'New in your country'), tr('Mashaariic cusub, munaasabado, codbixin iyo ogeysiisyada bulshada', 'New projects, events, polls and community notices')],
   ['codsi', tr('Codsigayga caawimaadda', 'My help request'), tr('Marka xaaladda codsigaagu isbeddesho', 'When your request’s status changes')],
   ['fariin', 'Fariimaha', tr('Fariimaha gaarka ah, kooxaha iyo jawaabaha ururka', 'Direct messages, groups and replies from the organisation')],
 ];

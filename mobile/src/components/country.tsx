@@ -42,7 +42,7 @@ export function CountryPrompt() {
           <Txt v="small">{tr('Hababka deeqda, lambarrada iyo ololeyaasha meesha aad joogto. Goobtu taleefankaaga kama baxdo.', 'Ways to give, numbers and campaigns where you are. Your location never leaves your phone.')}</Txt>
           {err ? <Txt v="small" color={t.warn}>{err}</Txt> : null}
         </View>
-        <Pressable hitSlop={10} accessibilityLabel={tr('Xir', 'Close')} onPress={() => { setPref(ASKED, Date.now()); setHidden(true); }}>
+        <Pressable hitSlop={10} accessibilityRole="button" accessibilityLabel={tr('Xir', 'Close')} onPress={() => { setPref(ASKED, Date.now()); setHidden(true); }}>
           <Icon name="x" size={18} color={t.muted} />
         </Pressable>
       </View>

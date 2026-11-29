@@ -94,7 +94,7 @@ export default function Story() {
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
       <StatusBar style="light" />
-      <Image source={{ uri: publicFile(slide.photo)! }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={180} />
+      <Image accessibilityLabel={slide.u.title} source={{ uri: publicFile(slide.photo)! }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={180} />
       {/* shade so the words stay readable on any photo */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 160, backgroundColor: 'rgba(0,0,0,0.28)' }} />
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 340, backgroundColor: 'rgba(0,0,0,0.45)' }} />

@@ -92,6 +92,14 @@ verify_jwt = true
 [functions.waafi-webhook]
 verify_jwt = false
 
+# Card, Apple Pay and Google Pay (Stripe Checkout): called with the anon key.
+[functions.kaar-bixi]
+verify_jwt = true
+
+# Stripe has no Supabase key: every event is checked by its Stripe-Signature.
+[functions.kaar-webhook]
+verify_jwt = false
+
 # Email. Called by the database (pg_net) with a key from integration_secrets,
 # and by the portal with the administrator's session — both checked inside.
 [functions.ogeysiis]

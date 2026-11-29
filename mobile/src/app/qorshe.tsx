@@ -13,6 +13,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Radius } from '@/constants/theme';
 import { getCampaigns, useLoad } from '@/lib/api';
 import { fmtDate, useLang } from '@/lib/i18n';
+import { monthlyGifts, stopMonthly } from '@/lib/card';
 import { receipts } from '@/lib/prefs';
 import { clearGivingPlan, type GivingPlan, givingPlan, pushMessage, setGivingPlan } from '@/lib/push';
 import { Icon } from '@/ui/icon';
@@ -126,7 +127,36 @@ export default function GivingPlanScreen() {
       <Button title={plan ? tr('Cusboonaysii qorshaha', 'Update the plan') : tr('Deji qorshaha', 'Set the plan')} icon="bell" loading={busy} haptic="medium" onPress={save} />
       <Txt v="small" center>{tr('Lacag si toos ah lagaama jarayo — adiga ayaa bixinaya mar kasta. Qorshaha iyo xasuusinta waxay ku jiraan taleefankaaga oo keliya.', 'Nothing is charged automatically — you give each time yourself. The plan and reminders live only on this phone.')}</Txt>
       <Button title={tr('Hadda bixi', 'Give now')} kind="secondary" onPress={() => router.push(slug ? { pathname: '/bixi/[slug]', params: { slug, lacag: String(amount) } } : '/ololeyaasha')} />
+      <MonthlyCards />
     </Screen>
+  );
+}
+
+/** Monthly gifts by card (Stripe): they really are automatic — each can be stopped here. */
+function MonthlyCards() {
+  const t = useTheme();
+  const toast = useToast();
+  const { tr } = useLang();
+  const [list, setList] = useState(() => monthlyGifts());
+  const [busy, setBusy] = useState<string | null>(null);
+  if (!list.length) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <Txt v="label">{tr('Deeqaha bishii ee kaarka (si toos ah)', 'Monthly card gifts (automatic)')}</Txt>
+      {list.map((m) => (
+        <View key={m.reference} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: Radius.lg, backgroundColor: t.surface2 }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ fontSize: 15.5, fontWeight: '600', color: t.ink }}>${m.amount}{tr('/bil', '/mo')} · {m.title}</Text>
+            <Text style={{ fontSize: 13, color: t.muted }}>{tr('Laga bilaabay', 'Since')} {fmtDate(m.at)}</Text>
+          </View>
+          <Button title={tr('Jooji', 'Stop')} kind="secondary" small full={false} loading={busy === m.reference} onPress={async () => {
+            setBusy(m.reference);
+            try { await stopMonthly(m.reference); setList(monthlyGifts()); toast(tr('Deeqda bishii waa la joojiyay', 'The monthly gift was stopped')); }
+            catch (e) { toast((e as Error).message, 'bad'); } finally { setBusy(null); }
+          }} />
+        </View>
+      ))}
+    </View>
   );
 }
 

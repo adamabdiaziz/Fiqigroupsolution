@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, MaxWidth, Radius, Space, type Palette } from '@/constants/theme';
 import { initials } from '@/lib/format';
+import { tr } from '@/lib/i18n';
 import { Icon, type IconName } from './icon';
 
 /** The app is always light, whatever the phone is set to. */
@@ -138,7 +139,7 @@ export function Progress({ pct, height = 6, tone }: { pct: number; height?: numb
   const anim = useAnimatedStyle(() => ({ width: `${w.get()}%` }));
   return (
     <View style={{ height, borderRadius: height / 2, backgroundColor: t.surface3, overflow: 'hidden' }}
-      accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}>
+      accessibilityRole="progressbar" accessibilityLabel={tr(`${Math.round(pct)}% yoolka`, `${Math.round(pct)}% of the goal`)} accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}>
       <Animated.View style={[{ height: '100%', borderRadius: height / 2, backgroundColor: tone || t.priBright }, anim]} />
     </View>
   );
@@ -159,9 +160,9 @@ export function Field({ label, hint, optional, error, multiline, style, ...rest 
   return (
     <View style={{ gap: 7 }}>
       <Text style={{ fontSize: 14, fontWeight: '600', color: t.ink }}>
-        {label}{optional ? <Text style={{ fontWeight: '400', color: t.muted }}>  (ikhtiyaari)</Text> : null}
+        {label}{optional ? <Text style={{ fontWeight: '400', color: t.muted }}>  ({tr('ikhtiyaari', 'optional')})</Text> : null}
       </Text>
-      <TextInput placeholderTextColor={t.muted} multiline={multiline}
+      <TextInput placeholderTextColor={t.muted} multiline={multiline} accessibilityLabel={optional ? `${label} (${tr('ikhtiyaari', 'optional')})` : label} accessibilityHint={hint || undefined}
         style={[{ minHeight: multiline ? 116 : 50, borderRadius: Radius.md, borderWidth: error ? 1.5 : 0, borderColor: t.bad,
           backgroundColor: t.surface2, color: t.ink, fontSize: 16.5, paddingHorizontal: 15, paddingVertical: multiline ? 12 : 0,
           textAlignVertical: multiline ? 'top' : 'center' }, style as TextStyle]}
@@ -180,7 +181,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
       {options.map(([v, l]) => {
         const on = v === value;
         return (
-          <Pressable key={v} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { tap(); onChange(v); }}
+          <Pressable key={v} accessibilityRole="tab" aria-selected={on} onPress={() => { tap(); onChange(v); }}
             style={({ pressed }) => ({ height: 36, paddingHorizontal: 15, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center',
               backgroundColor: on ? t.ink : t.surface2, opacity: pressed ? 0.75 : 1 })}>
             <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: on ? '600' : '500', color: on ? '#FFFFFF' : t.ink2 }}>{l}</Text>
@@ -194,7 +195,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
 export function Chip({ label, on, onPress, icon }: { label: string; on: boolean; onPress: () => void; icon?: IconName }) {
   const t = useTheme();
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { tap(); onPress(); }}
+    <Pressable accessibilityRole="checkbox" aria-checked={on} onPress={() => { tap(); onPress(); }}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, paddingHorizontal: 15, borderRadius: Radius.pill,
         backgroundColor: on ? t.ink : t.surface2, opacity: pressed ? 0.75 : 1 })}>
       {icon ? <Icon name={on ? 'check' : icon} size={15} color={on ? '#FFFFFF' : t.ink2} width={2} /> : null}
@@ -206,7 +207,7 @@ export function Chip({ label, on, onPress, icon }: { label: string; on: boolean;
 export function Check({ label, value, onChange }: { label: ReactNode; value: boolean; onChange: (v: boolean) => void }) {
   const t = useTheme();
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: value }} onPress={() => { tap(); onChange(!value); }}
+    <Pressable accessibilityRole="checkbox" aria-checked={value} onPress={() => { tap(); onChange(!value); }}
       style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingVertical: 4 }}>
       <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: value ? 0 : 1.5, borderColor: t.line2, backgroundColor: value ? t.ink : t.surface,
         alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>

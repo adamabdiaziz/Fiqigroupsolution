@@ -165,7 +165,7 @@ function PageWelcome({ width, height, active }: PageProps) {
       <Sheet>
         <Reveal show={active} delay={100}>
           <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: t.surface2, alignItems: 'center', justifyContent: 'center', marginBottom: 6 }}>
-            <Image source={require('@/assets/images/mark.png')} style={{ width: 38, height: 38 }} contentFit="contain" />
+            <Image accessibilityLabel="Fiqi Group" source={require('@/assets/images/mark.png')} style={{ width: 38, height: 38 }} contentFit="contain" />
           </View>
         </Reveal>
         <Reveal show={active} delay={250}><Title>{tr('Ku soo dhawoow Fiqi Group', 'Welcome to Fiqi Group')}</Title></Reveal>
@@ -245,7 +245,7 @@ function PageTrust({ width, height, top, active }: PageProps) {
   useEffect(() => { if (!active) { timers.current.forEach(clearTimeout); const r = setTimeout(() => { setStage(0); setAmount(0); }, 300); return () => clearTimeout(r); } }, [active]);
 
   const steps: [IconName, string, string][] = [
-    ['heart', `Tabaruc $${amount} ayaa la helay`, tr('Lacagtu waxay gashaa sanduuqa ololaha', 'The money goes into the campaign’s fund')],
+    ['heart', tr(`Tabaruc ${amount} ayaa la helay`, `A ${amount} gift arrives`), tr('Lacagtu waxay gashaa sanduuqa ololaha', 'The money goes into the campaign’s fund')],
     ['receipt', tr('Rasiid ayaa laguu diray', 'A receipt is sent to you'), tr('Waad hubin kartaa in ay timid', 'You can check that it arrived')],
     ['checkCircle', tr('Laba qof ayaa ansixiyay', 'Two people approved the spending'), tr('Xisaabiye iyo xubin guddi — mid kasta gooni', 'A treasurer and a committee member — each separately')],
     ['water', '$25 → ceelka bulshada', tr('Qof walba wuu arki karaa halka ay tagtay', 'Anyone can see where it went')],
@@ -300,7 +300,7 @@ function PageYou({ width, height, top, active, wants, toggle }: PageProps & { wa
           const on = wants.includes(k);
           return (
             <Reveal key={k} show={active} delay={320 + n * 80} dy={12}>
-              <Pressable onPress={() => toggle(k)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label}
+              <Pressable onPress={() => toggle(k)} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={label}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, paddingHorizontal: 16, borderRadius: 23,
                   backgroundColor: on ? t.ink : t.surface2, opacity: pressed ? 0.75 : 1 })}>
                 <Icon name={on ? 'check' : ic} size={18} color={on ? '#FFFFFF' : t.ink} width={on ? 2.4 : 1.8} />

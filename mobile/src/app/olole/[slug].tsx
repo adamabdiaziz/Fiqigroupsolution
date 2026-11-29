@@ -293,7 +293,7 @@ function Fact({ n, l }: { n: string; l: string; bg?: string; fg?: string }) {
   return (
     <View style={{ flex: 1, gap: 1 }}>
       <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontWeight: '700', fontSize: 19, color: '#0A0A0B', fontVariant: ['tabular-nums'] }}>{n}</Text>
-      <Text style={{ fontSize: 13, color: '#71717A' }}>{l}</Text>
+      <Text style={{ fontSize: 13, color: '#63636B' }}>{l}</Text>
     </View>
   );
 }

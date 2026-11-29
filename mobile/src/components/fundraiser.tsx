@@ -8,10 +8,14 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Radius } from '@/constants/theme';
 import { type Fundraiser } from '@/lib/api';
+import { SITE } from '@/lib/config';
 import { moneyShort } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { Icon } from '@/ui/icon';
 import { Avatar, tap, useTheme } from '@/ui/kit';
+
+/** The page's short link: a preview with the person's own title when shared (api/share.js). */
+export const fundraiserLink = (campaign: string, slug: string) => `${SITE}/o/${encodeURIComponent(campaign)}?f=${encodeURIComponent(slug)}`;
 
 export const openFundraiser = (f: Pick<Fundraiser, 'campaign_slug' | 'slug'>) =>
   router.push({ pathname: '/ururiye/[slug]', params: { slug: f.slug, c: f.campaign_slug } });

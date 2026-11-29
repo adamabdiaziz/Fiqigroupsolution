@@ -41,8 +41,8 @@ export function MediaCarousel({ items, ratio = 4 / 5, onPress }: { items: Media[
             {items.map((m) => (
               <View key={m.path} style={{ width: w, height: h }}>
                 {m.kind === 'clip' ? <Clip path={m.path} /> : (
-                  <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="imagebutton" accessibilityLabel={tr('Sawir', 'Photo')} style={{ flex: 1 }}>
-                    <Image source={{ uri: publicFile(m.path)! }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} recyclingKey={m.path} />
+                  <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={onPress ? tr('Sawir — fur mashruuca', 'Photo — open the project') : tr('Sawir', 'Photo')} style={{ flex: 1 }}>
+                    <Image accessibilityLabel={tr('Sawir warka', 'News photo')} source={{ uri: publicFile(m.path)! }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} recyclingKey={m.path} />
                   </Pressable>
                 )}
               </View>

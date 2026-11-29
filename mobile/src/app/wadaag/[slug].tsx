@@ -72,7 +72,7 @@ export default function ShareCard() {
       <View style={{ alignItems: 'center' }}>
         <View ref={card} collapsable={false} style={{ width: W, height: H, borderRadius: 24, overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
           <View style={{ height: H * 0.58, backgroundColor: '#F4F4F5', alignItems: 'center', justifyContent: 'center' }}>
-            {cover ? <Image source={{ uri: cover }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} />
+            {cover ? <Image accessibilityLabel={c.title} source={{ uri: cover }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} />
               : <Icon name={catIcon(c.category)} size={64} color="#A1A1AA" width={1.4} />}
             <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 110 }} />
             <View style={{ position: 'absolute', left: 16, bottom: 14, right: 16, gap: 4 }}>
@@ -91,10 +91,10 @@ export default function ShareCard() {
                   <View style={{ width: `${Math.max(3, pct)}%`, height: 8, backgroundColor: '#0A0A0B' }} />
                 </View>
               ) : null}
-              <Text style={{ fontSize: 13, color: '#71717A' }}>{[c.location, `${c.contributor_count} ${tr('tabaruc', 'gifts')}`, goal ? `${Math.round(pct)}%` : null].filter(Boolean).join(' · ')}</Text>
+              <Text style={{ fontSize: 13, color: '#63636B' }}>{[c.location, `${c.contributor_count} ${tr('tabaruc', 'gifts')}`, goal ? `${Math.round(pct)}%` : null].filter(Boolean).join(' · ')}</Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Image source={require('@/assets/images/mark.png')} style={{ width: 22, height: 22 }} contentFit="contain" />
+              <Image accessibilityLabel="Fiqi Group" source={require('@/assets/images/mark.png')} style={{ width: 22, height: 22 }} contentFit="contain" />
               <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0A0A0B' }}>Fiqi Group</Text>
               <Text numberOfLines={1} style={{ flex: 1, textAlign: 'right', fontSize: 12.5, color: '#52525B' }}>{link}</Text>
             </View>

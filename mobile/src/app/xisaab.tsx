@@ -146,6 +146,7 @@ export default function Ledger() {
         </Section>
       ) : null}
 
+      <Button title={tr('Khariidadda caddaynta — meel kasta oo shaqo laga qabtay', 'The proof map — every place work was done')} kind="secondary" icon="pin" onPress={() => router.push('/khariidad')} />
       <Notice icon="shield" text={tr('Kharash kasta waxaa ansixiya xubin guddi oo aan ahayn qofka diiwaan geliyay, zakaduna waxay ku jirtaa sanduuq gooni ah oo keliya loogu talagalay siddeedda qaybood.', 'Every expense is approved by a committee member other than the person who recorded it, and zakat is kept in its own fund for the eight categories only.')} />
       <Button title={tr('Warbixinta buuxda ee website-ka', 'The full report on the website')} kind="secondary" icon="ext" onPress={() => Linking.openURL(`${SITE}/xisaabtanka.html`)} />
     </Screen>

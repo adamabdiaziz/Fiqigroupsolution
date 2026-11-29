@@ -21,6 +21,7 @@ const M = (await one(`insert into auth.users (email) values ('m@x.org') returnin
 await db.query(`update profiles set role = 'maamule' where id = $1`, [A]);
 await db.query(`update profiles set role = 'guddi', branch = 'KE' where id = $1`, [KG]);
 await db.query(`update profiles set role = 'xisaabiye', branch = 'SO' where id = $1`, [SX]);
+await db.query(`insert into push_devices (token, country) values ('ExponentPushToken[kenyaphone000000000]', 'KE')`);
 
 const V1 = '11111111-2222-4333-8444-555555555555';
 const V2 = '66666666-7777-4888-9999-aaaaaaaaaaaa';
@@ -71,6 +72,15 @@ ok('and can take it back', (await as(db, null, `select notice_react($1, $2, fals
 await refuses('a member cannot approve notices', () => as(db, M, `update notices set status = 'la ansixiyay'`).then(async () => {
   if ((await one(`select count(*)::int n from notices where moderated_by = $1`, [M])).n === 0) throw new Error('row-level security: nothing changed');
 }), /row-level/);
+
+console.log('notifications');
+const out = (await db.query(`select event, ref_id, detail from push_outbox order by id`)).rows;
+ok('publishing a poll queues a notification for its country', out.some((r) => r.event === 'codbixin' && r.ref_id === p.id && r.detail === 'KE'));
+ok('a draft poll does not', !out.some((r) => r.event === 'codbixin' && r.ref_id === draft));
+ok('approving a notice queues one too', out.some((r) => r.event === 'ogeysiis_bulsho' && r.ref_id === nid && r.detail === 'KE'));
+await as(db, KG, `update notices set status = 'la diiday' where id = $1`, [nid]);
+await as(db, KG, `update notices set status = 'la ansixiyay' where id = $1`, [nid]);
+ok('showing it again after hiding notifies again', (await db.query(`select count(*)::int n from push_outbox where event = 'ogeysiis_bulsho'`)).rows[0].n === 2);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

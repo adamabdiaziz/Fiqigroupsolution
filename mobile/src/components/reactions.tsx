@@ -13,7 +13,7 @@ function Pill({ emoji, label, n, on, onPress, dark }: { emoji: string; label: st
   const bg = dark ? (on ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.12)') : on ? t.ink : t.surface2;
   const fg = dark || on ? '#FFFFFF' : t.ink;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${label}${n ? `, ${n}` : ''}`} hitSlop={4} onPress={onPress}
+    <Pressable accessibilityRole="button" aria-pressed={on} accessibilityLabel={`${label}${n ? `, ${n}` : ''}`} hitSlop={4} onPress={onPress}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: Radius.pill, backgroundColor: bg,
         transform: [{ scale: pressed ? 0.9 : 1 }] })}>
       <Text style={{ fontSize: 15 }}>{emoji}</Text>

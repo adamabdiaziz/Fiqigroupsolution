@@ -7,6 +7,7 @@ import { AppState, Platform } from 'react-native';
 
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
 import { authStorage } from './storage';
+import { tr } from '@/lib/i18n';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
@@ -26,10 +27,10 @@ if (Platform.OS !== 'web') {
 }
 
 /** The database's own Somali messages (validation, limits) are safe to show as they are. */
-export function friendly(error: { code?: string; message?: string } | null | undefined, fallback = 'Wax khaldan ayaa dhacay. Isku day mar kale.') {
+export function friendly(error: { code?: string; message?: string } | null | undefined, fallback = tr("Wax khaldan ayaa dhacay. Isku day mar kale.", "Something went wrong. Please try again.")) {
   if (!error) return fallback;
   const m = error.message || '';
   if (error.code && ['22023', '54000', 'P0001', '23514'].includes(error.code)) return m;
-  if (/fetch|network|Failed/i.test(m)) return 'Internetka ayaa go’ay. Hubi xiriirka oo isku day mar kale.';
+  if (/fetch|network|Failed/i.test(m)) return tr("Internetka ayaa go’ay. Hubi xiriirka oo isku day mar kale.", "No internet connection. Check it and try again.");
   return fallback;
 }

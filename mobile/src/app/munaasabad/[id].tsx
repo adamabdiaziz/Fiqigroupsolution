@@ -65,7 +65,7 @@ export default function EventScreen() {
     <Screen refreshing={refreshing} onRefresh={refresh}>
       {e.cover_url ? (
         <View style={{ aspectRatio: 16 / 9, borderRadius: Radius.xl, overflow: 'hidden', backgroundColor: t.surface2 }}>
-          <Image source={{ uri: publicFile(e.cover_url)! }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} />
+          <Image accessibilityLabel={e.title} source={{ uri: publicFile(e.cover_url)! }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} />
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>

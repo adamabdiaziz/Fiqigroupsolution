@@ -20,6 +20,8 @@ export type Campaign = {
   impact: Impact[] | null;
   /** The campaign's country (branch); null = head office / everyone. */
   country: string | null;
+  /** Can take zakat (kept in its own fund, spent on the eight categories). */
+  zakat_eligible?: boolean;
 };
 export type Gift = {
   id: string; campaign_id: string; campaign_slug: string; display_name: string; is_anonymous: boolean; amount: number;
@@ -35,6 +37,10 @@ export type Update = {
   country: string | null;
   /** Short clips (olole-muuqaal bucket). */
   videos: string[] | null;
+  /** Where it happened (proof GPS), when staff posted from the field. */
+  latitude?: number | null; longitude?: number | null;
+  /** How many replies people wrote under it. */
+  replies?: number;
 };
 export type Support = { id: string; campaign_id: string; name: string; message: string; created_at: string };
 export type Org = {
@@ -42,6 +48,7 @@ export type Org = {
   evc_number: string | null; zaad_number: string | null; sahal_number: string | null; edahab_number: string | null;
   hawala_details: string | null; bank_details: string | null; payment_note: string | null;
   online_payments_enabled: boolean; online_payment_note: string | null; nisab_usd: number | null;
+  card_payments_enabled?: boolean; card_payment_note?: string | null;
 };
 
 const must = <T,>(r: { data: T | null; error: { message: string } | null }): T => {
@@ -50,7 +57,12 @@ const must = <T,>(r: { data: T | null; error: { message: string } | null }): T =
 };
 
 export async function getCampaigns() {
-  return must(await supabase.from('campaign_totals').select('*').order('created_at', { ascending: false })) as Campaign[];
+  const [rows, zak] = await Promise.all([
+    supabase.from('campaign_totals').select('*').order('created_at', { ascending: false }),
+    supabase.from('campaigns').select('id, zakat_eligible').eq('zakat_eligible', true),
+  ]);
+  const zakat = new Set(((zak.data || []) as { id: string }[]).map((z) => z.id));
+  return (must(rows) as Campaign[]).map((c) => ({ ...c, zakat_eligible: zakat.has(c.campaign_id) }));
 }
 
 export async function getCampaign(slug: string) {
@@ -94,7 +106,7 @@ export async function getPulse(weeks = 8) {
 
 export async function getOrg() {
   return must(await supabase.from('org_settings')
-    .select('org_name, tagline, phone, whatsapp, email, address, evc_number, zaad_number, sahal_number, edahab_number, hawala_details, bank_details, payment_note, online_payments_enabled, online_payment_note, nisab_usd')
+    .select('org_name, tagline, phone, whatsapp, email, address, evc_number, zaad_number, sahal_number, edahab_number, hawala_details, bank_details, payment_note, online_payments_enabled, online_payment_note, nisab_usd, card_payments_enabled, card_payment_note')
     .eq('id', 1).maybeSingle()) as Org | null;
 }
 
@@ -247,4 +259,70 @@ export async function getLedger() {
     gifts: must(gifts) as { amount: number; currency: string; fund: string; received_on: string; campaign_id: string }[],
     spends: must(spends) as { amount: number; currency: string; fund: string; zakat_category: string | null; spent_on: string; campaign_id: string }[],
   };
+}
+
+/* ------------------------------------------------------- one news item */
+
+export async function getUpdate(id: string) {
+  return must(await supabase.from('campaign_updates_public').select('*').eq('id', id).maybeSingle()) as Update | null;
+}
+
+/* ----------------------------------------------------- replies to news */
+
+export type Reply = { id: string; update_id: string; name: string; body: string; created_at: string; mine: boolean };
+
+export async function getReplies(updateId: string) {
+  return must(await supabase.from('update_comments_public').select('*').eq('update_id', updateId).order('created_at', { ascending: true }).limit(300)) as Reply[];
+}
+export async function postReply(updateId: string, body: string, profileId: string) {
+  // name and author are set by the database from the signed-in profile
+  const { error } = await supabase.from('update_comments').insert({ update_id: updateId, body, profile_id: profileId, name: '-' });
+  if (error) throw new Error(error.message);
+}
+export async function deleteReply(id: string) {
+  const { error } = await supabase.from('update_comments').delete().eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+/* ------------------------------------------------ fundraiser owners */
+
+export type FundraiserPost = { id: string; fundraiser_id: string; body: string; created_at: string };
+export async function getFundraiserPosts(fundraiserId: string) {
+  return must(await supabase.from('fundraiser_updates_public').select('id, fundraiser_id, body, created_at').eq('fundraiser_id', fundraiserId).order('created_at', { ascending: false }).limit(50)) as FundraiserPost[];
+}
+export type MyFundraiser = { id: string; campaign_slug: string; campaign_title: string; slug: string; title: string; status: 'sugaya' | 'la ansixiyay' | 'la diiday' | 'la xiray'; goal: number | null; raised: number; givers: number; created_at: string };
+export async function myFundraisers() {
+  const { data, error } = await supabase.rpc('my_fundraisers');
+  if (error) throw new Error(error.message);
+  return (data || []) as MyFundraiser[];
+}
+export type MyGift = { display_name: string; amount: number; currency: string; received_on: string; dedication_kind: string | null; dedication_name: string | null };
+export async function myFundraiserGifts(id: string) {
+  const { data, error } = await supabase.rpc('my_fundraiser_gifts', { p_fundraiser: id });
+  if (error) throw new Error(error.message);
+  return (data || []) as MyGift[];
+}
+export async function postFundraiserUpdate(id: string, body: string) {
+  const { error } = await supabase.from('fundraiser_updates').insert({ fundraiser_id: id, body });
+  if (error) throw new Error(error.message);
+}
+
+/* ------------------------------------------------------ the proof map */
+
+export type MapPoint = { id: string; kind: 'proof' | 'news' | 'well'; lat: number; lon: number; title: string; sub: string; slug?: string; at?: string };
+
+/** News and proofs with GPS, and the approved wells register — everything that has a place. */
+export async function getMapPoints() {
+  const [news, wells] = await Promise.all([
+    supabase.from('campaign_updates_public').select('id, kind, title, campaign_title, campaign_slug, latitude, longitude, created_at').not('latitude', 'is', null).limit(500),
+    supabase.from('wells').select('id, name, region, district, latitude, longitude, status').not('latitude', 'is', null).limit(1000),
+  ]);
+  const pts: MapPoint[] = [];
+  for (const u of (news.data || []) as { id: string; kind: string; title: string; campaign_title: string; campaign_slug: string; latitude: number; longitude: number; created_at: string }[]) {
+    pts.push({ id: `u${u.id}`, kind: u.kind === 'dhammays' ? 'proof' : 'news', lat: u.latitude, lon: u.longitude, title: u.title, sub: u.campaign_title, slug: u.campaign_slug, at: u.created_at });
+  }
+  for (const w of (wells.data || []) as { id: string; name: string | null; region: string | null; district: string | null; latitude: number; longitude: number }[]) {
+    pts.push({ id: `w${w.id}`, kind: 'well', lat: w.latitude, lon: w.longitude, title: w.name || 'Ceel', sub: [w.district, w.region].filter(Boolean).join(', ') });
+  }
+  return pts;
 }

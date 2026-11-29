@@ -20,10 +20,12 @@ import { Icon, type IconName } from '@/ui/icon';
 import { Button, Card, Check, Chip, Field, KV, Notice, Screen, Segmented, tap, Txt, useTheme } from '@/ui/kit';
 import { useToast } from '@/ui/toast';
 
+/** The category as stored (Somali) → what the person reads. */
+const catName = (c: string) => tr(c, ({ Caafimaad: 'Health', Aas: 'Funeral', Cunto: 'Food', Biyo: 'Water', Hoy: 'Shelter', Waxbarasho: 'Education', 'Mag / Diya': 'Blood money', Khilaaf: 'Dispute', Kale: 'Other' } as Record<string, string>)[c] || c);
 const CATS = (): [string, string, IconName][] => [
   ['Caafimaad', tr('Daawo, isbitaal', 'Medicine, hospital'), 'heart'], ['Aas', tr('Kharashka aaska', 'Funeral costs'), 'flag'], ['Cunto', tr('Raashin qoys', 'Food for a family'), 'inbox'],
   ['Biyo', tr('Ceel, biyo la’aan', 'Well, no water'), 'water'], ['Hoy', tr('Guri, barakac', 'Home, displacement'), 'home'], ['Waxbarasho', tr('Dugsi, buugaag', 'School, books'), 'report'],
-  ['Mag / Diya', tr('Xal beeleed', 'Clan settlement'), 'shield'], ['Khilaaf', 'Wadatashi', 'people'], ['Kale', tr('Wax kale', 'Something else'), 'help'],
+  ['Mag / Diya', tr('Xal beeleed', 'Clan settlement'), 'shield'], ['Khilaaf', tr('Wadatashi', 'Mediation'), 'people'], ['Kale', tr('Wax kale', 'Something else'), 'help'],
 ];
 const PROMPTS = (): Record<string, string> => ({
   Caafimaad: tr('Xanuunka, isbitaalka, kharashka daawada ama qalliinka (qiyaas), iyo inuu jiro warqad dhakhtar.', 'The illness, the hospital, the cost of medicine or surgery (estimate), and whether there is a doctor’s letter.'),
@@ -135,12 +137,12 @@ function Wizard() {
               {CATS().map(([name, hint, icon]) => {
                 const on = s.category === name;
                 return (
-                  <Pressable key={name} onPress={() => { tap(); set({ category: name }); }} accessibilityRole="radio" accessibilityState={{ selected: on }}
+                  <Pressable key={name} onPress={() => { tap(); set({ category: name }); }} accessibilityRole="radio" aria-checked={on}
                     style={{ width: '31.5%', minHeight: 104, padding: 12, gap: 6, borderRadius: Radius.md, borderWidth: on ? 2 : 1, borderColor: on ? t.pri : t.line2, backgroundColor: on ? t.priTint : t.surface }}>
                     <View style={{ width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.pri : t.priSoft }}>
                       <Icon name={icon} size={18} color={on ? t.onPri : t.pri} />
                     </View>
-                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontSize: 13.5, fontWeight: '800', color: t.ink }}>{name}</Text>
+                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontSize: 13.5, fontWeight: '800', color: t.ink }}>{catName(name)}</Text>
                     <Text numberOfLines={2} style={{ fontSize: 11.5, color: t.muted }}>{hint}</Text>
                   </Pressable>
                 );
@@ -157,7 +159,7 @@ function Wizard() {
             <Txt v="h2">Xaaladda</Txt>
             <View style={{ flexDirection: 'row', gap: 10, padding: 12, borderRadius: Radius.md, backgroundColor: t.priSoft }}>
               <Icon name="sparkle" size={18} color={t.pri} />
-              <Text style={{ flex: 1, color: t.ink2, fontSize: 13.5, lineHeight: 19 }}><Text style={{ fontWeight: '800' }}>{s.category}: </Text>{PROMPTS()[s.category] || PROMPTS().Kale}</Text>
+              <Text style={{ flex: 1, color: t.ink2, fontSize: 13.5, lineHeight: 19 }}><Text style={{ fontWeight: '800' }}>{catName(s.category)}: </Text>{PROMPTS()[s.category] || PROMPTS().Kale}</Text>
             </View>
             <Field label={tr('Sharax', 'Describe')} multiline value={s.description} onChangeText={(v) => set({ description: v })} maxLength={3000}
               placeholder={tr('Maxaa dhacay? Maxaad u baahan tahay?', 'What happened? What do you need?')} hint={`${s.description.length} / 3000`} />
@@ -265,7 +267,7 @@ function Receipt({ refCode, s, onAgain }: { refCode: string; s: typeof blank; on
         <Txt v="eyebrow">{tr('Tixraacaaga · riix si aad u koobiyeyso', 'Your reference · tap to copy')}</Txt>
         <Text style={{ fontSize: 34, fontWeight: '800', letterSpacing: 2, color: t.ink, marginTop: 4, fontVariant: ['tabular-nums'] }}>{refCode}</Text>
       </Pressable>
-      <Txt v="small" center>Hayso tixraacan. Xaaladda waxaad ku eegi kartaa tixraaca iyo 4-ta lambar ee dambe ee taleefankaaga ({last4}).{s.email ? ' Xaqiijin ayaa loo diray iimaylkaaga.' : ''}</Txt>
+      <Txt v="small" center>{tr(`Hayso tixraacan. Xaaladda waxaad ku eegi kartaa tixraaca iyo 4-ta lambar ee dambe ee taleefankaaga (${last4}).`, `Keep this reference. You can check the status with it and the last 4 digits of your phone (${last4}).`)}{s.email ? tr(" Xaqiijin ayaa loo diray iimaylkaaga.", " A confirmation was sent to your email.") : ''}</Txt>
       {watching
         ? <Notice tone="ok" text={tr('Ogeysiis ayaad heli doontaa marka codsigaaga la eego ama go’aan laga gaaro.', 'You’ll be notified when your request is reviewed or decided.')} />
         : <Button title={tr('Ii soo sheeg marka xaaladdu isbeddesho', 'Notify me when the status changes')} icon="bell" loading={wBusy} onPress={watch} haptic="medium" />}
@@ -298,7 +300,7 @@ function StatusCheck({ initialRef }: { initialRef?: string }) {
   return (
     <View style={{ gap: Space.lg }}>
       <Card pad={0} style={{ overflow: 'hidden' }}>
-        <Image source={require('@/assets/images/photos/sugitaan-gargaar.webp')} style={{ width: '100%', height: 130 }} contentFit="cover" />
+        <Image accessibilityLabel={tr('Sawir bulsho', 'Community photo')} source={require('@/assets/images/photos/sugitaan-gargaar.webp')} style={{ width: '100%', height: 130 }} contentFit="cover" />
         <View style={{ padding: 14, gap: 4 }}>
           <Txt v="h3">{tr('Ka eeg xaaladda codsigaaga', 'Check your request’s status')}</Txt>
           <Txt v="small">{tr('Geli tixraaca aad heshay iyo 4-ta lambar ee ugu dambeeya taleefankaaga.', 'Enter the reference you got and the last 4 digits of your phone.')}</Txt>
@@ -322,7 +324,7 @@ function StatusCheck({ initialRef }: { initialRef?: string }) {
               ))}
             </View>
           ) : null}
-          <Txt v="small" style={{ marginTop: 12 }}>{r.category} · la diray {soDate(r.created_at)} · la cusboonaysiiyay {soDate(r.updated_at)}</Txt>
+          <Txt v="small" style={{ marginTop: 12 }}>{catName(r.category)} · {tr("la diray", "sent")} {soDate(r.created_at)} · {tr("la cusboonaysiiyay", "updated")} {soDate(r.updated_at)}</Txt>
         </Card>
       ) : null}
       <Pressable onPress={() => Linking.openURL('tel:+252907796952')} style={{ alignSelf: 'center', flexDirection: 'row', gap: 8, alignItems: 'center', padding: 8 }}>

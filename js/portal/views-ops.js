@@ -15,7 +15,7 @@ import { decide, activityRow, receivePledge, overdue } from './views-money.js';
 import { proofsToConfirm, updateCard } from './views-updates.js';
 import { openCases, moderationPanel, CASE_STATUS, followUpsDue } from './views-cases.js';
 import { newVolunteers } from './views-volunteers.js';
-import { onlineSettings } from './views-online.js';
+import { onlineSettings, cardSettings } from './views-online.js';
 import { emailSettings } from './views-email.js';
 import { countriesPane } from './views-countries.js';
 
@@ -573,7 +573,7 @@ export function settings(ctx) {
   } else if (f.section === 'dalal' && can.admin()) {
     pane = countriesPane(ctx);
   } else if (f.section === 'online') {
-    pane = onlineSettings(ctx);
+    pane = h('div', {}, onlineSettings(ctx), cardSettings(ctx));
   } else if (f.section === 'email' && admin) {
     pane = emailSettings(ctx);
   } else if (f.section === 'akoon') {

@@ -25,7 +25,7 @@ export default function Language() {
         {OPTIONS.map(([code, name, sub]) => {
           const on = code === lang;
           return (
-            <Pressable key={code} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={name}
+            <Pressable key={code} accessibilityRole="radio" aria-checked={on} accessibilityLabel={name}
               onPress={() => { tap('medium'); setLang(code); setTimeout(() => router.back(), 250); }}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: Radius.lg, backgroundColor: on ? t.ink : t.surface2, opacity: pressed ? 0.7 : 1 })}>
               <View style={{ flex: 1 }}>

@@ -73,7 +73,7 @@ export default function Volunteer() {
   return (
     <Screen top>
       <Card pad={0} style={{ overflow: 'hidden' }}>
-        <Image source={require('@/assets/images/photos/dhallinyaro-kulan.webp')} style={{ width: '100%', height: 190 }} contentFit="cover" />
+        <Image accessibilityLabel={tr('Sawir bulsho', 'Community photo')} source={require('@/assets/images/photos/dhallinyaro-kulan.webp')} style={{ width: '100%', height: 190 }} contentFit="cover" />
         <View style={{ padding: Space.lg, gap: 6 }}>
           <Txt v="h1">{tr('Waqtigaaga ayaa nolol beddeli kara', 'Your time can change a life')}</Txt>
           <Txt>{tr('Dhakhtar, macallin, darawal, farsamo yaqaan ama gacmo shaqeeya — bulshadu way kuu baahan tahay.', 'Doctor, teacher, driver, technician or a pair of willing hands — your community needs you.')}</Txt>

@@ -15,7 +15,7 @@ import { Button, Notice, Screen, tap, Txt, useTheme } from '@/ui/kit';
 function Option({ name, sub, c, on, onPick }: { name: string; sub?: string; c: string | null; on: boolean; onPick: (c: string | null) => void }) {
   const t = useTheme();
   return (
-    <Pressable onPress={() => onPick(c)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={name}
+    <Pressable onPress={() => onPick(c)} accessibilityRole="radio" aria-checked={on} accessibilityLabel={name}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingHorizontal: 14, borderRadius: Radius.lg,
         backgroundColor: on ? t.surface2 : 'transparent', opacity: pressed ? 0.6 : 1 })}>
       <Text style={{ fontSize: 24 }}>{flag(c)}</Text>

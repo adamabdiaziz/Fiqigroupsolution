@@ -74,7 +74,7 @@ export default function Home() {
       <View style={{ width: '100%', maxWidth: MaxWidth, alignSelf: 'center', paddingTop: ins.top + 10, paddingHorizontal: Space.xl, gap: 24 }}>
         {/* header */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 40 }}>
-          <Image source={require('@/assets/images/mark.png')} style={{ width: 30, height: 30 }} contentFit="contain" />
+          <Image accessibilityLabel="Fiqi Group" source={require('@/assets/images/mark.png')} style={{ width: 30, height: 30 }} contentFit="contain" />
           <Text style={{ fontSize: 19, fontWeight: '700', color: t.ink, letterSpacing: -0.3 }}>Fiqi Group</Text>
         </View>
 

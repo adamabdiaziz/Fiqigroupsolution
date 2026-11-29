@@ -166,7 +166,7 @@ export async function setZakatReminder(date: Date) {
   const old = zakatReminder();
   if (old) await N.cancelScheduledNotificationAsync(old.id).catch(() => {});
   const id = await N.scheduleNotificationAsync({
-    content: { title: 'Xasuusin: zakada', body: 'Sannad ayaa ka soo wareegay zakadaadii — xisaabi oo bixi.', data: { url: '/zakat' } },
+    content: { title: tr("Xasuusin: zakada", "Reminder: zakat"), body: tr("Sannad ayaa ka soo wareegay zakadaadii — xisaabi oo bixi.", "A year has passed since your last zakat — work it out and give."), data: { url: '/zakat' } },
     trigger: { type: N.SchedulableTriggerInputTypes.YEARLY, month: date.getMonth(), day: date.getDate(), hour: 9, minute: 0, channelId: 'xasuus' },
   });
   setPref('zakat-reminder', { id, month: date.getMonth(), day: date.getDate() });

@@ -66,7 +66,7 @@ export function PollCard({ p }: { p: Poll }) {
           const pct = total ? Math.round((n / total) * 100) : 0;
           const chosen = mine === i;
           return (
-            <Pressable key={i} onPress={() => pick(i)} disabled={p.closed} accessibilityRole="radio" accessibilityState={{ selected: chosen, disabled: p.closed }}
+            <Pressable key={i} onPress={() => pick(i)} disabled={p.closed} accessibilityRole="radio" aria-checked={chosen} aria-disabled={p.closed}
               accessibilityLabel={show ? `${o}, ${pct}%` : o}
               style={({ pressed }) => ({ minHeight: 48, borderRadius: Radius.md, overflow: 'hidden', justifyContent: 'center', borderWidth: chosen ? 2 : 1,
                 borderColor: chosen ? t.ink : t.line2, backgroundColor: t.bg, opacity: pressed ? 0.75 : 1 })}>
@@ -125,7 +125,7 @@ export function NoticeCard({ n }: { n: Notice }) {
         <Text style={{ fontSize: 17, lineHeight: 23, fontWeight: '600', color: t.ink }}>{n.title}</Text>
         {n.body ? <Text style={{ fontSize: 15, lineHeight: 22, color: t.ink2 }}>{n.body}</Text> : null}
       </View>
-      <Pressable onPress={press} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${k.answer}${count ? `, ${count}` : ''}`}
+      <Pressable onPress={press} accessibilityRole="button" aria-pressed={on} accessibilityLabel={`${k.answer}${count ? `, ${count}` : ''}`}
         style={({ pressed }) => ({ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 14, borderRadius: Radius.pill,
           backgroundColor: on ? t.ink : t.surface2, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
         <Text style={{ fontSize: 15 }}>{k.emoji}</Text>

@@ -56,7 +56,7 @@ export function StoriesRow({ updates, country }: { updates: Update[]; country: s
             style={({ pressed }) => ({ width: 74, alignItems: 'center', gap: 6, opacity: pressed ? 0.7 : 1 })}>
             <View style={{ width: 70, height: 70, borderRadius: 35, padding: 3, borderWidth: 2.5, borderColor: fresh ? t.ink : t.line2 }}>
               <View style={{ flex: 1, borderRadius: 32, overflow: 'hidden', backgroundColor: t.surface2 }}>
-                {src ? <Image source={{ uri: src }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} /> : null}
+                {src ? <Image accessibilityLabel="" accessible={false} source={{ uri: src }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} /> : null}
               </View>
               {proof ? (
                 <View style={{ position: 'absolute', right: -2, bottom: -2, width: 22, height: 22, borderRadius: 11, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center' }}>

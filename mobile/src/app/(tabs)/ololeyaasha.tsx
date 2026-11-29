@@ -31,6 +31,7 @@ import { Empty, Notice, Screen, SectionHead, Segmented, Skeleton, tap, Txt, useT
 type Sort = 'furan' | 'dhow' | 'xiran';
 // [category as stored, label (so, en), icon] — "Aas" and "Mag / Diya" are the community's qaaraan.
 const CAUSES: [string, [string, string], IconName][] = [
+  ['Zakada', ['Zakada', 'Zakat'], 'calc'],
   ['Biyo', ['Biyo', 'Water'], 'water'], ['Caafimaad', ['Caafimaad', 'Health'], 'heart'], ['Cunto', ['Cunto', 'Food'], 'inbox'],
   ['Abaar', ['Abaar', 'Drought'], 'inbox'], ['Waxbarasho', ['Waxbarasho', 'Education'], 'report'], ['Agoon iyo Carmal', ['Agoonta', 'Orphans'], 'people'],
   ['Hoy', ['Hoy', 'Shelter'], 'home'], ['Aas', ['Qaaraan', 'Qaaraan'], 'hand'], ['Nabad', ['Nabad', 'Peace'], 'shield'],
@@ -58,7 +59,7 @@ export default function Campaigns() {
   const list = useMemo(() => mineFirst(camps
     .filter((c) => (sort === 'xiran' ? !open(c) : open(c)))
     .filter((c) => sort !== 'dhow' || (pctOf(c) >= 0.6 && pctOf(c) < 1))
-    .filter((c) => !qayb || c.category === qayb || (qayb === 'Nabad' && ['Nabad', 'Khilaaf'].includes(c.category)) || (qayb === 'Aas' && ['Aas', 'Mag / Diya'].includes(c.category)))
+    .filter((c) => !qayb || (qayb === 'Zakada' ? !!c.zakat_eligible : c.category === qayb) || (qayb === 'Nabad' && ['Nabad', 'Khilaaf'].includes(c.category)) || (qayb === 'Aas' && ['Aas', 'Mag / Diya'].includes(c.category)))
     .filter((c) => !s || [c.title, c.category, c.location, c.summary].some((x) => String(x || '').toLowerCase().includes(s)))
     .sort((a, b) => (sort === 'dhow' ? pctOf(b) - pctOf(a) : new Date(b.created_at).getTime() - new Date(a.created_at).getTime())), code), [camps, sort, qayb, s, code]);
 
@@ -89,7 +90,7 @@ export default function Campaigns() {
           {CAUSES.map(([cat, [so, en], icon]) => {
             const on = qayb === cat;
             return (
-              <Pressable key={cat} onPress={() => { tap(); router.setParams({ qayb: on ? '' : cat }); }} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={tr(so, en)}
+              <Pressable key={cat} onPress={() => { tap(); router.setParams({ qayb: on ? '' : cat }); }} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={tr(so, en)}
                 style={({ pressed }) => ({ alignItems: 'center', gap: 6, width: 64, opacity: pressed ? 0.6 : 1 })}>
                 <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.ink : t.surface2 }}>
                   <Icon name={icon} size={22} color={on ? '#FFFFFF' : t.ink} width={1.8} />
@@ -121,7 +122,7 @@ export default function Campaigns() {
           {match && matched && open(matched) ? (
             <Pressable onPress={() => { tap('medium'); router.push({ pathname: '/olole/[slug]', params: { slug: matched.slug } }); }} accessibilityRole="button"
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: Radius.xl, backgroundColor: t.ink, opacity: pressed ? 0.85 : 1 })}>
-              <Text style={{ fontSize: 26 }}>×2</Text>
+              <Text style={{ fontSize: 24, fontWeight: '700', color: '#FFFFFF' }}>×2</Text>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>{tr('Deeqdaada waa la labanlaabayaa', 'Your gift is doubled')}</Text>
                 <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13.5, lineHeight: 19 }}>
@@ -192,7 +193,7 @@ function Row({ title, sub, items }: { title: string; sub: string; items: Campaig
   return (
     <View style={{ gap: 14 }}>
       <SectionHead title={title} />
-      <Text style={{ marginTop: -10, fontSize: 14, color: '#71717A' }}>{sub}</Text>
+      <Text style={{ marginTop: -10, fontSize: 14, color: '#63636B' }}>{sub}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={292} decelerationRate="fast" contentContainerStyle={{ gap: 12, paddingRight: Space.xl }} style={{ marginRight: -Space.xl }}>
         {items.slice(0, 10).map((c) => <CampaignCard key={c.campaign_id} c={c} wide />)}
       </ScrollView>

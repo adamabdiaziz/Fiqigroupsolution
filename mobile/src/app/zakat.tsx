@@ -51,7 +51,7 @@ export default function Zakat() {
     const nisab = data?.org?.nisab_usd ? Number(data.org.nisab_usd) : num(gold) * GOLD;
     let due: number | null = null; let note = tr('Geli hantidaada si aad u aragto zakada.', 'Enter your wealth to see your zakat.');
     if (assets && !nisab) note = tr('Geli qiimaha dahabka si loo ogaado nisaabka.', 'Enter the gold price to find the nisab.');
-    else if (assets && net < nisab) { due = 0; note = `Hantidaadu kama gaarin nisaabka (${money(nisab)}) — zakadu kuguma waajibin hadda. Sadaqo waa la qaataa mar walba.`; }
+    else if (assets && net < nisab) { due = 0; note = tr(`Hantidaadu kama gaarin nisaabka (${money(nisab)}) — zakadu kuguma waajibin hadda. Sadaqo waa la qaataa mar walba.`, `Your wealth is below the nisab (${money(nisab)}) — zakat isn’t due now. Sadaqah is always welcome.`); }
     else if (assets && !hawl) { due = 0; note = tr('Zakadu waxay waajibtaa marka hantidu kaa haysay sannad hijri ah oo buuxa (xawl).', 'Zakat is due once you have held the wealth for a full lunar year (hawl).'); }
     else if (assets) { due = Math.round(net * RATE * 100) / 100; note = '2.5% hantida zakada leh.'; }
     return { net, nisab, due, note };
@@ -75,7 +75,7 @@ export default function Zakat() {
       {input(tr('Ka jar: deymaha hadda lagaa rabo', 'Subtract: debts due now'), tr('Kirada, biilasha iyo deynta waqtigeedu yimid', 'Rent, bills and debts that are due'), debt, setDebt, true)}
       {data?.org?.nisab_usd
         ? <Notice text={`Nisaabka: ${money(data.org.nisab_usd)} (${GOLD}g dahab${data.updated ? `, ${soDate(data.updated)}` : ''})`} />
-        : input(tr('Qiimaha dahabka garaamkii maanta (USD)', 'Today’s gold price per gram (USD)'), `Nisaabku waa ${GOLD} garaam oo dahab ah.`, gold, setGold)}
+        : input(tr('Qiimaha dahabka garaamkii maanta (USD)', 'Today’s gold price per gram (USD)'), tr(`Nisaabku waa ${GOLD} garaam oo dahab ah.`, `The nisab is ${GOLD} grams of gold.`), gold, setGold)}
       <Check label={tr('Hantidani waxay i haysay sannad hijri ah oo buuxa (xawl)', 'I have held this wealth for a full lunar year (hawl)')} value={hawl} onChange={setHawl} />
 
       <View style={{ borderTopWidth: 2, borderTopColor: t.ink, paddingTop: 14 }}>

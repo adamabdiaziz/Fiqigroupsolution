@@ -66,7 +66,7 @@ export const store = {
   campaigns: [], contributions: [], expenses: [], beneficiaries: [],
   profiles: [], invites: [], audit: [], messages: [], invitations: [],
   wells: [], intents: [], updates: [], members: [], matches: [], countries: [], events: [], rsvps: [], roleRequests: [],
-  cases: [], accounts: [], transfers: [], checks: [], closed: [], fundraisers: [], support: [], polls: [], pollResults: [], notices: [], outbox: [], volunteers: [], followers: [], notes: [],
+  cases: [], accounts: [], transfers: [], checks: [], closed: [], fundraisers: [], support: [], polls: [], pollResults: [], notices: [], comments: [], fundraiserPosts: [], outbox: [], volunteers: [], followers: [], notes: [],
   settings: null, loadedAt: null,
 };
 
@@ -114,6 +114,8 @@ export async function loadAll() {
     jobs.polls = q(supabase.from('polls').select('*').order('created_at', { ascending: false }).limit(200));
     jobs.pollResults = q(supabase.from('polls_public').select('id, counts, total').limit(200));
     jobs.notices = q(supabase.from('notices').select('*').order('created_at', { ascending: false }).limit(500));
+    jobs.comments = q(supabase.from('update_comments').select('*').order('created_at', { ascending: true }).limit(3000));
+    jobs.fundraiserPosts = q(supabase.from('fundraiser_updates').select('*').order('created_at', { ascending: false }).limit(1000));
   }
   if (admin) {
     jobs.invites = q(supabase.from('user_invites').select('*').order('created_at', { ascending: false }));

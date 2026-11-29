@@ -7,12 +7,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Share, Text, View } from 'react-native';
 
 import { CampaignCard, Cover } from '@/components/campaign';
+import { fundraiserLink } from '@/components/fundraiser';
 import { Ring } from '@/components/feed';
 import { Radius } from '@/constants/theme';
-import { getCampaign, getFundraiser, useLoad } from '@/lib/api';
-import { SITE } from '@/lib/config';
+import { getCampaign, getFundraiser, getFundraiserPosts, useLoad } from '@/lib/api';
 import { fmtDate, tr } from '@/lib/i18n';
-import { moneyShort } from '@/lib/format';
+import { ago, moneyShort } from '@/lib/format';
 import { Avatar, Button, Empty, Screen, Skeleton, Txt, useTheme } from '@/ui/kit';
 
 export default function FundraiserPage() {
@@ -20,17 +20,17 @@ export default function FundraiserPage() {
   const { slug, c } = useLocalSearchParams<{ slug: string; c: string }>();
   const { data, loading } = useLoad(async () => {
     const [f, d] = await Promise.all([getFundraiser(String(c), String(slug)), getCampaign(String(c))]);
-    return f && d ? { f, camp: d.campaign } : null;
+    return f && d ? { f, camp: d.campaign, posts: await getFundraiserPosts(f.id).catch(() => []) } : null;
   }, [slug, c]);
 
   if (loading) return <Screen><Skeleton h={200} r={Radius.xl} /><Skeleton h={120} /></Screen>;
   if (!data) return <Screen><Empty icon="people" title={tr('Boggan lama helin', 'Page not found')} text={tr('Waxaa laga yaabaa in weli la eegayo ama la xiray.', 'It may still be under review, or closed.')} /></Screen>;
-  const { f, camp } = data;
+  const { f, camp, posts } = data;
   const goal = Number(f.goal || 0);
   const raised = Number(f.raised || 0);
   const pct = goal ? Math.min(100, (raised / goal) * 100) : 0;
   const open = camp.status === 'furan';
-  const link = `${SITE}/olole.html?olole=${encodeURIComponent(camp.slug)}&f=${encodeURIComponent(f.slug)}`;
+  const link = fundraiserLink(camp.slug, f.slug);
 
   return (
     <Screen>
@@ -53,6 +53,17 @@ export default function FundraiserPage() {
       </View>
 
       {f.story ? <Txt>{f.story}</Txt> : null}
+      {posts.length ? (
+        <View style={{ gap: 10 }}>
+          <Txt v="h3">{tr(`Waxaa qoray ${f.display_name}`, `From ${f.display_name}`)}</Txt>
+          {posts.map((p) => (
+            <View key={p.id} style={{ gap: 4, padding: 14, borderRadius: Radius.lg, borderTopLeftRadius: 4, backgroundColor: t.surface2 }}>
+              <Text style={{ fontSize: 15, lineHeight: 22, color: t.ink }}>{p.body}</Text>
+              <Text style={{ fontSize: 12.5, color: t.muted }}>{ago(p.created_at)}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
 
       {open ? <Button title={tr('Ku deeq boggan', 'Give through this page')} icon="heart" haptic="medium" onPress={() => router.push({ pathname: '/bixi/[slug]', params: { slug: camp.slug, ururiye: f.slug } })} /> : null}
       <Button title={tr('Wadaag', 'Share')} kind="secondary" icon="share" onPress={() => Share.share({ message: `${f.title}\n${link}` })} />

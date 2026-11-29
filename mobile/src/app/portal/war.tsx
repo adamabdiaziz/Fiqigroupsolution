@@ -6,11 +6,14 @@
  *             maamule) to confirm before it can be published
  * Photos are made smaller on the phone (at most 1600 px wide, JPEG) before
  * they are sent; a clip goes as it is, up to 50 MB (about 1½ minutes).
+ * With "Ku dar goobta" on, the phone's position is attached (GPS proof, shown
+ * on the proof map); it is asked for only when sending.
  */
 import { File } from 'expo-file-system';
 import { Image } from 'expo-image';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -76,6 +79,7 @@ export default function PostNews() {
   const [place, setPlace] = useState('');
   const [media, setMedia] = useState<Picked[]>([]);
   const [publish, setPublish] = useState(true);
+  const [withGps, setWithGps] = useState(true);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -124,7 +128,23 @@ export default function PostNews() {
         (m.kind === 'clip' ? done.videos : done.photos).push(await upload(m, chosen));
       }
       setStep(null);
+      let gps: { latitude: number; longitude: number } | null = null;
+      if (withGps) {
+        setStep(tr('Goobta ayaa la qaadayaa…', 'Getting the location…'));
+        try {
+          const perm = await Location.requestForegroundPermissionsAsync();
+          if (perm.granted) {
+            const pos = await Promise.race([
+              Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+              new Promise<null>((r) => setTimeout(() => r(null), 15000)),
+            ]);
+            if (pos) gps = { latitude: Number(pos.coords.latitude.toFixed(5)), longitude: Number(pos.coords.longitude.toFixed(5)) };
+          }
+        } catch { /* no position: the news goes without it */ }
+        setStep(null);
+      }
       const { error } = await supabase.from('campaign_updates').insert({
+        ...(gps || {}),
         campaign_id: chosen, kind, title: title.trim(), body: body.trim() || null, location: place.trim() || null,
         photos: done.photos, videos: done.videos, is_published: kind === 'war' && publish,
       });
@@ -149,7 +169,7 @@ export default function PostNews() {
         <Txt v="label">{tr('Ololaha', 'Campaign')}</Txt>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {(camps || []).slice(0, 12).map((c) => (
-            <Pressable key={c.id} onPress={() => { tap(); setCamp(c.id); }} accessibilityRole="radio" accessibilityState={{ selected: chosen === c.id }}
+            <Pressable key={c.id} onPress={() => { tap(); setCamp(c.id); }} accessibilityRole="radio" aria-checked={chosen === c.id}
               style={{ paddingHorizontal: 13, paddingVertical: 8, borderRadius: Radius.pill, backgroundColor: chosen === c.id ? t.ink : t.surface2 }}>
               <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '600', color: chosen === c.id ? '#FFFFFF' : t.ink, maxWidth: 240 }}>{c.title}</Text>
             </Pressable>
@@ -167,7 +187,7 @@ export default function PostNews() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {media.map((m) => (
               <View key={m.uri} style={{ width: 96, height: 96, borderRadius: 14, overflow: 'hidden', backgroundColor: '#111113' }}>
-                {m.kind === 'photo' ? <Image source={{ uri: m.uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : (
+                {m.kind === 'photo' ? <Image accessibilityLabel={tr('Sawir la doortay', 'Chosen photo')} source={{ uri: m.uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : (
                   <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
                     <Icon name="play" size={22} color="#FFFFFF" width={2} />
                     <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12, fontVariant: ['tabular-nums'] }}>{mmss(m.seconds)}</Text>
@@ -189,6 +209,7 @@ export default function PostNews() {
         <Txt v="small">{tr('Muuqaal gaaban ayaa la daawadaa — 20–60 ilbiriqsi ayaa ugu fiican. Ha soo galin wejiyada carruurta ama dad aan oggolaan.', 'Short clips get watched — 20–60 seconds is best. Don’t include children’s faces or people who haven’t agreed.')}</Txt>
       </View>
 
+      <Check label={tr('Ku dar goobta (GPS) — waxay ka muuqanaysaa khariidadda caddaynta', 'Add the location (GPS) — it shows on the proof map')} value={withGps} onChange={setWithGps} />
       {kind === 'war' ? <Check label={tr('Daabac hadda — bulshadu way arkaysaa', 'Publish now — the community will see it')} value={publish} onChange={setPublish} /> : null}
       {step ? <Notice text={step} /> : null}
       {err ? <Notice tone="bad" text={err} /> : null}

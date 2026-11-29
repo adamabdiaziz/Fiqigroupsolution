@@ -12,7 +12,7 @@ import { useSession } from './session';
 import { type Case, type Expense, type Volunteer } from './staff';
 import { supabase } from './supabase';
 
-export type Moderation = { id: string; table: 'support_messages' | 'fundraisers'; title: string; text: string | null; campaign_id: string; created_at: string };
+export type Moderation = { id: string; table: 'support_messages' | 'fundraisers' | 'notices'; title: string; text: string | null; campaign_id: string; created_at: string };
 export type Activity = { id: number; at: string; actor_name: string | null; action: string; entity: string; summary: string | null };
 export type Desk = {
   expenses: Expense[]; mine: Expense[]; cases: Case[]; volunteers: Volunteer[]; threads: Thread[]; moderation: Moderation[];
@@ -22,7 +22,7 @@ export type Desk = {
 
 async function load(me: string): Promise<Desk> {
   const since = new Date(); since.setMonth(since.getMonth() - 5); since.setDate(1);
-  const [exp, mine, cases, vols, threads, words, pages, camps, gifts, audit, people] = await Promise.all([
+  const [exp, mine, cases, vols, threads, words, pages, camps, gifts, audit, people, notes] = await Promise.all([
     supabase.from('expenses').select('*').eq('status', 'la gudbiyay').order('created_at', { ascending: true }),
     supabase.from('expenses').select('*').eq('recorded_by', me).order('updated_at', { ascending: false }).limit(20),
     supabase.from('help_requests').select('*').order('created_at', { ascending: false }).limit(300),
@@ -34,6 +34,7 @@ async function load(me: string): Promise<Desk> {
     supabase.from('contributions').select('amount, received_on').eq('status', 'la helay').gte('received_on', since.toISOString().slice(0, 10)).limit(5000),
     supabase.from('audit_log').select('id, at, actor_name, action, entity, summary').order('at', { ascending: false }).limit(12),
     supabase.from('profiles').select('id, full_name'),
+    supabase.from('notices').select('id, kind, title, body, name, contact, created_at').eq('status', 'sugaya').limit(50),
   ]);
   const campaigns = (camps.data || []) as Campaign[];
   const byMonth: Record<string, number> = {};
@@ -53,6 +54,8 @@ async function load(me: string): Promise<Desk> {
         .map((w) => ({ id: w.id, table: 'support_messages' as const, title: `Eray taageero · ${w.name}`, text: w.message, campaign_id: w.campaign_id, created_at: w.created_at })),
       ...((pages.data || []) as { id: string; display_name: string; title: string; story: string | null; campaign_id: string; created_at: string }[])
         .map((p) => ({ id: p.id, table: 'fundraisers' as const, title: `Bog shakhsi · ${p.display_name} — ${p.title}`, text: p.story, campaign_id: p.campaign_id, created_at: p.created_at })),
+      ...((notes.data || []) as { id: string; kind: string; title: string; body: string | null; name: string; contact: string; created_at: string }[])
+        .map((n) => ({ id: n.id, table: 'notices' as const, title: `Ogeysiis (${n.kind}) · ${n.title}`, text: [n.body, `${n.name} · ${n.contact}`].filter(Boolean).join(' — '), campaign_id: '', created_at: n.created_at })),
     ],
     campaigns,
     months: Object.entries(byMonth).map(([month, amount]) => ({ month, amount })),

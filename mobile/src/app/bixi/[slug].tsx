@@ -9,10 +9,13 @@
  * Both show the project at the top, a sponsor's match when there is one
  * ("your $25 becomes $50"), and count the gift towards a personal
  * fundraiser when it was opened from one (?ururiye=slug).
+ * When card payments are on: a switch between mobile money and
+ * Card / Apple Pay / Google Pay (Stripe's checkout page), once or every
+ * month — card first for people outside Somalia.
  */
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
@@ -22,6 +25,7 @@ import { type Campaign, getCampaign, getMatches, getOrg, type Match, type Org, u
 import { digits, intlPhone, money, moneyShort } from '@/lib/format';
 import { contactFor, dialOf, flag, nameOf, useCountry } from '@/lib/country';
 import { getPref, receipts, setPref } from '@/lib/prefs';
+import { payByCard, rememberMonthly } from '@/lib/card';
 import { challenge, followCampaign, isFollowing, markGiven, pushMessage } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { tr } from '@/lib/i18n';
@@ -65,7 +69,6 @@ async function poll(reference: string, stopped: () => boolean) {
 
 export default function Give() {
   const { slug, lacag, ururiye } = useLocalSearchParams<{ slug: string; lacag?: string; ururiye?: string }>();
-  const t = useTheme();
   const { data, loading } = useLoad(async () => {
     const [d, org] = await Promise.all([getCampaign(String(slug)), getOrg()]);
     const match = d ? (await getMatches(d.campaign.campaign_id).catch(() => []))[0] ?? null : null;
@@ -74,9 +77,120 @@ export default function Give() {
   if (loading) return <Screen top><Skeleton h={60} /><Skeleton h={200} r={20} /></Screen>;
   if (!data) return <Screen top><Empty icon="flag" title={tr('Ololahan lama helin', 'Campaign not found')} /></Screen>;
   if (data.c.status !== 'furan') return <Screen top><Empty icon="lock" title={tr('Ololahan waa xiran yahay', 'This campaign is closed')} text={tr('Tabaruc cusub ma qaato. Mahadsanid.', 'It no longer takes gifts. Thank you.')} /></Screen>;
-  return data.org?.online_payments_enabled
-    ? <Online c={data.c} zakat={data.zakat} org={data.org} start={Number(lacag) || undefined} match={data.match} fundraiser={ururiye} />
-    : <Manual c={data.c} org={data.org} t={t} match={data.match} fundraiser={ururiye} start={Number(lacag) || undefined} />;
+  return <Methods d={data} start={Number(lacag) || undefined} fundraiser={ururiye} />;
+}
+
+/** Mobile money (WaafiPay or the numbers), and — when it is on — card / Apple Pay / Google Pay. */
+function Methods({ d, start, fundraiser }: { d: { c: Campaign; zakat: boolean; org: Org | null; match: Match | null }; start?: number; fundraiser?: string }) {
+  const t = useTheme();
+  const { code } = useCountry();
+  const card = !!d.org?.card_payments_enabled;
+  const [via, setVia] = useState<'mobile' | 'kaar'>(card && code && code !== 'SO' ? 'kaar' : 'mobile');
+  const top = card ? <Segmented<'mobile' | 'kaar'> options={[['mobile', tr('Lacag mobile', 'Mobile money')], ['kaar', tr('Kaar · Apple/Google Pay', 'Card · Apple/Google Pay')]]} value={via} onChange={setVia} /> : null;
+  if (card && via === 'kaar') return <CardPay c={d.c} zakat={d.zakat} org={d.org!} start={start} match={d.match} fundraiser={fundraiser} top={top} />;
+  return d.org?.online_payments_enabled
+    ? <Online c={d.c} zakat={d.zakat} org={d.org} start={start} match={d.match} fundraiser={fundraiser} top={top} />
+    : <Manual c={d.c} org={d.org} t={t} match={d.match} fundraiser={fundraiser} start={start} top={top} />;
+}
+
+/* ================================================================== card */
+function CardPay({ c, zakat, org, start, match, fundraiser, top }: { c: Campaign; zakat: boolean; org: Org; start?: number; match: Match | null; fundraiser?: string; top: ReactNode }) {
+  const t = useTheme();
+  const last = getPref<{ name: string; anon: boolean; email?: string } | null>('donor', null);
+  const [amount, setAmount] = useState<number>(start && start >= 1 ? start : 25);
+  const [custom, setCustom] = useState(start && !PRESETS.includes(start) ? String(start) : '');
+  const [fund, setFund] = useState('Guud');
+  const [name, setName] = useState(last?.name || '');
+  const [anon, setAnon] = useState(last?.anon || false);
+  const [email, setEmail] = useState(last?.email || '');
+  const [monthly, setMonthly] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [result, setResult] = useState<Awaited<ReturnType<typeof payByCard>> | null>(null);
+  const ok = amount >= 1 && amount <= 10000;
+
+  const pay = async () => {
+    setErr(null);
+    if (!ok) return setErr(tr('Lacagtu waa inay u dhexeyso $1 iyo $10,000.', 'The amount must be between $1 and $10,000.'));
+    if (name.trim().length < 2 && !anon) return setErr(tr('Geli magacaaga, ama dooro in aan magacaaga la muujin.', 'Enter your name, or choose not to show it.'));
+    if (email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return setErr(tr('Iimaylku sax ma aha.', 'The email isn’t valid.'));
+    setBusy(true);
+    try {
+      const r = await payByCard({ campaign_id: c.campaign_id, amount, fund, donor_name: name.trim(), is_anonymous: anon, email: email.trim() || null, monthly, fundraiser: fundraiser || null });
+      setPref('donor', { ...(getPref<Record<string, unknown>>('donor', {}) || {}), name: name.trim(), anon, email: email.trim(), amount });
+      if (r.state === 'paid' || r.state === 'active') {
+        tap('success');
+        if (r.receipt_token) receipts.add({ token: r.receipt_token, title: c.title, amount, at: new Date().toISOString() });
+        if (r.state === 'active') rememberMonthly({ reference: r.reference, amount, title: c.title, slug: c.slug, at: new Date().toISOString() });
+        if (challenge()) markGiven();
+      }
+      setResult(r);
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+
+  if (result && (result.state === 'paid' || result.state === 'active')) {
+    return (
+      <Screen top>
+        <Animated.View entering={FadeIn.duration(260)} style={{ alignItems: 'center', gap: 14, paddingTop: 30 }}>
+          <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: t.ink, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="check" size={40} color="#FFFFFF" width={2.6} />
+          </View>
+          <Txt v="display" center>{tr('Mahadsanid', 'Thank you')}</Txt>
+          <Txt center>{result.state === 'active' ? tr(`${money(amount)} bil walba ayaa hadda u socda “${c.title}”. Waad joojin kartaa goor walba (Aniga → Qorshaha deeqda).`, `${money(amount)} a month now goes to “${c.title}”. You can stop it any time (Me → Giving plan).`)
+            : tr(`${money(amount)} ayaa la helay oo lagu daray “${c.title}”.`, `${money(amount)} was received for “${c.title}”.`)}</Txt>
+        </Animated.View>
+        {result.receipt_token ? <Button title={tr('Fur rasiidkaaga', 'Open your receipt')} icon="receipt" onPress={() => router.replace({ pathname: '/rasiid/[token]', params: { token: result.receipt_token! } })} />
+          : <Notice text={tr('Rasiidku wuxuu soo muuqanayaa daqiiqad gudaheed — Stripe sidoo kale iimayl ayuu kuu soo diray.', 'Your receipt will appear within a minute — Stripe has also emailed you.')} />}
+        <FollowAfterGift slug={c.slug} />
+        <Button title={tr('Ku wadaag saaxiibbada', 'Share with friends')} kind="secondary" icon="share" onPress={() => router.push({ pathname: '/wadaag/[slug]', params: { slug: c.slug, deeq: '1' } })} />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen top>
+      {top}
+      <Head c={c} label={fundraiser ? tr('Waxaad ku deeqaysaa bog shakhsi ah', 'Giving through a personal page') : tr('Waxaad ku deeqaysaa', 'You’re giving to')} />
+      {match ? <MatchNote m={match} amount={ok ? amount : 0} /> : null}
+      {result ? <Notice tone={result.state === 'pending' ? 'warn' : 'bad'} text={result.state === 'pending'
+        ? tr('Weli lama xaqiijin. Haddii lacag lagaa jaray, waa la diiwaan gelin doonaa marka Stripe xaqiijiyo — ha bixin mar kale.', 'Not confirmed yet. If you were charged it will be recorded when Stripe confirms — don’t pay again.')
+        : tr('Lacag lama bixin — waxba lagaama jarin.', 'No payment was made — you weren’t charged.')} /> : null}
+
+      <View style={{ gap: 12 }}>
+        <Step n={1} title={tr('Qiimaha', 'Amount')} />
+        <Text style={{ fontSize: 44, fontWeight: '700', letterSpacing: -1, color: ok ? t.ink : t.muted, textAlign: 'center', fontVariant: ['tabular-nums'] }}>{money(ok ? amount : 0)}{monthly ? <Text style={{ fontSize: 18, color: t.muted }}>{tr(' /bil', ' /mo')}</Text> : null}</Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {PRESETS.map((v) => {
+            const on = amount === v && !custom;
+            return (
+              <Pressable key={v} onPress={() => { tap(); setAmount(v); setCustom(''); }} accessibilityRole="radio" aria-checked={on}
+                style={{ flex: 1, minHeight: 50, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.ink : t.surface2 }}>
+                <Text style={{ fontSize: 17, fontWeight: '700', color: on ? '#FFFFFF' : t.ink }}>${v}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <TextInput value={custom} onChangeText={(v) => { setCustom(v); setAmount(Number(v) || 0); }} keyboardType="decimal-pad" placeholder={tr('Qiime kale', 'Other amount')}
+          placeholderTextColor={t.muted} accessibilityLabel={tr('Qiime kale', 'Other amount')}
+          style={{ minHeight: 50, borderRadius: Radius.md, paddingHorizontal: 14, fontSize: 16, color: t.ink, backgroundColor: t.surface2 }} />
+        <Check label={tr('Bil walba si toos ah — waad joojin kartaa goor walba', 'Every month automatically — stop any time')} value={monthly} onChange={setMonthly} />
+      </View>
+
+      <View style={{ gap: 10 }}>
+        <Step n={2} title={tr('Sanduuqa iyo magacaaga', 'Fund and your name')} />
+        <Segmented options={FUNDS().filter(([k]) => k !== 'Zakada' || zakat).map(([k, l]) => [k, l] as [string, string])} value={fund} onChange={setFund} />
+        <Field label={tr('Magacaaga', 'Your name')} value={name} onChangeText={setName} autoComplete="name" />
+        <Field label={tr('Iimaylkaaga (rasiidka Stripe)', 'Your email (Stripe’s receipt)')} optional value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+        <Check label={tr('Ha muujin magacayga bogga dadweynaha', 'Don’t show my name publicly')} value={anon} onChange={setAnon} />
+      </View>
+
+      <Step n={3} title={tr('Bixi', 'Pay')} />
+      {err ? <Notice tone="bad" text={err} /> : null}
+      <Button title={ok ? (monthly ? tr(`Bixi ${money(amount)} bil walba`, `Give ${money(amount)} a month`) : tr(`Bixi ${money(amount)}`, `Give ${money(amount)}`)) : tr('Dooro qiime', 'Choose an amount')}
+        disabled={!ok} loading={busy} icon="lock" haptic="medium" onPress={pay} />
+      <Txt v="small" center>{tr('Bogga lacag-bixinta waa Stripe — kaarkaaga Fiqi Group ma arko. Apple Pay iyo Google Pay way ka muuqdaan haddii taleefankaagu leeyahay.', 'The payment page is Stripe’s — Fiqi Group never sees your card. Apple Pay and Google Pay show if your phone has them.')}{org.card_payment_note ? ` ${org.card_payment_note}` : ''}</Txt>
+    </Screen>
+  );
 }
 
 /** The project being given to: its picture, name and progress. */
@@ -129,7 +243,7 @@ function Step({ n, title }: { n: number; title: string }) {
 }
 
 /* ================================================================ online */
-function Online({ c, zakat, org, start, match, fundraiser }: { c: Campaign; zakat: boolean; org: Org; start?: number; match: Match | null; fundraiser?: string }) {
+function Online({ c, zakat, org, start, match, fundraiser, top }: { c: Campaign; zakat: boolean; org: Org; start?: number; match: Match | null; fundraiser?: string; top?: ReactNode }) {
   const t = useTheme();
   const toast = useToast();
   const impact = (c.impact || []).filter((x) => x.amount >= 1 && x.amount <= 2000 && x.label).sort((a, b) => a.amount - b.amount).slice(0, 4);
@@ -158,7 +272,7 @@ function Online({ c, zakat, org, start, match, fundraiser }: { c: Campaign; zaka
   const pay = async () => {
     setErr(null);
     if (!ok) return setErr(tr('Lacagtu waa inay u dhexeyso $1 iyo $2,000.', 'The amount must be between $1 and $2,000.'));
-    if (!d) return setErr('Lambarka telefoonku sax ma aha. Tusaale: 61 512 3456');
+    if (!d) return setErr(tr("Lambarka telefoonku sax ma aha. Tusaale: 61 512 3456", "The phone number isn’t valid. Example: 61 512 3456"));
     if (name.trim().length < 2 && !anon) return setErr(tr('Geli magacaaga, ama dooro in aan magacaaga la muujin.', 'Enter your name, or choose not to show it.'));
     if (ded && dedName.trim().length < 2) return setErr(tr('Geli magaca qofka aad u bixinayso.', 'Enter the name of the person you’re giving for.'));
     tap('medium');
@@ -198,8 +312,8 @@ function Online({ c, zakat, org, start, match, fundraiser }: { c: Campaign; zaka
             <Icon name="check" size={40} color={t.onPri} width={2.6} />
           </View>
           <Txt v="display" center>{tr('Mahadsanid', 'Thank you')}</Txt>
-          <Txt center>{money(result.amount ?? amount)} ayaa la helay oo lagu daray “{c.title}”.</Txt>
-          {ded && dedName.trim() ? <Txt v="small" center>{dedKind === 'xus' ? `Xuska ${dedName.trim()} — Alle ha ka aqbalo, hana u noqoto sadaqo jaariya.` : `Sharafta ${dedName.trim()}.`}</Txt> : null}
+          <Txt center>{tr(`${money(result.amount ?? amount)} ayaa la helay oo lagu daray “${c.title}”.`, `${money(result.amount ?? amount)} was received for “${c.title}”.`)}</Txt>
+          {ded && dedName.trim() ? <Txt v="small" center>{dedKind === 'xus' ? tr(`Xuska ${dedName.trim()} — Alle ha ka aqbalo, hana u noqoto sadaqo jaariya.`, `In memory of ${dedName.trim()} — may God accept it as a lasting charity.`) : tr(`Sharafta ${dedName.trim()}.`, `In honour of ${dedName.trim()}.`)}</Txt> : null}
         </Animated.View>
         {result.receipt_token ? <Button title={tr('Fur rasiidkaaga', 'Open your receipt')} icon="receipt" onPress={() => router.replace({ pathname: '/rasiid/[token]', params: { token: result.receipt_token! } })} /> : null}
         <FollowAfterGift slug={c.slug} />
@@ -229,6 +343,7 @@ function Online({ c, zakat, org, start, match, fundraiser }: { c: Campaign; zaka
 
   return (
     <Screen top>
+      {top}
       <Head c={c} label={fundraiser ? tr('Waxaad ku deeqaysaa bog shakhsi ah', 'Giving through a personal page') : tr('Waxaad ku deeqaysaa', 'You’re giving to')} />
       {match ? <MatchNote m={match} amount={ok ? amount : 0} /> : null}
 
@@ -239,7 +354,7 @@ function Online({ c, zakat, org, start, match, fundraiser }: { c: Campaign; zaka
           {presets.map((v) => {
             const on = amount === v && !custom;
             return (
-              <Pressable key={v} onPress={() => { tap(); setAmount(v); setCustom(''); }} accessibilityRole="radio" accessibilityState={{ selected: on }}
+              <Pressable key={v} onPress={() => { tap(); setAmount(v); setCustom(''); }} accessibilityRole="radio" aria-checked={on}
                 style={{ flex: 1, minHeight: 54, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center',
                   backgroundColor: on ? t.pri : t.surface, borderWidth: 1, borderColor: on ? t.pri : t.line2 }}>
                 <Text style={{ fontSize: 17, fontWeight: '800', color: on ? t.onPri : t.ink }}>${v}</Text>
@@ -266,7 +381,7 @@ function Online({ c, zakat, org, start, match, fundraiser }: { c: Campaign; zaka
 
       <Field label={tr('Magacaaga', 'Your name')} value={name} onChangeText={setName} autoComplete="name" placeholder={tr('Magacaaga', 'Your name')} />
       <Field label={tr('Lambarka telefoonka', 'Phone number')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="61 512 3456"
-        hint={d ? `${wallet(d) || 'Lambar'} · +252 ${d.slice(0, 2)} ${d.slice(2, 5)} ${d.slice(5)}` : 'Lambarka xisaabta lacagta ee aad ka bixinayso'} />
+        hint={d ? `${wallet(d) || 'Lambar'} · +252 ${d.slice(0, 2)} ${d.slice(2, 5)} ${d.slice(5)}` : tr("Lambarka xisaabta lacagta ee aad ka bixinayso", "The mobile-money number you’re paying from")} />
       <Check label={tr('Ha muujin magacayga bogga dadweynaha', 'Don’t show my name publicly')} value={anon} onChange={setAnon} />
       <Check label={tr('U bixi magaca qof kale (xus ama sharaf)', 'Give in someone’s name (memory or honour)')} value={ded} onChange={setDed} />
       {ded ? (
@@ -279,7 +394,7 @@ function Online({ c, zakat, org, start, match, fundraiser }: { c: Campaign; zaka
       <Step n={3} title={tr('Bixi', 'Pay')} />
       {err ? <Notice tone="bad" text={err} /> : null}
       <Button title={ok ? tr(`Bixi ${money(amount)}`, `Give ${money(amount)}`) : tr('Dooro qiime', 'Choose an amount')} disabled={!ok} icon="lock" haptic="medium" onPress={pay} />
-      <Txt v="small" center>Telefoonkaaga ayaa lagu weydiin doonaa PIN-ka. Lacagta waxaa qaada WaafiPay — Fiqi Group ma arko PIN-kaaga.{org.online_payment_note ? ` ${org.online_payment_note}` : ''}</Txt>
+      <Txt v="small" center>{tr("Telefoonkaaga ayaa lagu weydiin doonaa PIN-ka. Lacagta waxaa qaada WaafiPay — Fiqi Group ma arko PIN-kaaga.", "Your phone will ask for your PIN. WaafiPay takes the payment — Fiqi Group never sees your PIN.")}{org.online_payment_note ? ` ${org.online_payment_note}` : ''}</Txt>
     </Screen>
   );
 }
@@ -299,7 +414,7 @@ function Waiting({ phone, amount }: { phone: string; amount: number }) {
           </View>
         </View>
         <Txt v="h1" center>{tr('Eeg telefoonkaaga', 'Check your phone')}</Txt>
-        <Txt center>Codsi ayaa loo diray +252 {phone.slice(0, 2)} ••• {phone.slice(-4)}. Geli PIN-kaaga si aad u xaqiijiso {money(amount)}.</Txt>
+        <Txt center>{tr(`Codsi ayaa loo diray +252 ${phone.slice(0, 2)} ••• ${phone.slice(-4)}. Geli PIN-kaaga si aad u xaqiijiso ${money(amount)}.`, `A request was sent to +252 ${phone.slice(0, 2)} ••• ${phone.slice(-4)}. Enter your PIN to confirm ${money(amount)}.`)}</Txt>
         <Txt v="small" center>{tr('Ha xirin shaashaddan. Inta badan waxay qaadataa hal daqiiqo.', 'Don’t close this screen. It usually takes a minute.')}</Txt>
       </View>
     </Screen>
@@ -307,7 +422,7 @@ function Waiting({ phone, amount }: { phone: string; amount: number }) {
 }
 
 /* ================================================================ manual */
-function Manual({ c, org, match, fundraiser, start }: { c: Campaign; org: Org | null; t: ReturnType<typeof useTheme>; match: Match | null; fundraiser?: string; start?: number }) {
+function Manual({ c, org, match, fundraiser, start, top }: { c: Campaign; org: Org | null; t: ReturnType<typeof useTheme>; match: Match | null; fundraiser?: string; start?: number; top?: ReactNode }) {
   const t = useTheme();
   const toast = useToast();
   // The person's country's ways to give; head office's when the country has none of its own.
@@ -324,6 +439,7 @@ function Manual({ c, org, match, fundraiser, start }: { c: Campaign; org: Org | 
     `Hello, I sent ${sent || 'money '}to the project "${c.title}"${fundraiser ? ` (page ${fundraiser})` : ''}. The SMS reference: `);
   return (
     <Screen top>
+      {top}
       <Head c={c} label={fundraiser ? tr('Waxaad ku deeqaysaa bog shakhsi ah', 'Giving through a personal page') : tr('Waxaad ku deeqaysaa', 'You’re giving to')} />
       {match ? <MatchNote m={match} amount={amount || 0} /> : null}
       <View style={{ gap: 10 }}>
@@ -332,7 +448,7 @@ function Manual({ c, org, match, fundraiser, start }: { c: Campaign; org: Org | 
           {PRESETS.map((v) => {
             const on = amount === v;
             return (
-              <Pressable key={v} onPress={() => { tap(); setAmount(on ? null : v); }} accessibilityRole="radio" accessibilityState={{ selected: on }}
+              <Pressable key={v} onPress={() => { tap(); setAmount(on ? null : v); }} accessibilityRole="radio" aria-checked={on}
                 style={{ flex: 1, height: 48, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.ink : t.surface2 }}>
                 <Text style={{ fontSize: 16, fontWeight: '700', color: on ? '#FFFFFF' : t.ink }}>${v}</Text>
               </Pressable>
@@ -344,14 +460,14 @@ function Manual({ c, org, match, fundraiser, start }: { c: Campaign; org: Org | 
       <Pressable onPress={() => router.push('/dalka')} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.6 : 1 })}>
         <Text style={{ fontSize: 18 }}>{flag(settled ? code : null)}</Text>
         <Txt v="small" style={{ flex: 1 }}>{settled && code
-          ? (k.local ? `Hababka lagu bixiyo ${nameOf(code, countries)}` : `${nameOf(code, countries)}: weli lambarro gaar ah lama gelin — kuwan xafiiska dhexe ayaa shaqeeya`)
+          ? (k.local ? tr(`Hababka lagu bixiyo ${nameOf(code, countries)}`, `Ways to give in ${nameOf(code, countries)}`) : tr(`${nameOf(code, countries)}: weli lambarro gaar ah lama gelin — kuwan xafiiska dhexe ayaa shaqeeya`, `${nameOf(code, countries)} has no numbers of its own yet — head office’s work`))
           : tr('Hababka xafiiska dhexe — dooro dalkaaga si aad u aragto kuwa meeshaada', 'Head office’s ways to give — choose your country to see yours')}</Txt>
         <Text style={{ fontSize: 13.5, fontWeight: '600', color: t.ink }}>{tr('Beddel', 'Change')}</Text>
       </Pressable>
       {has.length ? (
         <Card pad={6}>
           {has.map(({ name: k, details: v, note }, i) => (
-            <Pressable key={k + i} onPress={async () => { await Clipboard.setStringAsync(String(v)); toast(`${k}: lambarka waa la koobiyeeyay`); }}
+            <Pressable key={k + i} onPress={async () => { await Clipboard.setStringAsync(String(v)); toast(tr(`${k}: lambarka waa la koobiyeeyay`, `${k}: number copied`)); }}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: t.line }}>
               <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: t.priSoft, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="mobile" size={20} color={t.pri} />
@@ -369,7 +485,7 @@ function Manual({ c, org, match, fundraiser, start }: { c: Campaign; org: Org | 
       {other.map((m, i) => (
         <Card key={m.name + i}>
           <Txt v="label">{m.name}</Txt>
-          <Pressable onLongPress={async () => { await Clipboard.setStringAsync(m.details); toast(`${m.name}: waa la koobiyeeyay`); }}>
+          <Pressable onLongPress={async () => { await Clipboard.setStringAsync(m.details); toast(tr(`${m.name}: waa la koobiyeeyay`, `${m.name}: copied`)); }}>
             <Txt style={{ marginTop: 4 }}>{m.details}</Txt>
           </Pressable>
           {m.note ? <Txt v="small" style={{ marginTop: 2 }}>{m.note}</Txt> : null}
@@ -384,7 +500,7 @@ function Manual({ c, org, match, fundraiser, start }: { c: Campaign; org: Org | 
           <Button title="SMS" icon="chat" kind="secondary" full={false} style={{ flex: 1 }} onPress={() => Linking.openURL(`sms:+${intlPhone(wa, dial)}?body=${encodeURIComponent(message)}`)} />
         </View>
       ) : null}
-      <Txt v="small" center>Ololahan wuxuu hadda haystaa {moneyShort(c.total_raised, c.currency)}. Tabaruc kasta waa la diiwaan geliyaa, wuxuuna ka muuqanayaa bogga ololaha.</Txt>
+      <Txt v="small" center>{tr(`Mashruucan wuxuu hadda haystaa ${moneyShort(c.total_raised, c.currency)}. Tabaruc kasta waa la diiwaan geliyaa, wuxuuna ka muuqanayaa bogga mashruuca.`, `This project has ${moneyShort(c.total_raised, c.currency)} so far. Every gift is recorded and shown on the project page.`)}</Txt>
     </Screen>
   );
 }

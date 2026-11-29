@@ -19,6 +19,7 @@ import type { Msg } from '@/lib/chat';
 import { soDate } from '@/lib/format';
 import { Icon, type IconName } from '@/ui/icon';
 import { tap, useTheme } from '@/ui/kit';
+import { tr } from '@/lib/i18n';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 function dayLabel(iso: string) {
@@ -106,7 +107,7 @@ export function ChatView({ messages, mine, onSend, header, note, names, bottomIn
                           style={{ fontSize: 13.5, fontWeight: '600', color: colorNames ? nameColor(m.author) : WA.accentText, marginBottom: 1 }}>{who}</Text>
                       ) : null}
                       <Text style={m.deleted_at ? { fontSize: 15, lineHeight: 21, color: WA.meta, fontStyle: 'italic' } : { fontSize: 15.5, lineHeight: 21, color: '#111B21' }}>
-                        {m.deleted_at ? (me ? 'Waad tirtirtay fariintan' : 'Fariintan waa la tirtiray') : m.body}
+                        {m.deleted_at ? (me ? tr("Waad tirtirtay fariintan", "You deleted this message") : tr("Fariintan waa la tirtiray", "This message was deleted")) : m.body}
                       </Text>
                       <View style={{ alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 1 }}>
                         <Text style={{ fontSize: 11, color: WA.meta }}>{time(m.created_at)}</Text>
@@ -202,8 +203,8 @@ function HeaderIcon({ icon, label, onPress }: { icon: IconName; label: string; o
 export function placeCall(threadId: string, media: Media, title?: string) {
   if (!callsAvailable()) {
     Alert.alert('Wicitaan', Platform.OS === 'web'
-      ? 'Wicitaannada waxaa laga sameeyaa app-ka taleefanka.'
-      : 'Wicitaannadu waxay u baahan yihiin nooca cusub ee app-ka Fiqi Group (Expo Go kuma jiraan). Inta ka horreysa, qor fariin.');
+      ? tr("Wicitaannada waxaa laga sameeyaa app-ka taleefanka.", "Calls are made from the phone app.")
+      : tr("Wicitaannadu waxay u baahan yihiin nooca cusub ee app-ka Fiqi Group (Expo Go kuma jiraan). Inta ka horreysa, qor fariin.", "Calls need the latest Fiqi Group app (not Expo Go). Until then, send a message."));
     return;
   }
   router.push({ pathname: '/wac/[id]', params: { id: 'cusub', thread: threadId, media, ...(title ? { title } : {}) } });

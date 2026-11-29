@@ -14,6 +14,11 @@
  *                conversation, or the member when the organisation replies
  *   munaasabad   a new community event → phones in its country (all phones
  *                for a head-office event) that keep "olole_cusub" on
+ *   codbixin     a published community poll → the same phones
+ *   ogeysiis_bulsho  an approved community notice (a passing, a wedding, a
+ *                birth, an achievement) → the same phones
+ *   ururiye      to a personal fundraiser's owner: the page was approved, or
+ *                someone gave through it
  * Every phone can switch each kind off (push_devices.prefs). A phone Expo
  * reports as gone (DeviceNotRegistered) is switched off.
  *
@@ -22,7 +27,7 @@
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.118.0';
 
-type Row = { id: number; event: 'war' | 'olole_cusub' | 'codsi' | 'fariin' | 'munaasabad'; ref_id: string; detail: string | null };
+type Row = { id: number; event: 'war' | 'olole_cusub' | 'codsi' | 'fariin' | 'munaasabad' | 'codbixin' | 'ogeysiis_bulsho' | 'ururiye'; ref_id: string; detail: string | null };
 type Device = { id: string; token: string };
 type Message = { title: string; body: string; url: string; channel: 'war' | 'codsi' | 'fariin' };
 
@@ -86,6 +91,32 @@ async function compose(admin: SupabaseClient, row: Row): Promise<{ to: Device[];
     const to = await devices(admin, 'olole_cusub', (q) => (e.country ? q.eq('country', e.country) : q));
     const when = new Date(e.starts_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Africa/Mogadishu' });
     return { to, msg: { title: 'Munaasabad cusub', body: clip([e.title, when, e.location].filter(Boolean).join(' · '), 150), url: `/munaasabad/${e.id}`, channel: 'war' } };
+  }
+
+  if (row.event === 'codbixin') {
+    const { data: p } = await admin.from('polls').select('id, question, country, is_published, closes_at').eq('id', row.ref_id).maybeSingle();
+    if (!p?.is_published || (p.closes_at && new Date(p.closes_at).getTime() < Date.now())) return null;
+    const to = await devices(admin, 'olole_cusub', (q) => (p.country ? q.eq('country', p.country) : q));
+    return { to, msg: { title: 'Codbixin cusub — codkaaga ku dar', body: clip(p.question, 150), url: '/bulshada', channel: 'war' } };
+  }
+
+  if (row.event === 'ogeysiis_bulsho') {
+    const { data: n } = await admin.from('notices').select('id, kind, title, country, status').eq('id', row.ref_id).maybeSingle();
+    if (n?.status !== 'la ansixiyay') return null;
+    const to = await devices(admin, 'olole_cusub', (q) => (n.country ? q.eq('country', n.country) : q));
+    const head: Record<string, string> = { geeri: 'Geeri · Innaa lillaahi wa innaa ilayhi raajicuun', aroos: 'Aroos 🎉', dhalasho: 'Dhalasho 👶', guul: 'Guul 🎓', ogeysiis: 'Ogeysiis bulsho' };
+    return { to, msg: { title: head[n.kind] || 'Ogeysiis bulsho', body: clip(n.title, 150), url: '/bulshada', channel: 'war' } };
+  }
+
+  if (row.event === 'ururiye') {
+    const { data: f } = await admin.from('fundraisers').select('id, slug, title, owner_id, status, campaign_id').eq('id', row.ref_id).maybeSingle();
+    if (!f?.owner_id || f.status !== 'la ansixiyay') return null;
+    const { data: c } = await admin.from('campaigns').select('slug').eq('id', f.campaign_id).maybeSingle();
+    const to = await devices(admin, 'war', (q) => q.eq('profile_id', f.owner_id));
+    const url = `/ururiye/${f.slug}?c=${c?.slug || ''}`;
+    if (row.detail === 'ansixin') return { to, msg: { title: 'Boggaaga waa la ansixiyay 🎉', body: clip(`${f.title} — hadda wadaag xiriirka.`, 150), url, channel: 'war' } };
+    const amount = Number(String(row.detail || '').replace(/^deeq:/, ''));
+    return { to, msg: { title: 'Deeq cusub boggaaga', body: clip(`${Number.isFinite(amount) ? `${amount} · ` : ''}${f.title}`, 150), url, channel: 'war' } };
   }
 
   if (row.event === 'codsi') {

@@ -11,8 +11,8 @@ import { useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
 
 import { Radius } from '@/constants/theme';
+import { fundraiserLink } from '@/components/fundraiser';
 import { getCampaigns, submitFundraiser, useLoad } from '@/lib/api';
-import { SITE } from '@/lib/config';
 import { phoneHint, useCountry } from '@/lib/country';
 import { tr } from '@/lib/i18n';
 import { getPref } from '@/lib/prefs';
@@ -61,7 +61,7 @@ export default function StartFundraiser() {
   const amount = custom ? Number(custom) : goal;
 
   if (done) {
-    const link = `${SITE}/olole.html?olole=${encodeURIComponent(camp.slug)}&f=${encodeURIComponent(done)}`;
+    const link = fundraiserLink(camp.slug, done);
     return (
       <Screen>
         <View style={{ alignItems: 'center', gap: 14, paddingTop: 24 }}>
@@ -73,7 +73,9 @@ export default function StartFundraiser() {
         </View>
         <View style={{ padding: 14, borderRadius: Radius.md, backgroundColor: t.surface2 }}><Text selectable style={{ fontSize: 13.5, color: t.ink2 }}>{link}</Text></View>
         <Button title={tr('Wadaag xiriirka', 'Share the link')} icon="share" onPress={() => Share.share({ message: `${shownTitle}\n${link}` })} />
-        <Button title={tr('Ku noqo mashruuca', 'Back to the project')} kind="secondary" onPress={() => router.replace({ pathname: '/olole/[slug]', params: { slug: camp.slug } })} />
+        {profile ? <Button title={tr('La soco boggaaga', 'Follow your page')} kind="secondary" icon="people" onPress={() => router.replace('/boggayga')} />
+          : <Notice text={tr('Talo: soo gal marka xigta si aad boggaaga ula socoto — cidda ku deeqday iyo ogeysiisyada.', 'Tip: sign in next time to follow your page — who gave, and notifications.')} />}
+        <Button title={tr('Ku noqo mashruuca', 'Back to the project')} kind="ghost" onPress={() => router.replace({ pathname: '/olole/[slug]', params: { slug: camp.slug } })} />
       </Screen>
     );
   }
@@ -106,7 +108,7 @@ export default function StartFundraiser() {
             {camps.slice(0, 12).map((c) => {
               const on = c.slug === camp.slug;
               return (
-                <Pressable key={c.slug} onPress={() => { tap(); setSlug(c.slug); }} accessibilityRole="radio" accessibilityState={{ selected: on }}
+                <Pressable key={c.slug} onPress={() => { tap(); setSlug(c.slug); }} accessibilityRole="radio" aria-checked={on}
                   style={{ paddingHorizontal: 13, paddingVertical: 9, borderRadius: Radius.pill, backgroundColor: on ? t.ink : t.surface2 }}>
                   <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '600', color: on ? '#FFFFFF' : t.ink, maxWidth: 240 }}>{c.title}</Text>
                 </Pressable>
@@ -122,7 +124,7 @@ export default function StartFundraiser() {
           {OCCASIONS().map(([k, emoji, label]) => {
             const on = occasion === k;
             return (
-              <Pressable key={k} onPress={() => { tap(); setOccasion(k); setTitle(null); }} accessibilityRole="radio" accessibilityState={{ selected: on }}
+              <Pressable key={k} onPress={() => { tap(); setOccasion(k); setTitle(null); }} accessibilityRole="radio" aria-checked={on}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 13, borderRadius: Radius.pill, backgroundColor: on ? t.ink : t.surface2 }}>
                 <Text style={{ fontSize: 15 }}>{emoji}</Text>
                 <Text style={{ fontSize: 14, fontWeight: '600', color: on ? '#FFFFFF' : t.ink }}>{label}</Text>
@@ -143,7 +145,7 @@ export default function StartFundraiser() {
           {GOALS.map((g) => {
             const on = !custom && goal === g;
             return (
-              <Pressable key={g} onPress={() => { tap(); setGoal(g); setCustom(''); }} accessibilityRole="radio" accessibilityState={{ selected: on }}
+              <Pressable key={g} onPress={() => { tap(); setGoal(g); setCustom(''); }} accessibilityRole="radio" aria-checked={on}
                 style={{ flex: 1, height: 50, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.ink : t.surface2 }}>
                 <Text style={{ fontSize: 16, fontWeight: '700', color: on ? '#FFFFFF' : t.ink }}>${g}</Text>
               </Pressable>

@@ -45,6 +45,7 @@ export function updateCard(u, ctx, { showCampaign = false } = {}) {
     u.body ? h('div', { class: 'upd-body' }, u.body.split(/\n{2,}/).map((p) => h('p', { text: p.trim() }))) : null,
     photos.length ? h('div', { class: 'upd-photos' }, photos) : null,
     clips.length ? h('div', { class: 'upd-clips' }, clips) : null,
+    replies(u, ctx),
     h('p', { class: 'upd-by' },
       `Waxaa qoray ${personName(u.created_by)} · ${ago(u.created_at)}`,
       u.confirmed_by ? ` · waxaa xaqiijiyay ${personName(u.confirmed_by)}` : ''),
@@ -60,6 +61,20 @@ export function updateCard(u, ctx, { showCampaign = false } = {}) {
         title: 'Tirtir warkan?', submit: 'Tirtir', text: `"${u.title}". Tirtiriddu waxay ku qoran tahay Dhaqdhaqaaqa.`,
         async onConfirm() { await write(supabase.from('campaign_updates').delete().eq('id', u.id)); toast('Waa la tirtiray'); await ctx.refresh(); },
       }), { sm: true, icon: 'trash', title: 'Tirtir' }) : null));
+}
+
+/** Replies people wrote under a published post; staff hide or show them again. */
+function replies(u, ctx) {
+  const list = (store.comments || []).filter((c) => c.update_id === u.id);
+  if (!list.length) return null;
+  const set = (c, hidden) => async () => {
+    try { await write(supabase.from('update_comments').update({ hidden }).eq('id', c.id)); toast(hidden ? 'Waa la qariyay' : 'Waa la muujiyay'); await ctx.refresh(); } catch (e) { toast(e.message); }
+  };
+  return h('details', { class: 'upd-replies' },
+    h('summary', { text: `Jawaabaha · ${list.filter((c) => !c.hidden).length}${list.some((c) => c.hidden) ? ` (${list.filter((c) => c.hidden).length} la qariyay)` : ''}` }),
+    list.map((c) => h('div', { class: 'todo', style: `align-items:flex-start${c.hidden ? ';opacity:.55' : ''}` },
+      h('span', { style: 'flex:1;min-width:0' }, h('b', { text: c.name }), h('small', { text: `${c.body} · ${ago(c.created_at)}` })),
+      can.staff() ? btn(c.hidden ? 'Muuji' : 'Qari', c.hidden ? 'sec' : 'ghost', set(c, !c.hidden), { sm: true }) : null)));
 }
 
 /** Confirmed, active followers of a campaign (including people following everything). */

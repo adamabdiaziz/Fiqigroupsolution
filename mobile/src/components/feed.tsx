@@ -186,9 +186,9 @@ export function FeedPost({ p, counts }: { p: Post; counts: Record<string, Counts
     return (
       <View style={{ gap: 12 }}>
         <Head camp={camp ? camp : { cover_url: null, category: '', slug: u.campaign_slug }} title={u.campaign_title}
-          sub={`${placeOf(u.country)}${done ? tr('Shaqo la dhammeeyay', 'Work completed') : tr('War cusub', 'News')} · ${ago(u.created_at)}${u.location ? ` · ${u.location}` : ''}`} />
+          sub={`${placeOf(u.country)}${done ? tr('Shaqo la dhammeeyay', 'Work completed') : tr('War cusub', 'News')} · ${ago(u.created_at)}${u.location ? ` · ${u.location}` : ''}${u.latitude != null ? ' · 📍' : ''}`} />
         <View style={{ gap: 4 }}>
-          <Text style={{ fontSize: 17, lineHeight: 23, fontWeight: '600', color: t.ink }}>{u.title}</Text>
+          <Text onPress={() => router.push({ pathname: '/war/[id]', params: { id: u.id } })} accessibilityRole="link" style={{ fontSize: 17, lineHeight: 23, fontWeight: '600', color: t.ink }}>{u.title}</Text>
           {u.body ? <Body text={u.body} /> : null}
         </View>
         {media.length ? <MediaCarousel items={media} ratio={1} onPress={() => openCampaign(u.campaign_slug)} /> : null}
@@ -199,7 +199,15 @@ export function FeedPost({ p, counts }: { p: Post; counts: Record<string, Counts
           </View>
         ) : null}
         {camp ? <ProgressStrip c={camp} /> : null}
-        <Reactions id={u.id} counts={counts[u.id]} />
+        <View style={{ gap: 10 }}>
+          <Reactions id={u.id} counts={counts[u.id]} />
+          <Pressable onPress={() => { tap(); router.push({ pathname: '/war/[id]', params: { id: u.id } }); }} accessibilityRole="link"
+            accessibilityLabel={u.replies ? tr(`${u.replies} jawaab — akhri ama ka jawaab`, `${u.replies} replies — read or reply`) : tr('Ka jawaab', 'Reply')}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', opacity: pressed ? 0.6 : 1 })}>
+            <Icon name="chat" size={16} color={t.muted} width={1.8} />
+            <Text style={{ fontSize: 14, color: t.muted }}>{u.replies ? tr(`${u.replies} jawaab`, `${u.replies} ${u.replies === 1 ? 'reply' : 'replies'}`) : tr('Ka jawaab', 'Reply')}</Text>
+          </Pressable>
+        </View>
       </View>
     );
   }

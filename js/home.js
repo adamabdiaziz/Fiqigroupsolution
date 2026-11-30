@@ -10,6 +10,7 @@ import { supabase } from './supabase-client.js';
 import { money } from './auth.js';
 import { current, mineFirst, nameOf, onCountry } from './country.js';
 import { loadImpact } from './phase.js';
+import { LATER, busyHere, onLive } from './live.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -55,7 +56,7 @@ function ledger(rows, approvedCount, lastApproved) {
   }
   const last = [lastApproved, ...rows.map((r) => r.last_gift_at)].filter(Boolean).sort().pop();
   const big = el('div', { className: 'hm-ledger-v', textContent: money(raised) });
-  countUp(big, raised);
+  if (!counted) { counted = true; countUp(big, raised); }
   box.replaceChildren(
     big,
     el('div', { className: 'hm-ledger-s', textContent: `la helay · ${gifts} tabaruc · ${rows.length} olole` }),
@@ -65,6 +66,8 @@ function ledger(rows, approvedCount, lastApproved) {
       last ? el('div', {}, el('span', { textContent: 'Isbeddelkii u dambeeyay' }), el('b', { textContent: ago(last) })) : null),
     el('a', { href: 'ololeyaasha.html' }, 'Eeg diiwaanka oo dhan ', arrow()));
 }
+
+let counted = false;
 
 /** Count a money figure up from zero the first time it is seen. */
 function countUp(node, value, currency) {
@@ -84,13 +87,18 @@ function countUp(node, value, currency) {
 }
 
 /* ---------------------------------------------------- live feed of gifts */
-const initials = (n) => String(n || '?').trim().split(/s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '?';
+const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '?';
+const shown = new Set();
 function feed(gifts, titles) {
   const box = $('liveFeed');
   if (!box || !gifts.length) return;
+  const first = !shown.size;
   $('liveFeedList').replaceChildren(...gifts.map((g, i) => {
+    const key = `${g.created_at}|${g.amount}|${g.display_name}`;
+    const seen = shown.has(key);
+    shown.add(key);
     const ded = g.dedication_name ? ` · ${({ xus: 'xuska', sharaf: 'sharafta', qurbaan: 'qurbaanka' })[g.dedication_kind] || 'sharafta'} ${g.dedication_name}` : '';
-    return el('li', { style: `animation-delay:${i * 60}ms` },
+    return el('li', { style: seen && !first ? 'animation:none' : `animation-delay:${first ? i * 60 : 0}ms` },
       el('span', { className: 'hm-feed-av', textContent: g.is_anonymous ? '?' : initials(g.display_name), 'aria-hidden': 'true' }),
       el('span', {}, el('b', { textContent: g.display_name }), el('small', { textContent: `${titles[g.campaign_id] || ''}${ded} · ${ago(g.created_at)}` })),
       el('b', { textContent: money(g.amount, g.currency) }));
@@ -134,8 +142,31 @@ async function progress() {
   $('hmBarsS').textContent = year ? `${Math.round(year).toLocaleString('en-US')} sannadkan` : '12-kii bilood ee u dambeeyay';
 }
 
-(async () => {
-  progress().catch(() => {});
+
+/* ------------------------------------------------------------------ boot */
+
+let rows = [];
+let featuredOn = false;
+
+// Open campaigns first, then the best-funded — the visitor's country before the rest.
+function showFeatured() {
+  const grid = $('liveCampaigns');
+  const byMoney = [...rows].sort((a, b) =>
+    (a.status === 'furan' ? 0 : 1) - (b.status === 'furan' ? 0 : 1) || Number(b.total_raised) - Number(a.total_raised));
+  const mine = current();
+  const featured = mineFirst(mine ? byMoney.filter((c) => c.status === 'furan') : byMoney).concat(byMoney)
+    .filter((c, i, all) => all.indexOf(c) === i).slice(0, 3);
+  grid.hidden = !featured.length;
+  $('campPreview').hidden = Boolean(featured.length);
+  // the grid is a live region: only redraw (and re-announce) when a card changed
+  const sig = featured.map((c) => [c.campaign_id, c.title, c.summary, c.category, c.country, c.status, c.total_raised, c.goal_amount, c.contributor_count, c.cover_url].join(':')).join('|');
+  if (featured.length && sig !== shownSig) grid.replaceChildren(...featured.map(campaignCard));
+  shownSig = sig;
+}
+let shownSig = '';
+
+/** Everything on the page that comes from the ledger. Safe to run again. */
+async function landing(quiet = false) {
   try {
     const [totals, spends, wells, recent] = await Promise.all([
       supabase.from('campaign_totals').select('*'),
@@ -144,24 +175,12 @@ async function progress() {
       supabase.from('contributions_public').select('*').order('created_at', { ascending: false }).limit(6),
     ]);
     if (totals.error) throw totals.error;
-    const rows = totals.data || [];
+    rows = totals.data || [];
 
     ledger(rows, spends.count || 0, spends.data?.[0]?.approved_at);
     feed(recent.data || [], Object.fromEntries(rows.map((r) => [r.campaign_id, r.title])));
-
-    // Open campaigns first, then the best-funded — the visitor's country before the rest.
-    const grid = $('liveCampaigns');
-    const showFeatured = () => {
-      const byMoney = [...rows].sort((a, b) =>
-        (a.status === 'furan' ? 0 : 1) - (b.status === 'furan' ? 0 : 1) || Number(b.total_raised) - Number(a.total_raised));
-      const mine = current();
-      const featured = mineFirst(mine ? byMoney.filter((c) => c.status === 'furan') : byMoney).concat(byMoney)
-        .filter((c, i, all) => all.indexOf(c) === i).slice(0, 3);
-      if (featured.length) grid.replaceChildren(...featured.map(campaignCard));
-      else { grid.hidden = true; $('campPreview').hidden = false; }
-    };
     showFeatured();
-    onCountry(showFeatured);
+    if (!featuredOn) { featuredOn = true; onCountry(showFeatured); }
 
     // Wells: approved rows only, which is all the public can read.
     const w = wells.data || [];
@@ -170,8 +189,22 @@ async function progress() {
     $('wellFix').textContent = String(w.filter((x) => ['Dayactir u baahan', 'Burbursan'].includes(x.status)).length);
   } catch (error) {
     console.error('[fiqi] landing data failed:', error);
+    if (quiet) return; // a failed refresh leaves what is on screen
     const box = $('ledgerBody');
     if (box) box.replaceChildren(el('p', { className: 'hm-ledger-empty', textContent: 'Diiwaanka lama soo dejin karin hadda. Isku day mar kale.' }));
     $('campPreview').hidden = false;
   }
-})();
+}
+
+progress().catch(() => {});
+landing();
+
+// A gift recorded or a project published in the portal shows here within
+// seconds, without a reload.
+onLive(['campaigns', 'money', 'wells', 'updates', 'events'], (changed) => {
+  if (busyHere()) return LATER;
+  return Promise.all([
+    progress().catch(() => {}),
+    changed.has('campaigns') || changed.has('money') || changed.has('wells') ? landing(true) : null,
+  ]);
+});

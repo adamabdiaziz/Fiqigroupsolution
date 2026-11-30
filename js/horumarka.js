@@ -15,6 +15,7 @@ import { supabase } from './supabase-client.js';
 import { nameOf } from './country.js';
 import { photoUrl } from './updates-feed.js';
 import { loadImpact, mogadishuToday as today, phaseOf } from './phase.js';
+import { LATER, busyHere, onLive } from './live.js';
 
 const $ = (id) => document.getElementById(id);
 function el(tag, props = {}, ...kids) {
@@ -50,13 +51,15 @@ function kpis(i, camps) {
 }
 
 /* -------------------------------------------------------------- phases */
+let picked = null; // the tab the visitor chose; a live refresh keeps it
+
 function phases(camps, proofsBy) {
   const by = { ongoing: [], completed: [], upcoming: [] };
   for (const c of camps) { const p = phaseOf(c); if (by[p]) by[p].push(c); }
   by.ongoing.sort((a, b) => Number(b.percent_funded || 0) - Number(a.percent_funded || 0));
   by.completed.sort((a, b) => String(b.closed_at || '').localeCompare(String(a.closed_at || '')));
   by.upcoming.sort((a, b) => String(a.starts_on).localeCompare(String(b.starts_on)));
-  let cur = by.ongoing.length ? 'ongoing' : by.completed.length ? 'completed' : 'upcoming';
+  let cur = picked || (by.ongoing.length ? 'ongoing' : by.completed.length ? 'completed' : 'upcoming');
 
   const card = (c, p) => {
     const goal = Number(c.goal_amount || 0), raised = Number(c.total_raised || 0);
@@ -73,10 +76,12 @@ function phases(camps, proofsBy) {
         el('p', { textContent: p === 'upcoming' ? (goal ? `Yoolka ${money(goal)}` : 'Diyaarin ayaa socota') : `${money(raised)}${goal ? ` ee ${money(goal)} · ${Math.round(pct)}%` : ''} · ${c.contributor_count || 0} tabaruc` })));
   };
   const draw = () => {
+    const focused = $('hrTabs').contains(document.activeElement); // the buttons are redrawn: keep the keyboard where it was
     $('hrTabs').replaceChildren(...PHASES.map(([k, label]) => el('button', {
-      type: 'button', role: 'tab', id: `tab-${k}`, ariaSelected: String(k === cur), onclick: () => { cur = k; draw(); },
+      type: 'button', role: 'tab', id: `tab-${k}`, ariaSelected: String(k === cur), onclick: () => { cur = k; picked = k; draw(); },
     }, label, el('i', { textContent: String(by[k].length) }))));
     $('hrTabs').querySelectorAll('[role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b.id === `tab-${cur}`)));
+    if (focused) $(`tab-${cur}`)?.focus();
     $('hrPhase').setAttribute('aria-labelledby', `tab-${cur}`);
     const list = by[cur];
     $('hrPhase').replaceChildren(list.length ? el('div', { className: 'hr-grid' }, list.slice(0, 12).map((c) => card(c, cur)))
@@ -183,7 +188,10 @@ function timeline(camps, updates) {
 }
 
 /* ---------------------------------------------------------------- load */
-(async () => {
+let mapped = false;
+
+/** The whole page. Safe to run again: a live refresh keeps the tab and the map. */
+async function load(quiet = false) {
   try {
     const [i, camps, updates, wells] = await Promise.all([
       loadImpact(supabase),
@@ -203,6 +211,8 @@ function timeline(camps, updates) {
     chart(i.months || []);
     causes(i.causes || []);
     timeline(rows, ups);
+    if (mapped) return;
+    mapped = true;
     const points = [
       ...ups.filter((u) => u.latitude != null).map((u) => ({ kind: u.kind === 'dhammays' ? 'proof' : 'news', lat: u.latitude, lon: u.longitude, title: u.title, sub: u.campaign_title, slug: u.campaign_slug })),
       ...(wells.data || []).map((w) => ({ kind: 'well', lat: w.latitude, lon: w.longitude, title: w.name, sub: [w.district, w.region].filter(Boolean).join(', ') })),
@@ -212,6 +222,11 @@ function timeline(camps, updates) {
     io.observe($('hrMap'));
   } catch (e) {
     console.error('[fiqi] horumarka', e);
-    $('hrUpdated').textContent = 'Xogta lama soo dejin karin hadda — isku day mar kale.';
+    if (!quiet) $('hrUpdated').textContent = 'Xogta lama soo dejin karin hadda — isku day mar kale.';
   }
-})();
+}
+
+load();
+
+// The page says "Si toos ah" (live): it is. A change in the portal shows here in seconds.
+onLive(['campaigns', 'money', 'updates', 'wells', 'events'], () => (busyHere() ? LATER : load(true)));

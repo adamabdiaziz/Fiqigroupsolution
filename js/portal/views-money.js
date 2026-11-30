@@ -16,7 +16,7 @@ import {
   CAMPAIGN_STATUS, CONTRIB_STATUS, EXPENSE_STATUS, campaignById, campaignTitle,
   personName, sum, received, approved, pendingExpenses, newMessages, pendingWells,
   campaignMoney, fundMoney, publicUrl, slugify, downloadCsv, donorKey, donorCount,
-  uploadFile, receiptLink, coverUrl, RECEIPT_PREFIX, monthlyRaised, cumulative, knownDonors, parseMoneySms, countryName,
+  uploadFile, receiptLink, coverUrl, RECEIPT_PREFIX, monthlyRaised, cumulative, knownDonors, parseMoneySms, countryName, saveEdit,
 } from './data.js';
 import { columns, segmented, area, paired, FUND_COLOR, FUND_ORDER } from './charts.js';
 
@@ -481,7 +481,7 @@ export function campaignDetail(ctx, id) {
 }
 
 async function lifecycle(c, patch, msg, ctx) {
-  try { await write(supabase.from('campaigns').update(patch).eq('id', c.id)); toast(msg); await ctx.refresh(); }
+  try { await saveEdit('campaigns', c, patch); toast(msg); await ctx.refresh(); }
   catch (e) { toast(e.message); }
 }
 
@@ -597,7 +597,7 @@ export function campaignForm(c, ctx) {
       if (payload.ends_on && payload.starts_on && payload.ends_on < payload.starts_on) throw new Error('Taariikhda dhammaadku waa inay ka dambayso tan bilowga.');
       // Upload only once the form is valid, so a typo leaves no stray image.
       if (coverPhoto.file()) payload.cover_url = coverUrl(await uploadFile('olole-sawirro', coverPhoto.file(), payload.slug));
-      if (edit) await write(supabase.from('campaigns').update(payload).eq('id', c.id));
+      if (edit) await saveEdit('campaigns', c, payload);
       else await write(supabase.from('campaigns').insert({ ...payload, created_by: me.profile.id }));
       toast(edit ? 'Ololaha waa la cusboonaysiiyay' : 'Ololaha waa la abuuray');
       await ctx.refresh();
@@ -617,7 +617,7 @@ function extendForm(c, ctx) {
       fld('Taariikhda cusub', date)),
     async onSubmit() {
       if (!date.value) throw new Error('Dooro taariikh.');
-      await write(supabase.from('campaigns').update({ ends_on: date.value, status: 'furan' }).eq('id', c.id));
+      await saveEdit('campaigns', c, { ends_on: date.value, status: 'furan' });
       toast('Muddada waa la kordhiyay'); await ctx.refresh();
     },
   });
@@ -631,7 +631,7 @@ function closeForm(c, ctx) {
       h('p', { class: 'note', text: 'Markaad xirto, bogga dadweynaha wuxuu muujinayaa in ololaha la xiray. Qoraalka hoose waa natiijada dadweynuhu arkaan. Waad dib u furi kartaa hadhow.' }),
       fld('Natiijada', note)),
     async onSubmit() {
-      await write(supabase.from('campaigns').update({ status: 'xiran', closed_note: note.value.trim() || null }).eq('id', c.id));
+      await saveEdit('campaigns', c, { status: 'xiran', closed_note: note.value.trim() || null });
       toast('Ololaha waa la xiray'); await ctx.refresh();
     },
   });
@@ -809,7 +809,7 @@ export function contributionForm(c, ctx, preset = {}) {
         dedication_name: dedKind.value && dedName.value.trim() ? dedName.value.trim() : null,
       };
       if (dedKind.value && dedName.value.trim().length < 2) throw new Error('Geli magaca qofka loo bixiyay.');
-      if (edit) await write(supabase.from('contributions').update(payload).eq('id', c.id));
+      if (edit) await saveEdit('contributions', c, payload);
       else await write(supabase.from('contributions').insert({ ...payload, recorded_by: me.profile.id }));
       toast(edit ? 'Tabaruca waa la cusboonaysiiyay' : 'Tabaruca waa la diiwaan geliyay');
       await ctx.refresh();
@@ -853,9 +853,9 @@ export function receivePledge(p, ctx) {
       const r = ref.value.trim();
       const dup = r && store.contributions.find((x) => x.id !== p.id && x.reference && x.reference.trim().toUpperCase() === r.toUpperCase() && x.method === method.value);
       if (dup) throw new Error(`Tixraacan horay ayaa loo diiwaan geliyay: ${dup.donor_name} · ${money(dup.amount, dup.currency)}.`);
-      await write(supabase.from('contributions').update({
+      await saveEdit('contributions', p, {
         status: 'la helay', amount: got, method: method.value, reference: r || null, received_on: date.value || today(), due_on: null,
-      }).eq('id', p.id));
+      }, { strict: true });
       const rest = Math.round((owed - got) * 100) / 100;
       if (rest > 0) {
         await write(supabase.from('contributions').insert({
@@ -1025,7 +1025,7 @@ export function decide(e, status, ctx) {
       fld(ok ? 'Qoraal (ikhtiyaari)' : 'Sababta diidmada', note)),
     async onSubmit() {
       if (!ok && note.value.trim().length < 3) throw new Error('Qor sababta diidmada si qofka diiwaan geliyay u saxo.');
-      await write(supabase.from('expenses').update({ status, decision_note: note.value.trim() || null }).eq('id', e.id));
+      await saveEdit('expenses', e, { status, decision_note: note.value.trim() || null }, { strict: true });
       toast(ok ? 'Kharashka waa la ansixiyay' : 'Kharashka waa la diiday');
       await ctx.refresh();
     },
@@ -1033,7 +1033,7 @@ export function decide(e, status, ctx) {
 }
 
 async function submitExpense(e, ctx) {
-  try { await write(supabase.from('expenses').update({ status: 'la gudbiyay' }).eq('id', e.id)); toast('Waa loo gudbiyay guddiga'); await ctx.refresh(); }
+  try { await saveEdit('expenses', e, { status: 'la gudbiyay' }); toast('Waa loo gudbiyay guddiga'); await ctx.refresh(); }
   catch (err) { toast(err.message); }
 }
 
@@ -1090,7 +1090,7 @@ export function expenseForm(e, ctx, preset = {}) {
         account_id: eacct.value || null,
       };
       if (receiptPhoto.file()) payload.receipt_url = RECEIPT_PREFIX + await uploadFile('rasiidyo', receiptPhoto.file(), payload.campaign_id);
-      if (edit) await write(supabase.from('expenses').update({ ...payload, status: 'la gudbiyay' }).eq('id', e.id));
+      if (edit) await saveEdit('expenses', e, { ...payload, status: 'la gudbiyay' });
       else await write(supabase.from('expenses').insert({ ...payload, status: 'la gudbiyay', recorded_by: me.profile.id }));
       toast('Waa loo gudbiyay guddiga');
       await ctx.refresh();

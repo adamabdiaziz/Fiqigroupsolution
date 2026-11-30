@@ -36,7 +36,7 @@ export default function Horumarka() {
     const soft = <T,>(p: Promise<T>, empty: T) => p.catch(() => empty);
     const [impact, camps, updates] = await Promise.all([getImpact(), getCampaigns(), soft(getUpdates(60), [] as Update[])]);
     return { impact, camps, updates };
-  }, [], 'horumarka-v1');
+  }, [], 'horumarka-v1', ['campaigns', 'money', 'updates', 'wells', 'events']);
   const today = mogadishuToday();
 
   const by = useMemo(() => {

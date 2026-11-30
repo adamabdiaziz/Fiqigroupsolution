@@ -7,9 +7,10 @@
  * built from these pieces, so the app reads as one thing.
  */
 import * as Haptics from 'expo-haptics';
-import { type ReactNode, useEffect } from 'react';
+import { useScrollToTop } from 'expo-router';
+import { type ReactNode, useEffect, useRef } from 'react';
 import {
-  ActivityIndicator, FlatList, type ListRenderItemInfo, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput,
+  ActivityIndicator, FlatList, type ListRenderItemInfo, Platform, Pressable, RefreshControl, ScrollView, type ScrollViewInstance, StyleSheet, Text, TextInput,
   type TextInputProps, type TextStyle, View, type ViewStyle,
 } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
@@ -247,9 +248,12 @@ export function Screen({ children, refreshing, onRefresh, pad = true, top = fals
 }) {
   const t = useTheme();
   const ins = useSafeAreaInsets();
+  const ref = useRef<ScrollViewInstance>(null);
+  useScrollToTop(ref); // tapping the tab you are on brings you back to the top
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView
+        ref={ref}
         contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={t.muted} colors={[t.ink]} /> : undefined}
         contentContainerStyle={{ paddingTop: top ? ins.top + Space.md : 0, paddingBottom: Space.huge + (footer ? 80 : 0) }}>
@@ -277,9 +281,12 @@ export function ListScreen<T>({ data, keyOf, row, header, empty, end, refreshing
   const t = useTheme();
   const ins = useSafeAreaInsets();
   const wrap = { width: '100%', maxWidth: MaxWidth, alignSelf: 'center', paddingHorizontal: Space.xl } as const;
+  const ref = useRef<FlatList<T>>(null);
+  useScrollToTop(ref);
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <FlatList
+        ref={ref}
         data={data}
         keyExtractor={keyOf}
         renderItem={({ item, index }: ListRenderItemInfo<T>) => <View style={wrap}>{row(item, index)}</View>}

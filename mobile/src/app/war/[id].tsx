@@ -30,7 +30,7 @@ export default function NewsItem() {
   const { data, loading, refresh, refreshing } = useLoad(async () => {
     const [u, replies, camps] = await Promise.all([getUpdate(String(id)), getReplies(String(id)).catch(() => []), getCampaigns().catch(() => [])]);
     return u ? { u, replies, camp: camps.find((c) => c.campaign_id === u.campaign_id) } : null;
-  }, [id]);
+  }, [id], undefined, ['updates']);
   const counts = useCounts(data ? [data.u.id] : []);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);

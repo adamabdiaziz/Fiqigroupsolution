@@ -1,13 +1,15 @@
 /**
  * The staff workspace's shared data: what is waiting, the conversations,
  * campaign totals, the last six months of gifts and recent activity.
- * Loaded once for all staff tabs, refreshed every minute, and instantly
- * when a chat message arrives (Supabase Realtime).
+ * Loaded once for all staff tabs, refreshed every minute, and within
+ * seconds when something changes: a chat message, or a request, an expense
+ * or a gift recorded elsewhere (lib/live.ts). Background refreshes are quiet.
  */
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 import { type Campaign } from './api';
 import { listThreads, subscribeChat, type Thread } from './chat';
+import { listenLive } from './live';
 import { useSession } from './session';
 import { type Case, type Expense, type Volunteer } from './staff';
 import { supabase } from './supabase';
@@ -65,7 +67,7 @@ async function load(me: string): Promise<Desk> {
   };
 }
 
-type Ctx = { desk: Desk | null; loading: boolean; refreshing: boolean; refresh: () => Promise<void>; counts: { approve: number; cases: number; chat: number; follow: number } };
+type Ctx = { desk: Desk | null; loading: boolean; refreshing: boolean; refresh: (quiet?: boolean) => Promise<void>; counts: { approve: number; cases: number; chat: number; follow: number } };
 const DeskCtx = createContext<Ctx | null>(null);
 export const useDesk = () => {
   const v = useContext(DeskCtx);
@@ -81,19 +83,26 @@ export function DeskProvider({ children }: { children: ReactNode }) {
   const me = profile?.id || '';
   const busy = useRef(false);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (quiet = false) => {
     if (!me || busy.current) return;
-    busy.current = true; setRefreshing(true);
+    busy.current = true;
+    if (!quiet) setRefreshing(true); // only a pull shows the spinner
     try { setDesk(await load(me)); } catch { /* keep the last good data */ }
     finally { busy.current = false; setRefreshing(false); setLoading(false); }
   }, [me]);
 
   useEffect(() => {
     if (!me) return;
-    const first = setTimeout(refresh, 0);
-    const id = setInterval(refresh, 60_000);
+    const first = setTimeout(() => refresh(true), 0);
+    const id = setInterval(() => refresh(true), 60_000);
+    let soon: ReturnType<typeof setTimeout> | undefined;
+    const offLive = listenLive((changed) => {
+      if (!['staff', 'money', 'community', 'campaigns'].some((a) => changed.has(a))) return;
+      clearTimeout(soon);
+      soon = setTimeout(() => refresh(true), 1500); // a burst of changes, one refresh
+    });
     const off = subscribeChat(() => { listThreads().then((threads) => setDesk((d) => (d ? { ...d, threads } : d))).catch(() => {}); });
-    return () => { clearTimeout(first); clearInterval(id); off(); };
+    return () => { clearTimeout(first); clearInterval(id); off(); offLive(); clearTimeout(soon); };
   }, [me, refresh]);
 
   const today = new Date().toISOString().slice(0, 10);

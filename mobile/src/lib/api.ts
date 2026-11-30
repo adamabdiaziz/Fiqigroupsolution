@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { SITE } from './config';
 import { tr } from './i18n';
+import { type Area, useLive } from './live';
 import { getPref, setPref } from './prefs';
 import { supabase } from './supabase';
 
@@ -191,8 +192,11 @@ export function publicFile(path?: string | null, bucket = 'olole-sawirro') {
  * offline, with a short note instead of an empty screen. Connections in much
  * of Somalia drop often; this is the difference between a blank page and a
  * useful one.
+ *
+ * With `live` areas, the screen also refreshes itself, quietly, when one of
+ * them changes (a gift recorded in the portal, news posted): see lib/live.ts.
  */
-export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = [], cache?: string) {
+export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = [], cache?: string, live?: readonly Area[]) {
   const key = JSON.stringify(deps);
   const cacheKey = cache ? `cache:${cache}:${key}` : null;
   const [s, setS] = useState<{ data: T | null; error: string | null; loading: boolean; refreshing: boolean }>(() => {
@@ -201,6 +205,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = [], cache?: s
   });
   const [n, setN] = useState(0);
   const fnRef = useRef(fn);
+  const tick = useLive(live);
   useEffect(() => { fnRef.current = fn; });
   useEffect(() => {
     let alive = true;
@@ -223,7 +228,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = [], cache?: s
         }));
       });
     return () => { alive = false; };
-  }, [key, n, cacheKey]);
+  }, [key, n, cacheKey, tick]);
   return {
     ...s,
     refresh: () => { setS((x) => ({ ...x, refreshing: true })); setN((v) => v + 1); },

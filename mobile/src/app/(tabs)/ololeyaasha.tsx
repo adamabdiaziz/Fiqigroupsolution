@@ -50,7 +50,7 @@ export default function Campaigns() {
     const soft = <T,>(p: Promise<T>, empty: T) => p.catch(() => empty);
     const [camps, frs, matches] = await Promise.all([getCampaigns(), soft(getFundraisers(), []), soft(getMatches(), [])]);
     return { camps, frs, matches };
-  }, [], 'ololeyaasha-v2');
+  }, [], 'ololeyaasha-v2', ['campaigns', 'money', 'community']);
   const [sort, setSort] = useState<Sort>('furan');
   const [q, setQ] = useState('');
   const camps = useMemo(() => data?.camps || [], [data]);

@@ -946,3 +946,18 @@ kbd {
 .u-yes { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--app-pri-soft, #e3ece7); color: var(--app-pri, #2f5a4b); }
 .u-rules { margin: 14px 0 0; padding-inline-start: 18px; display: grid; gap: 6px; font-size: 13.5px; color: var(--app-ink-2, #3c4a43); }
 @media (max-width: 720px) { .u-bulk { position: static; } }
+
+/* Live updates: shown when new data arrived while a form or a box was in use. */
+.live-chip {
+  /* above the page and the top bar (20), under the dimmed backdrop of an open form (90) */
+  position: fixed; top: 74px; left: 50%; transform: translateX(-50%); z-index: 60;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 15px; border-radius: 999px; border: 0; cursor: pointer;
+  background: var(--mint); color: #fff; font: inherit; font-size: 13.5px; font-weight: 600;
+  box-shadow: 0 14px 30px -14px rgba(20, 43, 35, .55);
+  animation: live-chip-in .3s ease-out both;
+}
+.live-chip:hover { background: var(--mint-700, #264a3e); }
+.live-chip:focus-visible { outline: 3px solid rgba(47, 90, 75, .35); outline-offset: 2px; }
+@keyframes live-chip-in { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .live-chip { animation: none; } }

@@ -14,6 +14,7 @@ import { current as visitorCountry } from './country.js';
 import { openPoster } from './poster.js';
 import { updatesFeed } from './updates-feed.js';
 import { fundraiserBanner, fundraisersTab, supportTab, startFundraiser } from './olole-community.js';
+import { LATER, busyHere, onLive } from './live.js';
 
 const $ = (id) => document.getElementById(id);
 const view = $('view');
@@ -245,6 +246,7 @@ function render(c, gifts, spends, funds, pay, updates, org, match, community = {
     const b = el('button', { type: 'button', role: 'tab' }, document.createTextNode(label));
     if (count != null) b.append(el('span', { className: 'n', textContent: String(count) }));
     b.addEventListener('click', () => {
+      activeTab = key;
       for (const [k, v] of Object.entries(panels)) {
         v.panel.hidden = k !== key;
         v.btn.setAttribute('aria-selected', String(k === key));
@@ -314,10 +316,24 @@ function render(c, gifts, spends, funds, pay, updates, org, match, community = {
   view.replaceChildren(cover,
     el('div', { className: 'wrap' }, el('div', { className: 'cmp-grid' }, main, side)));
 
-  panels.story.btn.click();
+  (panels[activeTab] || panels.story).btn.click(); // a live refresh keeps the tab you were on
 }
 
 /* -------------------------------------------------------------------- load */
+
+let activeTab = 'story';
+let newest = null; // the newest gift on screen
+
+/** A gift that arrived while the page was open: shown for a few seconds. */
+function justGave(g) {
+  const card = view.querySelector('.cmp-money');
+  if (!card) return;
+  const pill = el('div', { className: 'cmp-live', role: 'status' },
+    el('span', { className: 'cmp-live-dot', 'aria-hidden': 'true' }),
+    document.createTextNode(`${g.display_name} ayaa hadda bixiyay ${money(g.amount, g.currency)}`));
+  card.prepend(pill);
+  setTimeout(() => pill.remove(), 9000);
+}
 
 function fail(message) {
   view.replaceChildren(el('div', { className: 'wrap', style: 'padding-block:90px;text-align:center' },
@@ -376,7 +392,13 @@ async function load(quiet) {
 
     const fq = new URLSearchParams(location.search).get('f');
     const community = { fundraisers: frs.data || [], support: sup.data || [], active: (frs.data || []).find((x) => x.slug === fq) || null };
+    const top = (gifts.data || [])[0];
+    const fresh = quiet && top && newest && top.created_at > newest ? top : null;
+    if (top && (!newest || top.created_at > newest)) newest = top.created_at;
+    const y = window.scrollY;
     render(c, gifts.data || [], spends.data || [], funds.data || [], pay, updates.data || [], settings.data || {}, matchRow.data || null, community);
+    if (quiet && Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); // a refresh never moves the page
+    if (fresh) justGave(fresh);
 
     // Deep link from the zakat calculator or a shared "give" link:
     //   olole.html?olole=<slug>&bixi=1&lacag=50&sanduuq=Zakada
@@ -392,3 +414,7 @@ async function load(quiet) {
 }
 
 load();
+
+// A gift recorded, the project edited, news posted: the page catches up by
+// itself, but waits while the visitor is giving, typing or watching a clip.
+onLive(['campaigns', 'money', 'updates', 'community', 'settings'], () => (busyHere(view) ? LATER : load(true)));

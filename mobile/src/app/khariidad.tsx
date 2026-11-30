@@ -33,7 +33,7 @@ const COLOR = { proof: '#0A0A0B', news: '#63636B', well: '#FFFFFF' } as const;
 
 export default function ProofMap() {
   const t = useTheme();
-  const { data, loading } = useLoad(getMapPoints, [], 'khariidad');
+  const { data, loading } = useLoad(getMapPoints, [], 'khariidad', ['wells', 'updates', 'campaigns']);
   const [w, setW] = useState(0);
   const [sel, setSel] = useState<MapPoint | null>(null);
   const [kind, setKind] = useState<'all' | MapPoint['kind']>('all');

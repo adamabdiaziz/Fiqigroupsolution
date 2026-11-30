@@ -11,6 +11,7 @@ import { icon } from './icons.js';
 import { supabase } from './supabase-client.js';
 import { money, soDate } from './auth.js';
 import { mineFirst, nameOf, onCountry } from './country.js';
+import { LATER, busyHere, onLive } from './live.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -148,7 +149,10 @@ async function showDetail(c) {
 
 /* ------------------------------------------------------------------- load */
 
-(async () => {
+let countryOn = false;
+
+/** The figures and the list. Safe to run again (live refresh). */
+async function load(quiet = false) {
   try {
     const [totals, fundTotals] = await Promise.all([
       supabase.from('campaign_totals').select('*').order('total_raised', { ascending: false }),
@@ -190,9 +194,14 @@ async function showDetail(c) {
     // The visitor's country first (then campaigns for everyone), best-funded first within each.
     const show = () => $('campaigns').replaceChildren(...mineFirst(campaigns).map(card));
     show();
-    onCountry(show);
+    if (!countryOn) { countryOn = true; onCountry(show); }
   } catch (error) {
     console.error('[fiqi] accountability page failed:', error);
-    $('state').textContent = 'Xogta lama soo dejin karin. Fadlan cusboonaysii boggan.';
+    if (!quiet) $('state').textContent = 'Xogta lama soo dejin karin. Fadlan cusboonaysii boggan.';
   }
-})();
+}
+
+load();
+
+// New gifts, a new project, one closed: the list and the totals follow by themselves.
+onLive(['campaigns', 'money'], () => (busyHere() ? LATER : load(true)));

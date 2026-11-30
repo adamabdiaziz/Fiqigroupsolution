@@ -39,7 +39,7 @@ export default function Ledger() {
   const { data, loading, refreshing, refresh, error } = useLoad(async () => {
     const [l, camps] = await Promise.all([getLedger(), getCampaigns()]);
     return { ...l, camps };
-  }, [], 'xisaab');
+  }, [], 'xisaab', ['money', 'campaigns']);
 
   if (loading) return <Screen><Skeleton h={120} r={Radius.xl} /><Skeleton h={220} r={Radius.xl} /><Skeleton h={160} r={Radius.xl} /></Screen>;
   if (!data) return <Screen><Empty icon="chart" title={tr('Xogta lama soo dejin karin', 'Couldn’t load the figures')} text={error || undefined} /></Screen>;

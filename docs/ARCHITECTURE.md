@@ -105,7 +105,7 @@ So, step by step:
 1. The treasurer opens Tabaruca → "Diiwaan geli tabaruc", or pastes the SMS; the portal parses the amount and reference.
 2. The row is inserted into `contributions` (RLS allows `maamule` and `xisaabiye`).
 3. Triggers assign the receipt number and write the audit line.
-4. The next time anyone opens the campaign page, `campaign_totals` and `contributions_public` already include it. There is no cache or publish step.
+4. The next time anyone opens the campaign page, `campaign_totals` and `contributions_public` already include it. There is no cache or publish step. Pages and app screens that are already open catch up by themselves within seconds (§4d).
 
 **Paid online** (WaafiPay, once switched on):
 
@@ -300,6 +300,52 @@ already filled in. Website: `munaasabado.html` lists events with RSVP and
 an .ics calendar file. Tests: `account.test.mjs` and the role checks in
 `branches.test.mjs`.
 
+## 4d. Live updates and safe edits
+
+**Live updates.** `live_versions` holds one counter per area: `campaigns`,
+`money`, `updates`, `events`, `community`, `wells`, `settings` and `staff`.
+A statement-level trigger on each table moves its area's counter, at most
+once per transaction, so importing a hundred gifts is one bump. The table
+is in the `supabase_realtime` publication.
+
+- **Who can read it:** anyone can read the public areas. Only staff can read
+  `staff`, which covers help requests, messages, payments in progress and
+  accounts.
+- **Who can write it:** nobody, directly. Only the triggers move a counter.
+- **What travels:** area names and numbers only, nothing personal.
+- **Left out on purpose:** anonymous reactions, poll votes and RSVPs, which
+  can arrive in bursts.
+
+Listeners refresh the affected data when a counter moves. Each one waits
+for a burst of changes to settle, refreshes at most once every 5 seconds,
+and catches up when the page or app comes back to the front.
+
+- **Website** (`js/live.js`): pages listen with `onLive(areas, fn)`. A page
+  waits while the visitor is giving, typing, watching a clip or selecting
+  text, and keeps the open tab, the scroll position and keyboard focus. The
+  project page briefly shows "… ayaa hadda bixiyay $X" for a new gift.
+- **Portal** (`js/portal/app.js`): reloads only the parts of the store that
+  changed (`AREA_KEYS`, `loadAll(keys)`). It says what arrived from outside
+  (new gift, help request, message). While a form is open, it offers a "Xog
+  cusub" button instead of redrawing the page.
+- **App** (`mobile/src/lib/live.ts`): `useLoad(fn, deps, cache, live)`
+  refreshes quietly, with no spinner. A screen that isn't in front waits
+  until it is. There is no connection while the app is in the background.
+
+**Safe edits.** Contributions and expenses carry an `updated_at` that every
+edit moves, as campaigns already did. The portal's `saveEdit(table, row,
+patch)` saves only if `updated_at` is still the one the form opened with.
+
+- **Ordinary edit:** if someone saved in between, nothing is saved. The
+  form says who changed which fields, from the activity log, and a second
+  press saves over it knowingly.
+- **Decisions** (approving or refusing an expense, marking a pledge as
+  received) are strict: the person has to reopen the item and look at the
+  new figures first.
+- **App:** its expense approval applies the same rule.
+
+Tests: `live.test.mjs`.
+
 ## 5. Files
 
 | Path | Role |
@@ -310,6 +356,7 @@ an .ics calendar file. Tests: `account.test.mjs` and the role checks in
 | `supabase/functions/waafi-webhook/` | WaafiPay's signed notifications |
 | `supabase/functions/_shared/` | WaafiPay helpers (`waafi.ts`, unit-tested), crediting, CORS |
 | `js/portal/` | The portal |
+| `js/live.js`, `mobile/src/lib/live.ts` | Live updates for the website and portal, and for the app (§4d) |
 | `js/bixi.js` | The public "Bixi hadda" dialog |
 | `js/updates-feed.js`, `js/poster.js`, `js/xisaabtanka.js` | Public updates timeline, printable QR poster, monthly statement |
 | `js/portal/views-updates.js` | Writing, confirming and publishing updates and proofs |

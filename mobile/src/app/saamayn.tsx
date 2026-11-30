@@ -62,7 +62,7 @@ export default function Impact() {
   const t = useTheme();
   const { session } = useSession();
   const uid = session?.user.id ?? null;
-  const { data, loading, refreshing, refresh, error } = useLoad(() => loadImpact(uid), [uid]);
+  const { data, loading, refreshing, refresh, error } = useLoad(() => loadImpact(uid), [uid], undefined, ['money']);
   const counts = useCounts((data?.updates || []).map((u) => u.id));
 
   if (loading) return <Screen top><Skeleton h={120} r={20} /><Skeleton h={220} r={20} /></Screen>;

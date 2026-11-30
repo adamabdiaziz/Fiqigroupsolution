@@ -48,7 +48,7 @@ export default function CampaignScreen() {
     if (!d) return null;
     const [matches, frs] = await Promise.all([getMatches(d.campaign.campaign_id).catch(() => []), getFundraisers(d.campaign.campaign_id).catch(() => [])]);
     return { ...d, org, matches, frs };
-  }, [slug], 'olole-v2');
+  }, [slug], 'olole-v2', ['campaigns', 'money', 'updates', 'community']);
   const [writing, setWriting] = useState(false);
   const [tab, setTab] = useState<TabKey>('story');
   const [isSaved, setIsSaved] = useState(() => saved.has(String(slug)));

@@ -407,7 +407,7 @@ body.nav-open { overflow: hidden; }
 .sh-brand:hover img { transform: translateY(-1px) scale(1.03); }
 .sh-brand > span { border-inline-start: 1px solid var(--line-2); padding-inline-start: 13px; }
 .sh-brand b { font-size: 20px; font-weight: 600; letter-spacing: -.015em; }
-.sh-brand b em { font-style: normal; font-weight: 500; color: var(--mint-500); }
+.sh-brand b em { font-style: normal; font-weight: 500; color: var(--mint-600); } /* 4.5:1 on the see-through header too */
 .sh-brand span span { font-size: 9.5px; letter-spacing: .12em; margin-top: 4px; }
 @media (max-width: 520px) {
   .sh-brand > span { border: 0; padding: 0; }

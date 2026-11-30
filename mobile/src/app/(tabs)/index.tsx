@@ -51,7 +51,7 @@ export default function Home() {
       soft(getPolls(), []), soft(getNotices(20), []), soft(getImpact(), null),
     ]);
     return { camps, gifts, updates, events, words, pulse, polls, notices, impact };
-  }, [], 'hoyga-feed-v2');
+  }, [], 'hoyga-feed-v2', ['campaigns', 'money', 'updates', 'events', 'community']);
 
   const camps = data?.camps || [];
   // The website's own figures when we have them (public_impact, US dollars); otherwise the projects' sums.

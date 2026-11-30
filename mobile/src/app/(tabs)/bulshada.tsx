@@ -39,7 +39,7 @@ export default function Community() {
       getUpdates(FIRST), getCampaigns(), soft(getRecentGifts(60), []), soft(getEvents(), []), soft(getSupportWords(40), []), soft(getPolls(), []), soft(getNotices(60), []),
     ]);
     return { updates, camps, gifts, events, words, polls, notices };
-  }, [], 'bulshada-feed-v2');
+  }, [], 'bulshada-feed-v2', ['updates', 'community', 'campaigns', 'money', 'events']);
 
   // Older news, fetched page by page as the person scrolls.
   const [older, setOlder] = useState<Update[]>([]);

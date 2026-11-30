@@ -7,6 +7,7 @@
  * member is still refused.
  */
 import { supabase } from '../supabase-client.js';
+import { ago } from './ui.js';
 
 export { supabase };
 
@@ -76,65 +77,125 @@ async function q(promise, fallback = []) {
   return data ?? fallback;
 }
 
-export async function loadAll() {
+/**
+ * Load what the portal shows. With `only` (store keys), just those: a live
+ * update reloads the parts that changed, not all thirty tables.
+ */
+export async function loadAll(only = null) {
   const staff = can.staff();
   const admin = can.admin();
 
   const jobs = {
-    campaigns: q(supabase.from('campaigns').select('*').order('created_at', { ascending: false })),
-    contributions: q(supabase.from('contributions').select('*').order('received_on', { ascending: false }).order('created_at', { ascending: false }).limit(2000)),
-    expenses: q(supabase.from('expenses').select('*').order('spent_on', { ascending: false }).limit(2000)),
-    settings: q(supabase.from('org_settings').select('*').eq('id', 1).maybeSingle(), null),
-    countries: q(supabase.from('countries').select('*').order('sort')),
+    campaigns: () => q(supabase.from('campaigns').select('*').order('created_at', { ascending: false })),
+    contributions: () => q(supabase.from('contributions').select('*').order('received_on', { ascending: false }).order('created_at', { ascending: false }).limit(2000)),
+    expenses: () => q(supabase.from('expenses').select('*').order('spent_on', { ascending: false }).limit(2000)),
+    settings: () => q(supabase.from('org_settings').select('*').eq('id', 1).maybeSingle(), null),
+    countries: () => q(supabase.from('countries').select('*').order('sort')),
     // RLS: staff see every member, a member sees only their own record.
-    members: q(supabase.from('members').select('*').order('full_name')),
+    members: () => q(supabase.from('members').select('*').order('full_name')),
   };
   if (staff) {
-    jobs.beneficiaries = q(supabase.from('beneficiaries').select('*').order('created_at', { ascending: false }).limit(2000));
-    jobs.profiles = q(supabase.from('profiles').select('id, full_name, phone, role, is_active, created_at, branch').order('full_name'));
-    jobs.audit = q(supabase.from('audit_log').select('*').order('at', { ascending: false }).limit(400));
-    jobs.messages = q(supabase.from('contact_messages').select('*').order('created_at', { ascending: false }).limit(500));
-    jobs.invitations = q(supabase.from('invitations').select('*').order('created_at', { ascending: false }).limit(500));
-    jobs.wells = q(supabase.from('wells').select('*').order('created_at', { ascending: false }).limit(1000));
-    jobs.cases = q(supabase.from('help_requests').select('*').order('created_at', { ascending: false }).limit(1000));
-    jobs.accounts = q(supabase.from('money_accounts').select('*').order('name'));
-    jobs.transfers = q(supabase.from('account_transfers').select('*').order('transferred_on', { ascending: false }).limit(2000));
-    jobs.checks = q(supabase.from('account_checks').select('*').order('checked_on', { ascending: false }).limit(1000));
-    jobs.closed = q(supabase.from('closed_periods').select('*').order('month', { ascending: false }));
-    jobs.fundraisers = q(supabase.from('fundraisers').select('*').order('created_at', { ascending: false }).limit(1000));
-    jobs.support = q(supabase.from('support_messages').select('*').order('created_at', { ascending: false }).limit(1000));
-    jobs.matches = q(supabase.from('campaign_matches').select('*').order('created_at', { ascending: false }));
-    jobs.updates = q(supabase.from('campaign_updates').select('*').order('happened_on', { ascending: false }).limit(1000));
-    jobs.intents = q(supabase.from('payment_intents').select('*').order('created_at', { ascending: false }).limit(500));
-    jobs.volunteers = q(supabase.from('volunteers').select('*').order('created_at', { ascending: false }).limit(2000));
-    jobs.followers = q(supabase.from('followers').select('id, campaign_id, confirmed_at, stopped_at, created_at').limit(5000));
-    jobs.notes = q(supabase.from('help_request_notes').select('*').order('created_at', { ascending: true }).limit(5000));
-    jobs.events = q(supabase.from('events').select('*').order('starts_at', { ascending: false }).limit(500));
-    jobs.rsvps = q(supabase.from('event_rsvps').select('event_id, name, created_at, country').limit(20000));
-    jobs.polls = q(supabase.from('polls').select('*').order('created_at', { ascending: false }).limit(200));
-    jobs.pollResults = q(supabase.from('polls_public').select('id, counts, total').limit(200));
-    jobs.notices = q(supabase.from('notices').select('*').order('created_at', { ascending: false }).limit(500));
-    jobs.comments = q(supabase.from('update_comments').select('*').order('created_at', { ascending: true }).limit(3000));
-    jobs.fundraiserPosts = q(supabase.from('fundraiser_updates').select('*').order('created_at', { ascending: false }).limit(1000));
+    jobs.beneficiaries = () => q(supabase.from('beneficiaries').select('*').order('created_at', { ascending: false }).limit(2000));
+    jobs.profiles = () => q(supabase.from('profiles').select('id, full_name, phone, role, is_active, created_at, branch').order('full_name'));
+    jobs.audit = () => q(supabase.from('audit_log').select('*').order('at', { ascending: false }).limit(400));
+    jobs.messages = () => q(supabase.from('contact_messages').select('*').order('created_at', { ascending: false }).limit(500));
+    jobs.invitations = () => q(supabase.from('invitations').select('*').order('created_at', { ascending: false }).limit(500));
+    jobs.wells = () => q(supabase.from('wells').select('*').order('created_at', { ascending: false }).limit(1000));
+    jobs.cases = () => q(supabase.from('help_requests').select('*').order('created_at', { ascending: false }).limit(1000));
+    jobs.accounts = () => q(supabase.from('money_accounts').select('*').order('name'));
+    jobs.transfers = () => q(supabase.from('account_transfers').select('*').order('transferred_on', { ascending: false }).limit(2000));
+    jobs.checks = () => q(supabase.from('account_checks').select('*').order('checked_on', { ascending: false }).limit(1000));
+    jobs.closed = () => q(supabase.from('closed_periods').select('*').order('month', { ascending: false }));
+    jobs.fundraisers = () => q(supabase.from('fundraisers').select('*').order('created_at', { ascending: false }).limit(1000));
+    jobs.support = () => q(supabase.from('support_messages').select('*').order('created_at', { ascending: false }).limit(1000));
+    jobs.matches = () => q(supabase.from('campaign_matches').select('*').order('created_at', { ascending: false }));
+    jobs.updates = () => q(supabase.from('campaign_updates').select('*').order('happened_on', { ascending: false }).limit(1000));
+    jobs.intents = () => q(supabase.from('payment_intents').select('*').order('created_at', { ascending: false }).limit(500));
+    jobs.volunteers = () => q(supabase.from('volunteers').select('*').order('created_at', { ascending: false }).limit(2000));
+    jobs.followers = () => q(supabase.from('followers').select('id, campaign_id, confirmed_at, stopped_at, created_at').limit(5000));
+    jobs.notes = () => q(supabase.from('help_request_notes').select('*').order('created_at', { ascending: true }).limit(5000));
+    jobs.events = () => q(supabase.from('events').select('*').order('starts_at', { ascending: false }).limit(500));
+    jobs.rsvps = () => q(supabase.from('event_rsvps').select('event_id, name, created_at, country').limit(20000));
+    jobs.polls = () => q(supabase.from('polls').select('*').order('created_at', { ascending: false }).limit(200));
+    jobs.pollResults = () => q(supabase.from('polls_public').select('id, counts, total').limit(200));
+    jobs.notices = () => q(supabase.from('notices').select('*').order('created_at', { ascending: false }).limit(500));
+    jobs.comments = () => q(supabase.from('update_comments').select('*').order('created_at', { ascending: true }).limit(3000));
+    jobs.fundraiserPosts = () => q(supabase.from('fundraiser_updates').select('*').order('created_at', { ascending: false }).limit(1000));
   }
   if (admin) {
-    jobs.invites = q(supabase.from('user_invites').select('*').order('created_at', { ascending: false }));
-    jobs.outbox = q(supabase.from('email_outbox').select('*').order('created_at', { ascending: false }).limit(60));
-    jobs.roleRequests = q(supabase.from('role_requests').select('*').order('created_at', { ascending: false }).limit(200));
+    jobs.invites = () => q(supabase.from('user_invites').select('*').order('created_at', { ascending: false }));
+    jobs.outbox = () => q(supabase.from('email_outbox').select('*').order('created_at', { ascending: false }).limit(60));
+    jobs.roleRequests = () => q(supabase.from('role_requests').select('*').order('created_at', { ascending: false }).limit(200));
   }
 
-  const keys = Object.keys(jobs);
-  const vals = await Promise.all(Object.values(jobs));
+  const keys = Object.keys(jobs).filter((k) => !only || only.includes(k));
+  const vals = await Promise.all(keys.map((k) => jobs[k]()));
   keys.forEach((k, i) => { store[k] = Array.isArray(vals[i]) && k !== 'countries' && k !== 'profiles' && k !== 'pollResults' ? vals[i].filter(inView) : vals[i]; });
   store.loadedAt = new Date();
   return store;
 }
+
+/**
+ * Which parts of the store each live area (see js/live.js) changes. The
+ * activity log changes with everything staff do.
+ */
+export const AREA_KEYS = {
+  campaigns: ['campaigns', 'audit'],
+  money: ['contributions', 'expenses', 'matches', 'audit'],
+  updates: ['updates', 'comments', 'audit'],
+  events: ['events', 'rsvps', 'audit'],
+  community: ['fundraisers', 'support', 'polls', 'pollResults', 'notices', 'fundraiserPosts', 'audit'],
+  wells: ['wells', 'audit'],
+  settings: ['settings', 'countries', 'audit'],
+  staff: ['cases', 'notes', 'messages', 'volunteers', 'intents', 'accounts', 'transfers', 'checks', 'closed',
+    'beneficiaries', 'members', 'invitations', 'roleRequests', 'invites', 'profiles', 'audit'],
+};
 
 /** Run a write; throw a readable error, or return the data. */
 export async function write(promise) {
   const { data, error } = await promise;
   if (error) throw error;
   return data;
+}
+
+/* ---------------------------------------------------------- safe edits */
+
+const FIELD = {
+  title: 'cinwaanka', summary: 'soo koobidda', description: 'faahfaahinta', category: 'qaybta', location: 'goobta',
+  goal_amount: 'yoolka', starts_on: 'taariikhda bilowga', ends_on: 'taariikhda dhammaadka', status: 'xaaladda',
+  is_published: 'daabacaadda', cover_url: 'sawirka', country: 'dalka', slug: 'sumadda', impact: 'waxa tabarucu qabto',
+  amount: 'qiimaha', currency: 'lacagta', fund: 'sanduuqa', method: 'habka', reference: 'tixraaca',
+  received_on: 'taariikhda', donor_name: 'magaca bixiyaha', donor_phone: 'taleefanka', note: 'qoraalka',
+  campaign_id: 'ololaha', payee: 'cidda loo bixiyay', spent_on: 'taariikhda', receipt_url: 'rasiidka',
+  zakat_category: 'qaybta zakada', account_id: 'akoonka', decision_note: 'qoraalka go’aanka', closed_note: 'qoraalka xiridda',
+};
+
+/**
+ * Save an edit only if the row is still the one the form was opened on.
+ * When someone else saved in between, nothing is saved and the error says
+ * who changed what. For an ordinary edit, pressing save again keeps yours
+ * (the form now knows the newer copy); with { strict: true } — approving or
+ * refusing — the person has to reopen it and look at the new figures first.
+ */
+export async function saveEdit(table, row, patch, { strict = false } = {}) {
+  let query = supabase.from(table).update(patch).eq('id', row.id);
+  if (row.updated_at) query = query.eq('updated_at', row.updated_at);
+  const saved = await write(query.select('*')); // '*': also fine before a table has updated_at
+  if (saved?.length) { row.updated_at = saved[0].updated_at; return saved[0]; }
+
+  const [{ data: latest }, { data: log }] = await Promise.all([
+    supabase.from(table).select('*').eq('id', row.id).maybeSingle(),
+    supabase.from('audit_log').select('actor_name, at').eq('record_id', row.id).order('at', { ascending: false }).limit(1),
+  ]);
+  if (!latest) throw new Error('Xogtan waa la tirtiray (ama lagaa xiray) intaad furnayd. Xir oo cusboonaysii bogga.');
+  const changed = Object.keys(FIELD).filter((k) => k in latest && JSON.stringify(latest[k] ?? null) !== JSON.stringify(row[k] ?? null));
+  const by = log?.[0];
+  const when = by ? ago(by.at) : '';
+  const who = by?.actor_name ? `${by.actor_name} (${when === 'hadda' ? 'hadda' : `${when} kahor`})` : 'Qof kale';
+  const what = changed.length ? ` Waxaa la beddelay: ${changed.slice(0, 5).map((k) => FIELD[k]).join(', ')}.` : '';
+  if (strict) throw new Error(`${who} ayaa wax ka beddelay intaad eegaysay.${what} Xir oo dib u fur si aad u aragto xogta cusub ka hor intaadan go’aamin.`);
+  row.updated_at = latest.updated_at; // the next press saves over it, knowingly
+  throw new Error(`${who} ayaa wax ka beddelay intaad foomkan furnayd.${what} Hubi foomka; haddii aad weli rabto kaaga, riix badhanka mar kale.`);
 }
 
 /* ------------------------------------------------------------- lookups */

@@ -25,7 +25,7 @@ export default function EventScreen() {
   const t = useTheme();
   const toast = useToast();
   const { lang, tr } = useLang();
-  const { data: e, loading, refresh, refreshing, setData } = useLoad(() => getEvent(String(id)), [id]);
+  const { data: e, loading, refresh, refreshing, setData } = useLoad(() => getEvent(String(id)), [id], undefined, ['events']);
   const [mine, setMine] = useState(() => !!rsvps()[String(id)]);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);

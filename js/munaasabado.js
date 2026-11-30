@@ -7,6 +7,7 @@
  */
 import { supabase } from './supabase-client.js';
 import { mineFirst, nameOf, onCountry } from './country.js';
+import { LATER, busyHere, onLive } from './live.js';
 
 const box = document.getElementById('events');
 const KIND = { kulan: 'Kulan bulsho', tababar: 'Tababar', xaflad: 'Xaflad', duco: 'Duco', mutadawac: 'Maalin mutadawac', kale: 'Munaasabad' };
@@ -92,21 +93,30 @@ function card(e) {
       act));
 }
 
-(async () => {
-  const { data, error } = await supabase.from('events_public').select('*').order('starts_at', { ascending: true }).limit(100);
-  if (error) { box.replaceChildren(el('div', { className: 'ev-empty' }, el('p', { textContent: 'Munaasabadaha lama soo dejin karin. Isku day mar kale.' }))); return; }
-  const show = () => {
-    const now = new Date();
-    const soon = mineFirst((data || []).filter((e) => end(e) >= now));
-    const past = (data || []).filter((e) => end(e) < now).reverse().slice(0, 6);
-    if (!soon.length && !past.length) {
-      box.replaceChildren(el('div', { className: 'ev-empty' },
-        el('h2', { textContent: 'Munaasabad soo socota weli ma jirto', style: 'margin-top:0' }),
-        el('p', { textContent: 'Soo noqo dhawaan — ama ku soo deji app-ka Fiqi Group si laguugu sheego marka munaasabad laga sameeyo dalkaaga.' })));
-      return;
-    }
-    box.replaceChildren(...soon.map(card), past.length ? el('h2', { textContent: 'Kuwii dhowaa', style: 'margin:18px 0 0;font-size:18px;color:var(--muted)' }) : null, ...past.map(card));
-  };
+let data = [];
+let countryOn = false;
+
+function show() {
+  const now = new Date();
+  const soon = mineFirst((data || []).filter((e) => end(e) >= now));
+  const past = (data || []).filter((e) => end(e) < now).reverse().slice(0, 6);
+  if (!soon.length && !past.length) {
+    box.replaceChildren(el('div', { className: 'ev-empty' },
+      el('h2', { textContent: 'Munaasabad soo socota weli ma jirto', style: 'margin-top:0' }),
+      el('p', { textContent: 'Soo noqo dhawaan — ama ku soo deji app-ka Fiqi Group si laguugu sheego marka munaasabad laga sameeyo dalkaaga.' })));
+    return;
+  }
+  box.replaceChildren(...soon.map(card), past.length ? el('h2', { textContent: 'Kuwii dhowaa', style: 'margin:18px 0 0;font-size:18px;color:var(--muted)' }) : null, ...past.map(card));
+}
+
+/** Safe to run again: a new or changed event shows without a reload. */
+async function load(quiet = false) {
+  const res = await supabase.from('events_public').select('*').order('starts_at', { ascending: true }).limit(100);
+  if (res.error) { if (quiet) return; box.replaceChildren(el('div', { className: 'ev-empty' }, el('p', { textContent: 'Munaasabadaha lama soo dejin karin. Isku day mar kale.' }))); return; }
+  data = res.data || [];
   show();
-  onCountry(show);
-})();
+  if (!countryOn) { countryOn = true; onCountry(show); }
+}
+
+load();
+onLive(['events'], () => (busyHere() ? LATER : load(true)));

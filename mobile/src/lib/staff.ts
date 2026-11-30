@@ -6,7 +6,7 @@
 import { supabase } from './supabase';
 
 export type Expense = {
-  id: string; created_at: string; campaign_id: string; title: string; description: string | null; amount: number; currency: string;
+  id: string; created_at: string; updated_at: string; campaign_id: string; title: string; description: string | null; amount: number; currency: string;
   payee: string | null; spent_on: string; receipt_url: string | null; status: string; recorded_by: string | null; fund: string; zakat_category: string | null;
 };
 export type Case = {

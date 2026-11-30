@@ -5,8 +5,9 @@
  * administration) and filtered by role: a member sees a short personal
  * portal, not a wall of locked tabs. Badges show what is waiting.
  */
-import { h, icon, closeDrawer, toast, initials, labelTables } from './ui.js';
-import { supabase, me, can, loadAll, store, ROLE, pendingExpenses, newMessages, pendingWells } from './data.js';
+import { h, icon, closeDrawer, toast, initials, labelTables, money } from './ui.js';
+import { supabase, me, can, loadAll, store, ROLE, pendingExpenses, newMessages, pendingWells, AREA_KEYS, campaignTitle } from './data.js';
+import { onLive } from '../live.js';
 import * as M from './views-money.js';
 import * as O from './views-ops.js';
 import * as W from './views-online.js';
@@ -113,6 +114,7 @@ const ctx = {
 };
 
 function render() {
+  if (chip) { chip.remove(); chip = null; } // the page about to be drawn is the current one
   const raw = location.hash.replace('#', '') || 'guudmar';
   const [id, arg] = raw.split('/');
 
@@ -155,6 +157,59 @@ function render() {
   labelTables(page);
   if (lastView !== raw) { window.scrollTo(0, 0); lastView = raw; }
   closeSide();
+}
+
+/* ---------------------------------------------------------- live updates */
+
+const openedAt = new Date().toISOString();
+const ids = (list) => new Set((list || []).map((x) => x.id));
+
+/** What arrived from outside (not what I did myself), said once. */
+function arrivals(before) {
+  const fresh = (list, seen) => (list || []).filter((x) => x.id && !seen.has(x.id) && String(x.created_at) > openedAt);
+  const gifts = fresh(store.contributions, before.gifts).filter((c) => c.recorded_by !== me.profile?.id);
+  const cases = fresh(store.cases, before.cases);
+  const msgs = fresh(store.messages, before.msgs);
+  const said = [];
+  if (gifts.length === 1) said.push(`Tabaruc cusub: ${money(gifts[0].amount, gifts[0].currency)} · ${campaignTitle(gifts[0].campaign_id)}`);
+  else if (gifts.length) said.push(`${gifts.length} tabaruc oo cusub`);
+  if (cases.length) said.push(cases.length === 1 ? 'Codsi caawimaad oo cusub' : `${cases.length} codsi caawimaad oo cusub`);
+  if (msgs.length) said.push(msgs.length === 1 ? 'Fariin cusub' : `${msgs.length} fariimood oo cusub`);
+  if (said.length) toast(said.join(' · '));
+}
+
+/** True when redrawing the page would lose nothing: no form open, nothing being typed or selected. */
+function quietMoment() {
+  if (document.getElementById('drawer')?.classList.contains('on') || document.getElementById('palette')) return false;
+  const a = document.activeElement;
+  if (a?.closest?.('#page') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'search') return false;
+  return !String(window.getSelection?.() || '').trim();
+}
+
+let chip = null;
+function offerRedraw() {
+  if (chip) return;
+  chip = h('button', { type: 'button', class: 'live-chip', on: { click: () => ctx.rerenderSoft() } },
+    icon('refresh', 15), 'Xog cusub ayaa timid · Muuji');
+  document.body.append(chip);
+}
+
+/**
+ * Someone records a gift, a request comes in, a colleague approves an
+ * expense: the badges, the lists and the figures follow within seconds.
+ * Only the parts that changed are reloaded.
+ */
+function goLive() {
+  const areas = can.staff() ? Object.keys(AREA_KEYS) : ['campaigns', 'money', 'settings'];
+  onLive(areas, async (changed) => {
+    const keys = [...new Set([...changed].flatMap((a) => AREA_KEYS[a] || []))];
+    const before = { gifts: ids(store.contributions), cases: ids(store.cases), msgs: ids(store.messages) };
+    await loadAll(keys);
+    renderNav(current);
+    arrivals(before);
+    if (quietMoment()) ctx.rerenderSoft();
+    else offerRedraw();
+  });
 }
 
 /* ----------------------------------------------------- quick add menu */
@@ -327,6 +382,7 @@ function deny(title, text) {
   document.getElementById('meRole').textContent = [ROLE[profile.role]?.label || profile.role, branchLine()].filter(Boolean).join(' · ');
   quickAdd();
   render();
+  goLive();
 
   // Keep badges honest if the tab is left open.
   setInterval(async () => {

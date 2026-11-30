@@ -45,6 +45,26 @@ The browser enforces nothing that matters:
 - The recorder cannot approve their own expense.
 - The approver's name is published with the expense.
 
+**Someone changes where donations go.** For example, a stolen administrator session, or one administrator acting alone, puts their own wallet in place of the EVC Plus, Zaad, Sahal, eDahab, hawala or bank details, or a country's payment methods.
+
+- These fields change only through `request_payment_change`. A second administrator approves with `decide_payment_change`, and never the one who asked. Branch administrators can only ask for their own country.
+- The database refuses a direct write from any signed-in user. A new country can't be added with payment methods already set.
+- Every administrator of that place is emailed: when the change is asked for, and again when it takes effect. The person who asked gets the email too, so a hijacked session is noticed.
+- The public keeps seeing the old numbers until the change is approved.
+- An approval only applies if the numbers are still what the request was made against.
+- With a single administrator the change applies at once, and is still emailed and logged.
+
+**Personal data leaves the portal.**
+
+- Every staff export (each CSV list, and the full backup) is written to the activity log before the file is made: who, what and how many rows (`log_export`).
+- If that record can't be written, no file is produced.
+
+**A lost or borrowed staff phone.**
+
+- The app's staff workspace asks for the phone's own lock (fingerprint, face or PIN) when it is first opened, and again after 5 minutes in the background.
+- A phone with no screen lock is told to add one.
+- The web portal signs staff out after 15 idle minutes.
+
 **Public pages leak private data.**
 
 - The public reads views that do not contain phone, reference, note or beneficiary columns, so a bug in a page cannot leak them.
@@ -96,7 +116,7 @@ The functions allow only our own origins (CORS allowlist). Staff actions re-chec
 From the Supabase security advisor and a review of the live site:
 
 - **Browser security headers** on every page (`vercel.json`):
-  - a Content-Security-Policy. Scripts may only come from this site and the pinned jsDelivr CDN; the one inline script is allowed by its hash.
+  - a Content-Security-Policy: `script-src 'self'`. Scripts come from this site only: no CDN and no inline scripts. The two third-party libraries, supabase-js and a QR code generator, are served from `js/vendor`, with their source and checksums in its README.
   - `frame-ancestors none` and `X-Frame-Options: DENY`, so no other site can embed the portal (clickjacking).
   - `nosniff`, a strict Referrer-Policy and a Permissions-Policy.
   - `noindex` on the portal, sign-in and receipt pages.

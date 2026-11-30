@@ -119,10 +119,15 @@ ok('head office reads every line', (await as(db, A, `select count(distinct coale
 
 console.log('country settings');
 const pm = JSON.stringify([{ kind: 'mobile', name: 'M-Pesa', details: '+254 700 000000' }]);
-ok('the Kenyan admin sets Kenya’s payment methods', (await as(db, K, `update countries set payment_methods = $1, whatsapp = '+254700000000' where code = 'KE' returning code`, [pm])).length === 1);
+ok('the Kenyan admin sets Kenya’s contact details', (await as(db, K, `update countries set whatsapp = '+254700000000' where code = 'KE' returning code`)).length === 1);
+// payment methods: asked for by the branch, approved by a second administrator (payment.test.mjs has the rest)
+const kReq = (await as(db, K, `select request_payment_change('KE', jsonb_build_object('payment_methods', $1::jsonb)) r`, [pm]))[0].r;
+ok('the Kenyan admin asks for Kenya’s payment methods; head office approves', kReq.status === 'sugaya'
+  && (await as(db, A, `select decide_payment_change($1, true) d`, [kReq.id]))[0].d === 'la ansixiyay'
+  && (await one(`select payment_methods from countries where code = 'KE'`)).payment_methods[0].name === 'M-Pesa');
 ok('…but not Somalia’s', (await as(db, K, `update countries set whatsapp = '1' where code = 'SO' returning code`)).length === 0);
 await refuses('…and cannot rename or switch off a country', () => as(db, K, `update countries set is_active = false where code = 'KE'`), /maamulaha guud/);
-await refuses('a malformed payment method is refused', () => as(db, K, `update countries set payment_methods = '[{"name":"x"}]' where code = 'KE'`), /payment_methods_valid/);
+await refuses('a malformed payment method is refused', () => as(db, K, `select request_payment_change('KE', '{"payment_methods": [{"name":"x"}]}')`), /qaabkoodu/);
 ok('two-step verification is required', (await as(db, K, `update countries set whatsapp = '2' where code = 'KE' returning code`, [], { aal: 'aal1' })).length === 0);
 ok('the Kenyan admin cannot change organisation-wide settings', (await as(db, K, `update org_settings set tagline = 'x' where id = 1 returning id`)).length === 0);
 ok('head office can', (await as(db, A, `update org_settings set tagline = 'Garasho' where id = 1 returning id`)).length === 1);

@@ -7,7 +7,7 @@
  * member is still refused.
  */
 import { supabase } from '../supabase-client.js';
-import { ago } from './ui.js';
+import { ago, toast } from './ui.js';
 
 export { supabase };
 
@@ -68,6 +68,7 @@ export const store = {
   profiles: [], invites: [], audit: [], messages: [], invitations: [],
   wells: [], intents: [], updates: [], members: [], matches: [], countries: [], events: [], rsvps: [], roleRequests: [],
   cases: [], accounts: [], transfers: [], checks: [], closed: [], fundraisers: [], support: [], polls: [], pollResults: [], notices: [], comments: [], fundraiserPosts: [], outbox: [], volunteers: [], followers: [], notes: [],
+  payChanges: [],
   settings: null, loadedAt: null,
 };
 
@@ -126,11 +127,12 @@ export async function loadAll(only = null) {
     jobs.invites = () => q(supabase.from('user_invites').select('*').order('created_at', { ascending: false }));
     jobs.outbox = () => q(supabase.from('email_outbox').select('*').order('created_at', { ascending: false }).limit(60));
     jobs.roleRequests = () => q(supabase.from('role_requests').select('*').order('created_at', { ascending: false }).limit(200));
+    jobs.payChanges = () => q(supabase.from('payment_change_requests').select('*').order('created_at', { ascending: false }).limit(100));
   }
 
   const keys = Object.keys(jobs).filter((k) => !only || only.includes(k));
   const vals = await Promise.all(keys.map((k) => jobs[k]()));
-  keys.forEach((k, i) => { store[k] = Array.isArray(vals[i]) && k !== 'countries' && k !== 'profiles' && k !== 'pollResults' ? vals[i].filter(inView) : vals[i]; });
+  keys.forEach((k, i) => { store[k] = Array.isArray(vals[i]) && !['countries', 'profiles', 'pollResults', 'payChanges'].includes(k) ? vals[i].filter(inView) : vals[i]; });
   store.loadedAt = new Date();
   return store;
 }
@@ -148,7 +150,7 @@ export const AREA_KEYS = {
   wells: ['wells', 'audit'],
   settings: ['settings', 'countries', 'audit'],
   staff: ['cases', 'notes', 'messages', 'volunteers', 'intents', 'accounts', 'transfers', 'checks', 'closed',
-    'beneficiaries', 'members', 'invitations', 'roleRequests', 'invites', 'profiles', 'audit'],
+    'beneficiaries', 'members', 'invitations', 'roleRequests', 'invites', 'profiles', 'audit', 'payChanges'],
 };
 
 /** Run a write; throw a readable error, or return the data. */
@@ -375,7 +377,22 @@ export function parseMoneySms(text) {
 }
 
 /** Download rows as CSV, with a BOM so Excel reads Somali text correctly. */
-export function downloadCsv(filename, header, rows) {
+/**
+ * Personal data leaving the portal leaves a trace: a staff export is written
+ * to the activity log (who, what, how many rows) before the file is made. If
+ * that fails, there is no file. (Until the database has log_export, exports
+ * still work.)
+ */
+export async function logExport(what, rows) {
+  if (!can.staff()) return true; // a member's own records
+  const { error } = await supabase.rpc('log_export', { p_what: what, p_rows: rows });
+  if (!error || error.code === 'PGRST202') return true;
+  toast('Soo dejinta lama diiwaan gelin karin — isku day mar kale.');
+  return false;
+}
+
+export async function downloadCsv(filename, header, rows) {
+  if (!(await logExport(filename.replace(/(-\d{4}-\d{2}-\d{2})?\.csv$/i, ''), rows.length))) return;
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const text = [header, ...rows].map((r) => r.map(esc).join(',')).join('\r\n');
   const blob = new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' });

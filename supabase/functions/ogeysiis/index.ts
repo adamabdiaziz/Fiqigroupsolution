@@ -229,6 +229,46 @@ async function compose(row: { event: string; ref_table: string | null; ref_id: s
     return { to: [f.email], subject: `Xaqiiji: warka ${camp?.title || 'Fiqi Group'}`, html, text };
   }
 
+  // Where the public's money goes is changing: every administrator of that place hears, the one who asked included.
+  if (row.event === 'lacag_beddel') {
+    const { data: r } = await admin.from('payment_change_requests').select('*').eq('id', row.ref_id).maybeSingle();
+    if (!r || r.status !== row.detail) return null; // already decided: the next email says what happened
+    const ids = [r.requested_by, r.decided_by].filter(Boolean) as string[];
+    const { data: people } = ids.length ? await admin.from('profiles').select('id, full_name').in('id', ids) : { data: [] };
+    const nameOf = (id: string | null) => (people || []).find((p) => p.id === id)?.full_name || '—';
+    let place = 'Xafiiska dhexe';
+    if (r.target !== 'org') {
+      const { data: c } = await admin.from('countries').select('name').eq('code', r.target).maybeSingle();
+      place = c?.name || r.target;
+    }
+    const LABEL: Record<string, string> = {
+      evc_number: 'EVC Plus', zaad_number: 'Zaad', sahal_number: 'Sahal', edahab_number: 'eDahab',
+      hawala_details: 'Hawaala', bank_details: 'Bangi', payment_methods: 'Hababka lacag-bixinta',
+    };
+    const show = (v: unknown) => Array.isArray(v)
+      ? (v.length ? v.map((m: { name?: string; details?: string }) => `${m.name}: ${m.details}`).join('; ') : '—')
+      : (v == null || v === '' ? '—' : String(v));
+    const rows: [string, string][] = Object.keys(r.changes).map((k) => [LABEL[k] || k, `${show(r.before?.[k])}  →  ${show(r.changes[k])}`]);
+    const waiting = r.status === 'sugaya';
+    const alone = !waiting && r.requested_by === r.decided_by;
+    const to = await staff(['maamule'], null, r.target === 'org' ? null : r.target);
+    const { html, text } = layout({
+      tone: 'urgent', badge: waiting ? 'Sugaya ansixin' : 'Waa la beddelay', kicker: 'Amniga lacagta',
+      preheader: `${place}: ${rows.map(([l]) => l).join(', ')}`,
+      title: waiting ? 'Lambarrada lacag-bixinta: codsi beddel' : 'Lambarrada lacag-bixinta waa la beddelay',
+      intro: waiting
+        ? `${nameOf(r.requested_by)} ayaa codsaday in la beddelo lambarrada dadweynuhu lacagta ku soo diraan (${place}). Bogga iyo app-ku waxay muujinayaan kuwii hore ilaa maamule kale uu ansixiyo. Ka hor intaadan ansixin, wac qofka codsaday oo lambarka cusub ku tijaabi lacag yar.`
+        : alone
+          ? `${nameOf(r.requested_by)} ayaa beddelay lambarrada lacag-bixinta (${place}). Maamule kale ma jiro, sidaas darteed isla markiiba ayay dhaqan galeen — bogga iyo app-ku hadda waxay muujinayaan kuwan cusub.`
+          : `${nameOf(r.decided_by)} ayaa ansixiyay codsigii ${nameOf(r.requested_by)} (${place}). Bogga iyo app-ku hadda waxay muujinayaan lambarradan cusub.`,
+      rows: [...rows, ['Goorta', soDate(r.decided_at || r.created_at)]],
+      button: { label: waiting ? 'Eeg oo go’aami' : 'Ka eeg portalka', href: `${PORTAL}#${waiting ? 'sugaya' : 'dejinta'}` },
+      after: 'Haddii aadan aqoon isbeddelkan, ha ansixin. Isla markiiba beddel eraygaaga sirta ah, ka bax meelaha oo dhan (Dejinta → Amniga), oo la xiriir maamulayaasha kale.',
+      why: `${why} Waxaad heshay sababtoo ah waxaad tahay maamule — isbeddelka lambarrada lacagta mar walba waa la sheegaa.`,
+    });
+    return { to, subject: waiting ? `Ansixin: lambarrada lacag-bixinta (${place})` : `Waa la beddelay: lambarrada lacag-bixinta (${place})`, html, text };
+  }
+
   return null;
 }
 

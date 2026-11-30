@@ -12,6 +12,7 @@ import { LangKey, LangProvider, tr } from '@/lib/i18n';
 import { getPref } from '@/lib/prefs';
 import { NotificationRouter, PushAccountSync, setupNotifications } from '@/lib/push';
 import { can, SessionProvider, useSession } from '@/lib/session';
+import { StaffLock } from '@/lib/staff-lock';
 import { ToastProvider } from '@/ui/toast';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -86,6 +87,7 @@ export default function RootLayout() {
             <Notifications />
             <LangKey>
             <AppStack />
+            <StaffLock />
             </LangKey>
           </ToastProvider>
           </CountryProvider>

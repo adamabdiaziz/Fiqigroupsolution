@@ -346,6 +346,24 @@ patch)` saves only if `updated_at` is still the one the form opened with.
 
 Tests: `live.test.mjs`.
 
+## 4e. Where the money goes, and what leaves the portal
+
+The numbers the public pays into need two administrators to change: the
+`org_settings` wallets, hawala and bank, and `countries.payment_methods`.
+A save in Dejinta → Lacag-bixinta, or in a country's form, becomes a
+`payment_change_requests` row. A second administrator approves or refuses
+it in Sugaya, and the database refuses direct writes to those fields. All
+administrators of that place are emailed (`ogeysiis`, event `lacag_beddel`).
+With a single administrator the change applies at once and is announced.
+Other settings, such as the payment note, still save directly. Code:
+`js/portal/pay-changes.js`.
+
+Staff exports (CSV lists and the backup) are logged before the file is
+made (`log_export`, `logExport` in `js/portal/data.js`). The app's staff
+workspace is behind the phone's own lock (`mobile/src/lib/staff-lock.tsx`).
+Third-party scripts are served from this site (`js/vendor`), and the CSP
+allows no others. Tests: `payment.test.mjs`.
+
 ## 5. Files
 
 | Path | Role |
@@ -357,6 +375,9 @@ Tests: `live.test.mjs`.
 | `supabase/functions/_shared/` | WaafiPay helpers (`waafi.ts`, unit-tested), crediting, CORS |
 | `js/portal/` | The portal |
 | `js/live.js`, `mobile/src/lib/live.ts` | Live updates for the website and portal, and for the app (§4d) |
+| `js/portal/pay-changes.js` | Requests to change payment numbers, approved by a second administrator (§4e) |
+| `js/vendor/` | supabase-js and the QR code generator, served from this site (sources and checksums in its README) |
+| `mobile/src/lib/staff-lock.tsx` | The phone's lock in front of the app's staff workspace |
 | `js/bixi.js` | The public "Bixi hadda" dialog |
 | `js/updates-feed.js`, `js/poster.js`, `js/xisaabtanka.js` | Public updates timeline, printable QR poster, monthly statement |
 | `js/portal/views-updates.js` | Writing, confirming and publishing updates and proofs |

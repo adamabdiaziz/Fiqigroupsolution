@@ -1,14 +1,12 @@
 /**
  * Shared Supabase browser client.
  *
- * Imported as an ES module from a CDN so the site stays a plain static bundle
- * with no build step. The version is pinned in js/config.js.
+ * The library is served from this site (js/vendor, see its README): no
+ * script comes from another origin, so a compromised CDN can't change what
+ * runs in the portal, and pages load one file instead of ten on a slow line.
  */
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_JS_VERSION } from './config.js';
-
-const { createClient } = await import(
-  `https://cdn.jsdelivr.net/npm/@supabase/supabase-js@${SUPABASE_JS_VERSION}/+esm`
-);
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { createClient } from './vendor/supabase-js-2.118.0.mjs';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {

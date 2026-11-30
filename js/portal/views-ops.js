@@ -9,7 +9,7 @@ import {
 import {
   supabase, store, me, can, write, ROLE, FUND_LABEL, WELL_TYPES, WELL_STATUS,
   campaignTitle, personName, sum, received, pendingExpenses, newMessages, pendingWells,
-  fundMoney, downloadCsv,
+  fundMoney, downloadCsv, logExport,
 } from './data.js';
 import { decide, activityRow, receivePledge, overdue } from './views-money.js';
 import { proofsToConfirm, updateCard } from './views-updates.js';
@@ -18,6 +18,7 @@ import { newVolunteers } from './views-volunteers.js';
 import { onlineSettings, cardSettings } from './views-online.js';
 import { emailSettings } from './views-email.js';
 import { countriesPane } from './views-countries.js';
+import { PAY_FIELDS, openPayChanges, payChangeCard, payChangesForMe, pendingNotice, requestPayChange } from './pay-changes.js';
 
 const F = {
   donors: { q: '', sort: 'total' },
@@ -48,7 +49,8 @@ export function inbox(ctx) {
     (overdue(b) - overdue(a)) || String(a.due_on || '9999').localeCompare(String(b.due_on || '9999')) || String(a.received_on).localeCompare(String(b.received_on)));
   const late = pledges.filter(overdue);
   const proofs = ['maamule', 'guddi'].includes(me.profile.role) ? proofsToConfirm() : [];
-  const total = waiting.length + msgs.length + wells.length + proofs.length + openCases().length + (store.fundraisers || []).filter((f) => f.status === 'sugaya').length + (store.support || []).filter((s) => s.status === 'sugaya').length + (store.notices || []).filter((n) => n.status === 'sugaya').length;
+  const payReqs = can.admin() ? openPayChanges() : [];
+  const total = payChangesForMe().length + waiting.length + msgs.length + wells.length + proofs.length + openCases().length + (store.fundraisers || []).filter((f) => f.status === 'sugaya').length + (store.support || []).filter((s) => s.status === 'sugaya').length + (store.notices || []).filter((n) => n.status === 'sugaya').length;
 
   const section = (title, subline, count, node) => h('div', { class: 'panel', style: 'margin-top:18px' },
     h('div', { class: 'panel-h' },
@@ -111,6 +113,8 @@ export function inbox(ctx) {
     sub: total ? `${total} shay ayaa sugaya go’aan. Kuwa ugu da’da weyn ayaa kor ka jira.` : 'Wax kuu sugaya ma jiro. Wax walba waa la go’aamiyay.',
     actions: [],
     body: h('div', {},
+      payReqs.length ? section('Lambarrada lacag-bixinta', 'Meesha lacagta dadweynuhu u socoto. Ansixi oo keliya marka aad hubiso: wac qofka codsaday, kuna tijaabi lacag yar.', payReqs.length,
+        h('div', { class: 'panel-pad', style: 'display:grid;gap:10px' }, payReqs.map((r) => payChangeCard(r, ctx)))) : null,
       section('Kharash sugaya ansixin', 'Ka hor ansixinta hubi rasiidka iyo haraaga sanduuqa', waiting.length, expNode),
       openCases().length ? section('Codsiyo caawimaad oo cusub', 'Dad bulshada ka mid ah oo sugaya in la eego codsigooda', openCases().length,
         h('div', { class: 'panel-b' }, openCases().slice(0, 6).map((c) => h('a', { class: 'todo', href: '#codsiyada' },
@@ -525,12 +529,14 @@ export function settings(ctx) {
       }, { readonly: ro });
     // An organisation should hold its own copy of its records, outside any provider.
     if (admin) {
-      const backup = () => {
+      const backup = async () => {
         const keys = ['campaigns', 'contributions', 'expenses', 'beneficiaries', 'members', 'cases', 'accounts', 'transfers', 'checks',
           'closed', 'fundraisers', 'support', 'matches', 'updates', 'messages', 'wells', 'invitations', 'profiles', 'audit', 'settings'];
         const data = { exported_at: new Date().toISOString(), exported_by: me.profile.full_name, organisation: orgName(),
           note: 'Fiqi Group — kaydka xogta. Waxaa ku jira xog qarsoodi ah (taleefanno, codsiyo caawimaad). Ku hay meel ammaan ah.',
           ...Object.fromEntries(keys.map((k) => [k, store[k]])) };
+        const rows = keys.reduce((n, k) => n + (Array.isArray(store[k]) ? store[k].length : 0), 0);
+        if (!(await logExport('kaydka buuxa (backup)', rows))) return;
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
         const a = h('a', { href: URL.createObjectURL(blob), download: `fiqi-group-kayd-${new Date().toISOString().slice(0, 10)}.json` });
         document.body.append(a); a.click(); a.remove();
@@ -547,7 +553,8 @@ export function settings(ctx) {
       hawala_details: ta({ value: s.hawala_details || '', readonly: ro, rows: 3, maxlength: 600 }), bank_details: ta({ value: s.bank_details || '', readonly: ro, rows: 3, maxlength: 600 }),
       payment_note: ta({ value: s.payment_note || '', readonly: ro, rows: 3, maxlength: 600 }) };
     pane = h('div', {},
-      h('p', { class: 'note', style: 'margin-bottom:16px', text: 'Lambarradan xafiiska dhexe waxay ka muuqdaan bogga "Taageer" — Soomaaliya iyo dal kasta oo aan weli lahayn hababkiisa (Dejinta → Dalalka). Lambar khaldan wuxuu lacagta dadka u diri karaa qof qalaad — hubi mid kasta adigoo lacag yar ku tijaabinaya ka hor intaadan kaydin.' }),
+      h('p', { class: 'note', style: 'margin-bottom:16px', text: 'Lambarradan xafiiska dhexe waxay ka muuqdaan bogga "Taageer" — Soomaaliya iyo dal kasta oo aan weli lahayn hababkiisa (Dejinta → Dalalka). Lambar khaldan wuxuu lacagta dadka u diri karaa qof qalaad, sidaas darteed beddel kasta wuxuu u baahan yahay ansixinta maamule labaad, maamulayaasha oo dhanna waa loo diraa iimayl. Ilaa la ansixiyo, dadweynuhu waxay arkaan lambarrada hadda jira.' }),
+      pendingNotice('org', ctx),
       formCard('Lambarrada lacag-bixinta', 'Ka tag madhan wixii aydaan isticmaalin — bogga dadweynuhu ma muujinayo kuwa madhan.',
         h('div', { style: 'display:grid;gap:15px' },
           h('div', { class: 'two' }, fld('EVC Plus', x.evc_number), fld('Zaad', x.zaad_number)),
@@ -556,8 +563,13 @@ export function settings(ctx) {
           fld('Bangi', x.bank_details), fld('Qoraal ku saabsan lacag-bixinta', x.payment_note, 'Tusaale: Noo soo dir tixraaca SMS-ka si magacaaga loo diiwaan geliyo')),
         async () => {
           const patch = Object.fromEntries(Object.entries(x).map(([k, el]) => [k, el.value.trim() || null]));
-          await write(supabase.from('org_settings').update({ ...patch, updated_at: new Date().toISOString(), updated_by: me.profile.id }).eq('id', 1));
-          await ctx.refreshQuiet();
+          // the note saves at once; the numbers go to a second administrator
+          if ((patch.payment_note ?? null) !== (s.payment_note ?? null)) {
+            await write(supabase.from('org_settings').update({ payment_note: patch.payment_note, updated_at: new Date().toISOString(), updated_by: me.profile.id }).eq('id', 1));
+          }
+          const pay = Object.fromEntries(PAY_FIELDS.filter((k) => (patch[k] ?? null) !== (s[k] ?? null)).map((k) => [k, patch[k]]));
+          if (Object.keys(pay).length) await requestPayChange('org', pay);
+          await ctx.refresh();
         }, { readonly: ro }),
       (() => {
         const nis = inp({ type: 'number', min: '1', step: '0.01', inputmode: 'decimal', value: s.nisab_usd ?? '', readonly: ro, placeholder: 'tusaale 8500' });

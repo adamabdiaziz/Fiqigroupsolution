@@ -23,6 +23,7 @@ import * as R from './views-users-review.js';
 import * as Y from './views-community.js';
 import { twoFactorGate } from './mfa-gate.js';
 import { guardSession } from './session-guard.js';
+import { payChangesForMe } from './pay-changes.js';
 import { viewPicker, branchLine } from './branch.js';
 
 /* ------------------------------------------------------------- the map */
@@ -31,7 +32,7 @@ const NAV = [
   { items: [
     { id: 'guudmar', label: 'Guudmar', icon: 'home', view: M.overview },
     { id: 'xubinnimo', label: 'Xubinnimadayda', icon: 'user', view: X.members, show: () => !can.staff() && store.members.length > 0 },
-    { id: 'sugaya', label: 'Sugaya', icon: 'inbox', view: O.inbox, show: can.staff, badge: () => pendingExpenses().length + newMessages().length + pendingWells().length + C.openCases().length + C.pendingModeration() + (['maamule', 'guddi'].includes(me.profile?.role) ? proofsToConfirm().length : 0) },
+    { id: 'sugaya', label: 'Sugaya', icon: 'inbox', view: O.inbox, show: can.staff, badge: () => pendingExpenses().length + newMessages().length + pendingWells().length + C.openCases().length + C.pendingModeration() + (['maamule', 'guddi'].includes(me.profile?.role) ? proofsToConfirm().length : 0) + payChangesForMe().length },
   ] },
   { label: 'Lacagta', items: [
     { id: 'ololeyaasha', label: 'Ololeyaasha', icon: 'flag', view: M.campaigns, show: can.staff },

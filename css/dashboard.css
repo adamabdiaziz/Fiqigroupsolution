@@ -961,3 +961,16 @@ kbd {
 .live-chip:focus-visible { outline: 3px solid rgba(47, 90, 75, .35); outline-offset: 2px; }
 @keyframes live-chip-in { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .live-chip { animation: none; } }
+
+/* A request to change payment numbers (needs a second administrator). */
+.paychg { border: 1px solid #f0d9a8; background: #fffaf0; border-radius: 14px; padding: 14px 16px; display: grid; gap: 10px; }
+.paychg-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.paychg-h small { color: var(--app-mute); }
+.paychg-l { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 14px; }
+.paychg-l dt { color: var(--app-mute); font-weight: 600; }
+.paychg-l dd { margin: 0; overflow-wrap: anywhere; }
+.paychg-l s { color: #8f2f22; text-decoration-thickness: 1.5px; }
+.paychg-l b { color: var(--app-ink, #16211c); }
+.paychg-a { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.paychg-a small { margin-inline-end: auto; color: var(--app-mute); }
+@media (max-width: 560px) { .paychg-l { grid-template-columns: 1fr; } .paychg-l dt { margin-top: 4px; } }

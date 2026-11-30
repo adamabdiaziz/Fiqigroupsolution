@@ -90,6 +90,12 @@
           "cameraPermission": "Fiqi Group wuxuu u baahan yahay kamaradda si shaqaaluhu u qaadaan sawirro iyo muuqaallo warka mashaariicda.",
           "microphonePermission": "Fiqi Group wuxuu u baahan yahay makarafoonka si codka loogu duubo muuqaallada warka mashaariicda."
         }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Fiqi Group wuxuu isticmaalaa Face ID si uu u furo qaybta shaqaalaha, si xogta dadka loo ilaaliyo."
+        }
       ]
     ],
     "experiments": {

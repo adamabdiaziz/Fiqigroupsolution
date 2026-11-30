@@ -10,7 +10,7 @@
  */
 import { money } from './auth.js';
 
-const QR_SRC = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+const QR_SRC = '/js/vendor/qrcode-generator-1.4.4.js'; // served from this site (js/vendor/README.md)
 
 const el = (tag, props = {}, ...kids) => {
   const n = document.createElement(tag);

@@ -8,8 +8,15 @@
  * off. A branch administrator edits only their own country's contacts and
  * payment methods — the database enforces both (policy and trigger).
  */
-import { h, icon, btn, tag, fld, inp, ta, sel, toast, openDrawer, group } from './ui.js';
-import { supabase, store, me, can, write } from './data.js';
+import { h, icon, btn, tag, fld, inp, ta, sel, toast, openDrawer, group, ago } from './ui.js';
+import { supabase, store, me, can, write, personName } from './data.js';
+import { openPayChanges, requestPayChange } from './pay-changes.js';
+
+/** In the country form: a change already waiting for a second administrator (decided in Sugaya). */
+function waitingLine(code) {
+  const r = openPayChanges(code)[0];
+  return r ? h('p', { class: 'note', text: `Codsi beddel ayaa sugaya maamule labaad (${personName(r.requested_by)}, ${ago(r.created_at)}). Haddii aad hababka mar kale beddesho, codsigaas ayaa la beddelayaa. Waxaa laga go’aamiyaa Sugaya.` }) : null;
+}
 
 const KINDS = [['mobile', 'Lacag mobile (EVC, Zaad, M-Pesa…)'], ['bank', 'Bangi'], ['hawala', 'Xawaalad'], ['online', 'Online / kaar'], ['other', 'Kale']];
 
@@ -101,7 +108,8 @@ function editCountry(c, ctx) {
         fld('Qofka xiriirka', x.contact_name),
         h('div', { class: 'two' }, fld('Taleefan', x.phone), fld('WhatsApp', x.whatsapp)),
         h('div', { class: 'two' }, fld('Iimayl', x.email), fld('Cinwaanka', x.address))),
-      group('Hababka lacag-bixinta', 'Waxa ka muuqda bogga “Taageer” ee dalkan. Haddii aadan midna gelin, kuwa xafiiska dhexe ayaa muuqda.',
+      group('Hababka lacag-bixinta', 'Waxa ka muuqda bogga “Taageer” ee dalkan. Haddii aadan midna gelin, kuwa xafiiska dhexe ayaa muuqda. Isbeddel kasta wuxuu u baahan yahay ansixinta maamule labaad; ilaa markaas dadweynuhu waxay arkaan kuwa hadda jira.',
+        waitingLine(c.code),
         list, h('div', {}, btn('Ku dar hab', 'sec', () => add({}), { sm: true, icon: 'plus' })),
         fld('Qoraal ku saabsan lacag-bixinta', x.payment_note))),
     async onSubmit() {
@@ -112,7 +120,7 @@ function editCountry(c, ctx) {
       const email = x.email.value.trim();
       if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Iimaylku sax ma aha.');
       const patch = Object.fromEntries(Object.entries(x).map(([k, el]) => [k, el.value.trim() || null]));
-      patch.payment_methods = methods.map((m) => Object.fromEntries(Object.entries(m).filter(([, v]) => v != null && v !== '')));
+      const newMethods = methods.map((m) => Object.fromEntries(Object.entries(m).filter(([, v]) => v != null && v !== '')));
       if (head) {
         if (head.name.value.trim().length < 2 || head.name_en.value.trim().length < 2) throw new Error('Geli magaca dalka labada luqadood.');
         if (!/^[0-9]{1,4}$/.test(head.dial_code.value.trim())) throw new Error('Lambarka dalku waa 1–4 lambar (tusaale 254).');
@@ -120,7 +128,8 @@ function editCountry(c, ctx) {
           sort: Number(head.sort.value || 100), is_active: head.is_active.querySelector('input').checked });
       }
       await write(supabase.from('countries').update(patch).eq('code', c.code));
-      toast(`${c.name}: waa la kaydiyay`);
+      // the payment methods go to a second administrator (the database says if nothing changed)
+      if ((await requestPayChange(c.code, { payment_methods: newMethods })) === 'same') toast(`${c.name}: waa la kaydiyay`);
       await ctx.refresh();
     },
   });

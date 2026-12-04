@@ -117,6 +117,7 @@ From the Supabase security advisor and a review of the live site:
 
 - **Browser security headers** on every page (`vercel.json`):
   - a Content-Security-Policy: `script-src 'self'`. Scripts come from this site only: no CDN and no inline scripts. The two third-party libraries, supabase-js and a QR code generator, are served from `js/vendor`, with their source and checksums in its README.
+  - Fonts and styles come from this site too: `font-src 'self'`, and `style-src 'self'` plus inline styles, which the pages use for layout. IBM Plex and Spectral are in `assets/fonts`, with their OFL licences. A visit sends nothing to Google or any CDN: the only other host a page talks to is Supabase.
   - `frame-ancestors none` and `X-Frame-Options: DENY`, so no other site can embed the portal (clickjacking).
   - `nosniff`, a strict Referrer-Policy and a Permissions-Policy.
   - `noindex` on the portal, sign-in and receipt pages.

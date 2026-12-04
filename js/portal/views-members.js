@@ -86,7 +86,7 @@ export function members(ctx) {
     h('b', { text: 'Dooro ololaha xubinnimada' }),
     h('span', { text: 'Lacagta xubinnimadu waa inay gasho olole (sanduuq). Abuur olole sida "Xubinnimada bishii" (waxaad ka dhigi kartaa mid aan la daabicin), kadibna halkan ku dooro.' }),
     can.hqAdmin() && store.campaigns.length ? (() => {
-      const pick = sel([['', '— Dooro —'], ...store.campaigns.map((c) => [c.id, c.title])], '', { style: 'max-width:320px' });
+      const pick = sel([['', '— Dooro —'], ...store.campaigns.map((c) => [c.id, c.title])], '', { style: 'max-width:320px', 'aria-label': 'Ololaha xubinnimada' });
       return h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, pick, btn('Kaydi', 'pri', async () => {
         if (!pick.value) return toast('Dooro olole');
         try { await write(supabase.from('org_settings').update({ dues_campaign_id: pick.value, updated_at: new Date().toISOString(), updated_by: me.profile.id }).eq('id', 1)); toast('Waa la kaydiyay'); await ctx.refresh(); }

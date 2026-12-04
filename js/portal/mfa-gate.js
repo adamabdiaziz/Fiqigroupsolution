@@ -40,7 +40,7 @@ async function enrolScreen(profile) {
   const card = h('main', { class: 'gate' },
     h('div', { class: 'gate-card' },
       h('div', { class: 'gate-top' },
-        h('img', { src: 'assets/img/mark-wide.png', alt: '', width: 58, height: 36 }),
+        h('img', { src: 'assets/img/mark-wide-240.webp', alt: '', width: 58, height: 36 }),
         h('span', { class: 'gate-chip' }, icon('lock', 14), 'Tallaabo amni oo qasab ah')),
       h('h1', { text: `Ilaali akoonkaaga, ${profile.full_name.split(' ')[0]}` }),
       h('p', { class: 'gate-lead', text: `Sida ${role === 'maamule' ? 'maamule' : 'xisaabiye'}, waxaad maareysaa lacagta bulshada. Furaha oo keliya kuma filna: waxaad sidoo kale u baahan tahay kood ka yimaada telefoonkaaga. Waxay qaadanaysaa laba daqiiqo.` }),

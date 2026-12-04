@@ -222,7 +222,11 @@ async function load(quiet = false) {
     io.observe($('hrMap'));
   } catch (e) {
     console.error('[fiqi] horumarka', e);
-    if (!quiet) $('hrUpdated').textContent = 'Xogta lama soo dejin karin hadda — isku day mar kale.';
+    if (!quiet) {
+      $('hrUpdated').textContent = 'Xogta lama soo dejin karin hadda — isku day mar kale.';
+      $('hrKpis').replaceChildren(); // the loading placeholders go
+      $('hrPhase').replaceChildren(el('p', { className: 'hr-empty', textContent: 'Mashaariicda lama soo dejin karin hadda.' }));
+    }
   }
 }
 

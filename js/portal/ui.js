@@ -99,9 +99,12 @@ export const btn = (label, kind = 'sec', on, extra = {}) =>
 export const tag = (text, kind = 'mute') => h('span', { class: `tag t-${kind}`, text });
 
 export function fld(label, control, hint) {
-  if (!control.id) control.id = 'f' + Math.random().toString(36).slice(2, 9);
+  // the label names the field itself, also when the field sits inside a wrapper (a file picker with its preview)
+  const target = /^(INPUT|SELECT|TEXTAREA)$/.test(control.tagName) ? control
+    : control.querySelector?.('input:not([type=hidden]), select, textarea') || control;
+  if (!target.id) target.id = 'f' + Math.random().toString(36).slice(2, 9);
   return h('div', { class: 'fld' },
-    h('label', { for: control.id, text: label }),
+    h('label', { for: target.id, text: label }),
     control,
     hint ? h('span', { class: 'hint', text: hint }) : null);
 }

@@ -223,7 +223,7 @@ function quickAdd() {
     items.push(['Kharash', 'receipt', () => (store.campaigns.length ? M.expenseForm(null, ctx) : M.campaignForm(null, ctx))]);
     items.push(['Olole', 'flag', () => M.campaignForm(null, ctx)]);
   }
-  const search = h('button', { type: 'button', class: 'top-search', on: { click: openPalette }, 'aria-label': 'Raadi (Ctrl K)' },
+  const search = h('button', { type: 'button', class: 'top-search', on: { click: openPalette }, 'aria-keyshortcuts': 'Control+K' },
     icon('search', 15), h('span', { text: 'Raadi…' }), h('kbd', { text: 'Ctrl K' }));
   // Head office: narrow everything to one country. A branch: its name (the database shows it nothing else).
   const view = can.staff() ? viewPicker(() => ctx.refresh()) : null;

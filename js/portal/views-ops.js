@@ -283,7 +283,7 @@ export function beneficiaries(ctx) {
         h('div', { class: 'kpi' }, h('div', { class: 'kpi-k' }, h('i'), 'Tuulooyin'), h('div', { class: 'kpi-v', text: String(new Set(all.map((b) => b.village).filter(Boolean)).size) }), h('div', { class: 'kpi-s', text: 'Goobo kala duwan' }))),
       h('div', { class: 'bar' },
         searchBox('Magac, tuulo, degmo…', (e) => { f.q = e.target.value; ctx.rerenderSoft(); }),
-        sel([['', 'Olole kasta'], ...store.campaigns.map((c) => [c.id, c.title])], f.campaign, { class: 'sel', style: 'max-width:220px', on: { change: (e) => { f.campaign = e.target.value; ctx.rerender(); } } }),
+        sel([['', 'Olole kasta'], ...store.campaigns.map((c) => [c.id, c.title])], f.campaign, { class: 'sel', style: 'max-width:220px', 'aria-label': 'Shaandhee: olole', on: { change: (e) => { f.campaign = e.target.value; ctx.rerender(); } } }),
         h('span', { class: 'bar-count', text: `${list.length} qoys` })),
       h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
         h('thead', {}, h('tr', {}, h('th', { text: 'Magaca' }), h('th', { text: 'Goobta' }), h('th', { class: 'r', text: 'Qoyska' }),

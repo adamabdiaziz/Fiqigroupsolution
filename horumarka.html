@@ -45,6 +45,18 @@
   .hr-card p { margin: 0; color: var(--muted); font-size: 14px; }
   .hr-bar { height: 7px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
   .hr-bar i { display: block; height: 100%; background: var(--mint); border-radius: 4px; }
+  /* Placeholders with the shape of what loads, so nothing below jumps when the figures arrive. */
+  .hr-sk small, .hr-sk b, .hr-sk span { color: transparent; background: var(--surface-3); border-radius: 6px; width: 62%; }
+  .hr-sk b { width: 44%; } .hr-sk span { width: 72%; }
+  .hr-sk-card { min-height: 0; pointer-events: none; }
+  .hr-sk-card .hr-card-b { padding: 16px 18px 18px; display: grid; gap: 10px; }
+  .hr-sk-card .hr-card-b i { display: block; height: 14px; border-radius: 6px; background: var(--surface-3); }
+  .hr-sk-card .hr-card-b i:first-child { height: 20px; width: 70%; }
+  @media (max-width: 640px) { .hr-sk-card + .hr-sk-card { display: none; } }
+  .hr-phase-tabs { min-height: 44px; }
+  #hrChart:empty { min-height: 232px; } #hrCauses:empty { min-height: 160px; }
+  @media (prefers-reduced-motion: no-preference) { .hr-sk, .hr-sk-card { animation: hr-pulse 1.4s ease-in-out infinite alternate; } }
+  @keyframes hr-pulse { to { opacity: .55; } }
   .hr-empty { padding: 28px; border-radius: var(--r-lg); background: var(--surface-2); border: 1px dashed var(--line-2); color: var(--ink-2); text-align: center; }
 
   .hr-two { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
@@ -99,13 +111,13 @@
 
   <section aria-labelledby="hrKpiH">
     <h2 id="hrKpiH" class="sr-only">Tirooyinka guud</h2>
-    <div class="hr-kpis" id="hrKpis"></div>
+    <div class="hr-kpis" id="hrKpis"><div class="hr-kpi hr-sk" aria-hidden="true"><small>.</small><b>0</b><span>.</span></div><div class="hr-kpi hr-sk" aria-hidden="true"><small>.</small><b>0</b><span>.</span></div><div class="hr-kpi hr-sk" aria-hidden="true"><small>.</small><b>0</b><span>.</span></div><div class="hr-kpi hr-sk" aria-hidden="true"><small>.</small><b>0</b><span>.</span></div><div class="hr-kpi hr-sk" aria-hidden="true"><small>.</small><b>0</b><span>.</span></div><div class="hr-kpi hr-sk" aria-hidden="true"><small>.</small><b>0</b><span>.</span></div></div>
   </section>
 
   <section aria-labelledby="hrPhaseH">
     <h2 id="hrPhaseH">Mashaariicda</h2>
     <div class="hr-phase-tabs" role="tablist" aria-label="Marxaladda mashaariicda" id="hrTabs"></div>
-    <div id="hrPhase" role="tabpanel" aria-live="polite"></div>
+    <div id="hrPhase" role="tabpanel" aria-live="polite"><div class="hr-grid"><div class="hr-card hr-sk-card" aria-hidden="true"><div class="hr-card-img"></div><div class="hr-card-b"><i></i><i></i><i></i></div></div><div class="hr-card hr-sk-card" aria-hidden="true"><div class="hr-card-img"></div><div class="hr-card-b"><i></i><i></i><i></i></div></div><div class="hr-card hr-sk-card" aria-hidden="true"><div class="hr-card-img"></div><div class="hr-card-b"><i></i><i></i><i></i></div></div></div></div>
   </section>
 
   <section class="hr-two" aria-label="Lacagta">

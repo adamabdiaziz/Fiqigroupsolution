@@ -673,7 +673,7 @@ export function contributions(ctx) {
       f.status, (v) => { f.status = v; ctx.rerender(); }),
     searchBox('Magac, tixraac, taleefan…', (e) => { f.q = e.target.value; ctx.rerenderSoft(); }),
     campaignFilter(f.campaign, (v) => { f.campaign = v; ctx.rerender(); }),
-    sel([['', 'Sanduuq kasta'], ...FUNDS.map((x) => [x, FUND_LABEL[x]])], f.fund, { class: 'sel', on: { change: (e) => { f.fund = e.target.value; ctx.rerender(); } } }),
+    sel([['', 'Sanduuq kasta'], ...FUNDS.map((x) => [x, FUND_LABEL[x]])], f.fund, { class: 'sel', 'aria-label': 'Shaandhee: sanduuq', on: { change: (e) => { f.fund = e.target.value; ctx.rerender(); } } }),
     h('span', { class: 'bar-count', text: `${list.length} · ${money(sum(list.filter((c) => c.status === 'la helay')))}` }));
 
   return {
@@ -686,7 +686,7 @@ export function contributions(ctx) {
 
 function campaignFilter(value, onchange) {
   return sel([['', 'Olole kasta'], ...store.campaigns.map((c) => [c.id, c.title])], value,
-    { class: 'sel', style: 'max-width:220px', on: { change: (e) => onchange(e.target.value) } });
+    { class: 'sel', style: 'max-width:220px', 'aria-label': 'Shaandhee: olole', on: { change: (e) => onchange(e.target.value) } });
 }
 
 function contributionTable(list, ctx, { compact } = {}) {

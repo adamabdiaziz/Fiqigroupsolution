@@ -280,9 +280,11 @@
 
 body.nav-open { overflow: hidden; }
 
-/* Every page sits under the fixed header. */
-.has-chrome { padding-top: 74px; }
-@media (max-width: 420px) { .has-chrome { padding-top: 66px; } }
+/* Every page sits under the fixed header. The space is kept from the first paint (the header
+   itself arrives a moment later, from chrome.js): otherwise the whole page jumped down by the
+   header's height when it did (a layout shift on every page). */
+.has-chrome, body:has([data-site-header]) { padding-top: 74px; }
+@media (max-width: 420px) { .has-chrome, body:has([data-site-header]) { padding-top: 66px; } }
 
 /* ------------------------------------------------------------------ footer */
 
@@ -317,7 +319,9 @@ body.nav-open { overflow: hidden; }
 
 .sf-blurb { margin-top: 18px; font-size: 14.5px; line-height: 1.72; color: rgba(255,255,255,.72); max-width: 42ch; }
 
-.sf-col h5 {
+.sf-col h2 { /* a footer section title: h2 for the heading order, styled as a small label */
+  font-family: inherit;
+  line-height: 1.4;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: .12em;

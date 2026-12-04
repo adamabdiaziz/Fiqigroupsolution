@@ -15,8 +15,8 @@
   --app-line-2: #d9ddd6;
   --app-ink:    #17201b;
   --app-ink-2:  #45514a;
-  --app-mute:   #6d7871;
-  --app-faint:  #9aa49d;
+  --app-mute:   #5a655e;   /* ≥5.2:1 on every portal background */
+  --app-faint:  #616c65;   /* ≥4.68:1: it is used for small text (times, labels, empty states) */
   --app-hover:  #f0f2ee;
   --app-sel:    #e8efeb;
 }
@@ -559,7 +559,8 @@ kbd {
 }
 .qa-menu button:hover, .qa-menu button:focus-visible { background: var(--app-hover); outline: none; }
 .qa-menu svg { color: var(--mint); }
-@media (max-width: 700px) { .top-search { min-width: 0; } .top-search span, .top-search kbd { display: none; } }
+/* phones: an icon button; the word stays for screen readers (visually hidden, not display:none) */
+@media (max-width: 700px) { .top-search { min-width: 0; } .top-search kbd { display: none; } .top-search span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 
 /* ------------------------------------------------------- command palette */
 .pal-wrap {
@@ -622,6 +623,8 @@ kbd {
   font-size: 12px; font-weight: 600; outline: none; overflow: visible;
 }
 .seg-part span[hidden] { display: none; }
+/* a share on a mid-tone colour where neither ink nor white is readable: on a small white chip */
+.seg-part span.chip { background: #fff; color: #17201b; padding: 1px 6px; border-radius: 999px; line-height: 1.4; }
 .seg-thin .seg-part { padding: 0; }
 .seg-part:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--app-ink); }
 .viz-legend { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
@@ -741,7 +744,7 @@ kbd {
 
 /* Fiqi Group lockup in the portal */
 .side-brand b { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
-.side-brand b em { font-style: normal; font-weight: 500; color: #527f6e; }
+.side-brand b em { font-style: normal; font-weight: 500; color: #3f6b5c; }
 .side-brand img { border: 0; background: transparent; width: 40px; height: 40px; }
 .side-brand img { height: 34px; width: auto; }
 

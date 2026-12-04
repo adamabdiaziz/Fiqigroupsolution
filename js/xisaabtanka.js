@@ -7,7 +7,7 @@
  * from the public views (received gifts on published campaigns, approved
  * expenses), so the figures match the campaign pages to the cent.
  */
-import { supabase } from './supabase-client.js';
+import { supabase, fetchAll } from './supabase-client.js';
 import { money } from './auth.js';
 import { updatesFeed } from './updates-feed.js';
 import { mineFirst, onCountry } from './country.js';
@@ -137,13 +137,16 @@ async function statement() {
   const box = document.getElementById('statement');
   if (!box) return;
   try {
-    const [g, e] = await Promise.all([
-      supabase.from('contributions_public').select('amount, currency, fund, received_on').limit(20000),
-      supabase.from('expenses_public').select('amount, currency, fund, spent_on').limit(20000),
-    ]);
-    if (g.error) throw g.error;
-    if (e.error) throw e.error;
-    render(box, build(g.data || [], e.data || []));
+    // Sums by month, fund and currency from the database (ledger_public): exact however many
+    // gifts there are (one request used to stop at 1,000 rows), and a fraction of the data.
+    const { data, error } = await fetchAll(() => supabase.from('ledger_public')
+      .select('kind, month, fund, currency, amount')
+      .order('kind').order('month').order('fund').order('currency').order('campaign_id').order('zakat_category', { nullsFirst: true }));
+    if (error) throw error;
+    const rows = data || [];
+    render(box, build(
+      rows.filter((r) => r.kind === 'in').map((r) => ({ amount: r.amount, currency: r.currency, fund: r.fund, received_on: r.month })),
+      rows.filter((r) => r.kind === 'out').map((r) => ({ amount: r.amount, currency: r.currency, fund: r.fund, spent_on: r.month }))));
   } catch (err) {
     console.error('[fiqi] statement:', err);
     box.replaceChildren(el('div', { className: 'card2 xs-empty' }, el('p', { textContent: 'Xisaabta lama soo dejin karin hadda. Fadlan cusboonaysii boggan.' })));

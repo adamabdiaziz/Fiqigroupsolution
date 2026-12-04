@@ -52,6 +52,22 @@ export type Org = {
   card_payments_enabled?: boolean; card_payment_note?: string | null;
 };
 
+/**
+ * Every row of a query, a page at a time. The API returns at most 1,000 rows
+ * per request, so anything that adds rows up must read them all. `build`
+ * makes a fresh query each time, ordered to end on a unique column.
+ */
+type Page<T> = { range: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }> };
+export async function fetchAll<T>(build: () => Page<T>, page = 1000): Promise<{ data: T[] | null; error: { message: string } | null }> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += page) {
+    const { data, error } = await build().range(from, from + page - 1);
+    if (error) return { data: null, error };
+    rows.push(...(data || []));
+    if (!data || data.length < page) return { data: rows, error: null };
+  }
+}
+
 const must = <T,>(r: { data: T | null; error: { message: string } | null }): T => {
   if (r.error) throw new Error(r.error.message);
   return r.data as T;
@@ -102,10 +118,11 @@ export async function getSupportWords(limit = 30) {
   return must(await supabase.from('support_public').select('*').order('created_at', { ascending: false }).limit(limit)) as SupportWord[];
 }
 
-/** Every gift received in the last `weeks` weeks — just the amount and the day, for the community chart. */
+/** Gifts of the last `weeks` weeks by day (summed in the database, n = how many), for the community chart. */
 export async function getPulse(weeks = 8) {
   const since = new Date(Date.now() - weeks * 7 * 864e5).toISOString().slice(0, 10);
-  return must(await supabase.from('contributions_public').select('amount, received_on').gte('received_on', since).limit(5000)) as { amount: number; received_on: string }[];
+  const rows = must(await supabase.from('gifts_daily_public').select('day, amount, n').eq('currency', 'USD').gte('day', since)) as { day: string; amount: number; n: number }[];
+  return rows.map((r) => ({ amount: Number(r.amount), received_on: r.day, n: r.n }));
 }
 
 export async function getOrg() {
@@ -294,15 +311,19 @@ export async function getNotices(limit = 30) {
 
 /* ----------------------------------------------------- the open ledger */
 
-/** Every gift and every approved expense (amounts, funds, dates — no names), for the transparency charts. */
+/**
+ * Money in and out (no names), for the transparency charts: sums by month,
+ * fund, project and zakat category from the database (ledger_public), so
+ * they stay exact however many gifts there are. Each row says how many
+ * gifts or expenses it sums (n).
+ */
 export async function getLedger() {
-  const [gifts, spends] = await Promise.all([
-    supabase.from('contributions_public').select('amount, currency, fund, received_on, campaign_id').limit(20000),
-    supabase.from('expenses_public').select('amount, currency, fund, zakat_category, spent_on, campaign_id').limit(20000),
-  ]);
+  type Row = { kind: 'in' | 'out'; month: string; fund: string; currency: string; campaign_id: string; zakat_category: string | null; amount: number; n: number };
+  const rows = must(await fetchAll<Row>(() => supabase.from('ledger_public').select('*')
+    .order('kind').order('month').order('fund').order('currency').order('campaign_id').order('zakat_category', { nullsFirst: true })));
   return {
-    gifts: must(gifts) as { amount: number; currency: string; fund: string; received_on: string; campaign_id: string }[],
-    spends: must(spends) as { amount: number; currency: string; fund: string; zakat_category: string | null; spent_on: string; campaign_id: string }[],
+    gifts: rows.filter((r) => r.kind === 'in').map((r) => ({ amount: Number(r.amount), currency: r.currency, fund: r.fund, received_on: r.month, campaign_id: r.campaign_id, n: r.n })),
+    spends: rows.filter((r) => r.kind === 'out').map((r) => ({ amount: Number(r.amount), currency: r.currency, fund: r.fund, zakat_category: r.zakat_category, spent_on: r.month, campaign_id: r.campaign_id, n: r.n })),
   };
 }
 

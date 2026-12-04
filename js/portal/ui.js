@@ -214,7 +214,7 @@ export function dbMessage(error) {
   // Country branches: the database's own Somali sentences, and its branch rule.
   if (/laan kale|laantaada|maamulaha guud|dal kale looma|laan kale looma|maamulaha keliya ee guud/.test(m)) return m;
   if (m.includes('"branch scope') || m.includes('"head office')) return 'Tani waxay ka tirsan tahay laan (dal) kale ama xafiiska dhexe. Waxaad maamuli kartaa xogta laantaada oo keliya.';
-  if (m.includes('row-level security') || m.includes('42501')) return 'Ogolaanshahaagu kuma filna hawshan. Maamulayaasha iyo xisaabiyayaasha waa inay ku jiraan xaqiijinta labaad (2FA) — dib u soo gal adigoo isticmaalaya koodka.';
+  if (m.includes('row-level security') || m.includes('42501')) return 'Ogolaanshahaagu kuma filna hawshan. Maamulayaasha, xisaabiyayaasha iyo guddigu waa inay ku jiraan xaqiijinta labaad (2FA) — dib u soo gal adigoo isticmaalaya koodka.';
   if (m.includes('duplicate key') && m.includes('slug')) return 'Sumaddan olole kale ayaa haysta. Dooro mid kale.';
   if (m.includes('duplicate key') && m.includes('user_invites')) return 'Iimaylkan horay ayaa loo casuumay.';
   if (m.includes('user_invites_email_check')) return 'Iimaylku sax ma aha.';

@@ -74,8 +74,20 @@ The browser enforces nothing that matters:
 **A stolen password.**
 
 - Passwords must be 12+ characters (NIST-style, no composition rules).
-- TOTP 2FA is available in Dejinta → Amniga, and strongly recommended for `maamule` and `xisaabiye`.
+- Two-step sign-in (TOTP) is required for `maamule`, `xisaabiye` and `guddi`. The database refuses their changes without it (`mfa_ok()`). The portal walks them through setting it up; the app's staff area asks them to.
 - An admin can deactivate an account at once.
+
+**One administrator takes over another staff account** (to approve their own request as someone else).
+
+- A password link for a staff member (reset, or "invite" of an existing account) goes only to that person's email. It is never returned to the administrator who asked.
+- Removing a staff member's two-step sign-in needs a second administrator, when there is one (`role_requests`, kind `reset_2fa`). The person is emailed either way.
+
+**A staff member's phone is lost.**
+
+- The app keeps the sign-in in the phone's encrypted store (Android Keystore, iOS Keychain; `mobile/src/lib/session-store.ts`). It is kept out of Android backups, and on iOS it never leaves the device.
+- The staff area also asks for the phone's own lock (see below). "Sign out everywhere" ends the session from the portal.
+
+**A sign-in link is sent somewhere else.** The redirect allow-list holds only the site, its Vercel address and the app (`fiqigroup://`). There are no `localhost` or `exp://` entries.
 
 **Someone abuses "Bixi hadda" to spam PIN prompts at a stranger's phone.**
 `waafi-bixi` limits:
@@ -125,7 +137,7 @@ From the Supabase security advisor and a review of the live site:
 - **Trigger functions** are no longer callable over the API; only the database runs them.
 - **Flood guard** on the three public forms (contact: 20, wells: 15, elder invitations: 30 anonymous submissions per 10 minutes). Signed-in staff are never throttled.
 - **Indexes** on every foreign key the advisor flagged.
-- **Sign-ups are off** for every method. Google signs in only invited accounts.
+- **Sign-ups are open** (email or Google), with email confirmation. A new account is a member (`xubin`) who sees only their own records; staff roles are given only by administrators, and powerful ones need a second administrator.
 
 - **2FA is required** for administrators and treasurers. The database refuses their changes without the second factor.
 - **Closed months** can't be edited. Only an administrator can reopen one, and that is logged.

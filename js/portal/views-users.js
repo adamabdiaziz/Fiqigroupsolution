@@ -251,6 +251,7 @@ function detail(u, ctx) {
   if (!u.self && u.email) {
     access.push(action('Xiriir furo cusub', 'Hal-mar xiriir uu ku doorto furo cusub. Waa loo diraa iimaylkiisa, adna WhatsApp ayaad ugu diri kartaa.', 'Samee xiriir', 'sec', async () => {
       const r = await adminFn({ action: 'reset_link', user_id: u.id, send_email: true });
+      if (r.withheld) return staffLinkNotice(u.full_name, r.emailed);
       linkResult('Xiriirka furaha', `${u.full_name} wuxuu ku dooran karaa furo cusub.${r.emailed ? ' Xiriirka waxaa loo diray iimaylkiisa.' : ''}`, r.link, u.phone, u.full_name);
     }, 'lock'));
   }
@@ -278,7 +279,7 @@ function detail(u, ctx) {
       title: `Dib u deji laba-tallaabada ${u.full_name}?`,
       text: 'Hubi inuu runtii isaga yahay ka hor (wac ama la kulan). Qof sheeganaya inuu taleefan lumiyay waa habka ugu caansan ee akoon lagu xado.',
       submit: 'Dib u deji', ctx,
-      run: async () => { const r = await adminFn({ action: 'reset_2fa', user_id: u.id }); return `${r.removed} abka xaqiijinta waa laga saaray`; },
+      run: async () => { const r = await adminFn({ action: 'reset_2fa', user_id: u.id }); return r.pending ? 'Codsi ayaa loo diray maamule labaad — shaqaalaha laba-tallaabadooda waxaa dib u dejiya laba maamule' : `${r.removed} abka xaqiijinta waa laga saaray`; },
     }), 'refresh'));
   }
 
@@ -354,6 +355,18 @@ function remove(u, ctx) {
 
 /* ------------------------------------------------------------ invite */
 
+/** A staff member's password link went only to their own email (or couldn't): say so instead of showing a link. */
+function staffLinkNotice(name, emailed) {
+  openDrawer({
+    title: 'Xiriirka furaha', submit: 'Xir', hideSubmit: true, cancel: 'Dhammaatay', size: 'sm',
+    body: h('div', { style: 'display:grid;gap:14px' },
+      h('p', { class: 'note note-plain', text: emailed
+        ? `Xiriirka waxaa loo diray iimaylka ${name} oo keliya.`
+        : `Iimaylka portalka weli lama dejin, sidaas darteed xiriirka lama diri karo. ${name} ha isticmaalo “Ilowday furaha” bogga soo-galka.` }),
+      h('p', { class: 'note', text: 'Shaqaalaha (maamule, xisaabiye, guddi) xiriirkooda furaha cid kale lama siiyo: qofkii haysta wuxuu u soo geli karaa sidii iyaga, kana ansixin karaa wax uu isagu codsaday.' })),
+  });
+}
+
 function linkResult(title, intro, link, phone, name) {
   const text = `Asc ${name || ''}, waa kan xiriirkaaga portalka ${orgName()}. Fur oo dooro furahaaga: ${link}`;
   openDrawer({
@@ -384,6 +397,7 @@ function invite(ctx) {
       const r = await adminFn({ action: 'invite', email: email.value, full_name: name.value, role: role.value, branch: branch.value(), send_email: true });
       await loadAuth(ctx, true);
       await ctx.refresh();
+      if (r.withheld) { setTimeout(() => staffLinkNotice(name.value, r.emailed), 280); return; }
       setTimeout(() => linkResult('Xiriirka waa diyaar', (r.existed ? 'Akoonkan horay ayuu u jiray — doorka waa la cusboonaysiiyay, waxaana la sameeyay xiriir furaha.' : 'Akoonka waa la sameeyay.') + (r.pending ? ` Doorka ${ROLE[role.value].label} wuxuu sugayaa ansixinta maamule labaad — ilaa markaas waa Xubin.` : '') + (r.emailed ? ` Xiriirka waxaa loo diray ${email.value.trim()} — sidoo kale WhatsApp ugu dir haddii aad rabto.` : ' U dir xiriirkan si uu u doorto furihiisa.'), r.link, phone.value, name.value), 280);
     },
   });

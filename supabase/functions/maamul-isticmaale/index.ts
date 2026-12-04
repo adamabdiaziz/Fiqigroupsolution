@@ -14,13 +14,15 @@
  *       -> creates the account (or reuses it) with the role, returns a link
  *          that lets the person set their own password.
  *   { action: 'reset_link', user_id, redirect_to }
- *       -> returns a one-time link to choose a new password.
+ *       -> returns a one-time link to choose a new password. For staff the link is
+ *          only emailed to them, never returned: whoever holds it can sign in as them.
  *   { action: 'list' }                           -> every account, with sign-in facts
  *   { action: 'set_role', user_id, role }        -> change a role
  *   { action: 'set_active', user_id, active }    -> block / unblock (also blocks sign-in)
  *   { action: 'resend_confirm', user_id }        -> confirmation or invitation again
  *   { action: 'confirm_email', user_id }         -> mark the address as confirmed
- *   { action: 'reset_2fa', user_id }             -> remove authenticator apps (lost phone)
+ *   { action: 'reset_2fa', user_id }             -> remove authenticator apps (lost phone); for staff, a second
+ *                                                   administrator approves it (approve_role) when there is one
  *   { action: 'delete', user_id, confirm_email } -> delete the account; records are kept
  *   { action: 'set_branch', user_id, branch }    -> move someone to a country branch (null = head office)
  *   { action: 'sign_out', user_id }             -> end every session of that person ("sign out everywhere")
@@ -51,6 +53,8 @@ import { layout, mailConfig, mask, sendMail } from '../_shared/mail.ts';
 const ROLES = ['maamule', 'xisaabiye', 'guddi', 'xubin'];
 /** Roles that move money or manage people: granted only with a second administrator's approval. */
 const SENSITIVE = ['maamule', 'xisaabiye'];
+/** Staff approve money or people: anything that lets someone sign in as them goes to them, never to whoever asked. */
+const STAFF = ['maamule', 'xisaabiye', 'guddi'];
 
 // Only these sites may call the function from a browser.
 const ORIGINS = [
@@ -121,8 +125,9 @@ Deno.serve(async (req) => {
     return data ? code : undefined;
   };
   /** Another active administrator, other than the caller, who could approve a role for someone in this branch? */
-  const approverExists = async (branch: string | null) => {
+  const approverExists = async (branch: string | null, about?: string) => {
     let q = admin.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'maamule').eq('is_active', true).neq('id', caller.id);
+    if (about) q = q.neq('id', about);
     q = branch ? q.or(`branch.is.null,branch.eq.${branch}`) : q.is('branch', null);
     const { count } = await q;
     return (count ?? 0) > 0;
@@ -153,8 +158,8 @@ Deno.serve(async (req) => {
     });
 
   /** Email the link too, when asked and when SMTP is set. Never fails the call. */
-  const emailLink = async (kind: 'casuumaad' | 'furaha', to: string, name: string, link: string, role?: string) => {
-    if (!body.send_email || !mailConfig().ready) return false;
+  const emailLink = async (kind: 'casuumaad' | 'furaha', to: string, name: string, link: string, role?: string, force = false) => {
+    if ((!body.send_email && !force) || !mailConfig().ready) return false;
     const { data: row } = await admin.from('email_outbox').insert({ event: kind, detail: name }).select('id').single();
     const invite = kind === 'casuumaad';
     const { html, text } = layout({
@@ -171,6 +176,40 @@ Deno.serve(async (req) => {
     try {
       await sendMail({ to, subject: invite ? 'Casuumaad: portalka Fiqi Group' : 'Furo cusub — portalka Fiqi Group', html, text });
       await admin.from('email_outbox').update({ status: 'la diray', subject: invite ? 'Casuumaad' : 'Furo cusub', sent_to: mask(to), sent_at: new Date().toISOString(), attempts: 1 }).eq('id', row!.id);
+      return true;
+    } catch (e) {
+      await admin.from('email_outbox').update({ status: 'khalad', attempts: 1, error: String((e as Error).message || e).slice(0, 500) }).eq('id', row!.id);
+      return false;
+    }
+  };
+
+  /** Remove every authenticator app of a person; the number removed, or -1 if they couldn't be read. */
+  const clearTwoStep = async (userId: string) => {
+    const { data, error } = await admin.auth.admin.mfa.listFactors({ userId });
+    if (error) return -1;
+    let removed = 0;
+    for (const f of data.factors) {
+      const d = await admin.auth.admin.mfa.deleteFactor({ id: f.id, userId });
+      if (!d.error) removed++;
+    }
+    return removed;
+  };
+
+  /** Tell someone their two-step sign-in was removed: if they didn't ask, they know at once. Never fails the call. */
+  const tellTwoStepReset = async (to: string, name: string) => {
+    if (!mailConfig().ready) return false;
+    const { data: row } = await admin.from('email_outbox').insert({ event: 'akoon', detail: name }).select('id').single();
+    const { html, text } = layout({
+      tone: 'urgent', badge: 'Amniga', kicker: 'Akoonkaaga',
+      preheader: 'Laba-tallaabada akoonkaaga waa la dib u dejiyay',
+      title: 'Laba-tallaabada akoonkaaga waa la dib u dejiyay',
+      intro: `Asc ${name}. ${caller.full_name} ayaa ka saaray abka xaqiijinta (laba-tallaabada) ee akoonkaaga portalka Fiqi Group. Marka xigta ee aad soo gasho, mar kale ayaad dejin doontaa.`,
+      after: 'Haddii aadan adigu codsan, isla markiiba beddel furahaaga oo la xiriir maamulayaasha kale.',
+      why: 'Email-kan waxaa diray nidaamka portalka Fiqi Group: isbeddel kasta oo amniga akoonkaaga ah waa laguu sheegaa.',
+    });
+    try {
+      await sendMail({ to, subject: 'Amniga: laba-tallaabada akoonkaaga waa la dib u dejiyay', html, text });
+      await admin.from('email_outbox').update({ status: 'la diray', subject: 'Laba-tallaabo dib loo dejiyay', sent_to: mask(to), sent_at: new Date().toISOString(), attempts: 1 }).eq('id', row!.id);
       return true;
     } catch (e) {
       await admin.from('email_outbox').update({ status: 'khalad', attempts: 1, error: String((e as Error).message || e).slice(0, 500) }).eq('id', row!.id);
@@ -230,7 +269,9 @@ Deno.serve(async (req) => {
     });
     await log('casuumay', `${fullName} (${email}) → ${role} · ${branch ?? 'xafiiska dhexe'}`, userId);
 
-    const emailed = await emailLink('casuumaad', email, fullName, link.data.properties.action_link, role);
+    const staffAccount = existed && STAFF.includes(before?.role ?? '') && userId !== caller.id;
+    const emailed = await emailLink('casuumaad', email, fullName, link.data.properties.action_link, role, staffAccount);
+    if (staffAccount) return reply({ link: null, withheld: true, user_id: userId, existed, emailed, pending: needsSecond }, 200, origin);
     return reply({ link: link.data.properties.action_link, user_id: userId, existed, emailed, pending: needsSecond }, 200, origin);
   }
 
@@ -244,9 +285,11 @@ Deno.serve(async (req) => {
     const link = await admin.auth.admin.generateLink({ type: 'recovery', email: target.user.email, options: { redirectTo } });
     if (link.error) return reply({ error: 'Xiriirka lama samayn karin: ' + link.error.message }, 500, origin);
 
-    const { data: p } = await admin.from('profiles').select('full_name').eq('id', userId).maybeSingle();
-    await log('sameeyay xiriir furaha', p?.full_name || target.user.email, userId);
-    const emailed = await emailLink('furaha', target.user.email, p?.full_name || '', link.data.properties.action_link);
+    const { data: p } = await admin.from('profiles').select('full_name, role').eq('id', userId).maybeSingle();
+    const staffAccount = STAFF.includes(p?.role ?? '') && userId !== caller.id;
+    await log('sameeyay xiriir furaha', `${p?.full_name || target.user.email}${staffAccount ? ' (iimayl keliya)' : ''}`, userId);
+    const emailed = await emailLink('furaha', target.user.email, p?.full_name || '', link.data.properties.action_link, undefined, staffAccount);
+    if (staffAccount) return reply({ link: null, withheld: true, emailed }, 200, origin);
     return reply({ link: link.data.properties.action_link, emailed }, 200, origin);
   }
 
@@ -354,6 +397,20 @@ Deno.serve(async (req) => {
     const { data: p } = await admin.from('profiles').select('id, full_name, role, is_active, branch').eq('id', r.user_id).maybeSingle();
     if (!p) return reply({ error: 'Isticmaalaha lama helin.' }, 404, origin);
     const now = new Date().toISOString();
+    if (r.kind === 'reset_2fa') {
+      if (body.action === 'decline_role') {
+        await admin.from('role_requests').update({ status: 'la diiday', decided_by: caller.id, decided_at: now, note: String(body.note || '').slice(0, 300) || null }).eq('id', id);
+        await log('diiday dib u dejin laba-tallaabo', p.full_name, r.user_id);
+        return reply({ ok: true }, 200, origin);
+      }
+      const removed = await clearTwoStep(r.user_id);
+      if (removed < 0) return reply({ error: 'Lama akhrin karin abka xaqiijinta.' }, 500, origin);
+      await admin.from('role_requests').update({ status: 'la ansixiyay', decided_by: caller.id, decided_at: now }).eq('id', id);
+      await log('ansixiyay dib u dejin laba-tallaabo', `${p.full_name} (${removed})`, r.user_id);
+      const { data: u } = await admin.auth.admin.getUserById(r.user_id);
+      if (u?.user?.email) await tellTwoStepReset(u.user.email, p.full_name);
+      return reply({ ok: true, removed }, 200, origin);
+    }
     if (body.action === 'decline_role') {
       await admin.from('role_requests').update({ status: 'la diiday', decided_by: caller.id, decided_at: now, note: String(body.note || '').slice(0, 300) || null }).eq('id', id);
       await log('diiday codsi door', `${p.full_name} → ${r.role}`, r.user_id);
@@ -450,14 +507,22 @@ Deno.serve(async (req) => {
   if (body.action === 'reset_2fa') {
     const t = await getTarget();
     if (!t) return reply({ error: 'Isticmaalaha lama helin.' }, 404, origin);
-    const { data, error } = await admin.auth.admin.mfa.listFactors({ userId: targetId });
-    if (error) return reply({ error: 'Lama akhrin karin: ' + error.message }, 500, origin);
-    let removed = 0;
-    for (const f of data.factors) {
-      const d = await admin.auth.admin.mfa.deleteFactor({ id: f.id, userId: targetId });
-      if (!d.error) removed++;
+    // Staff: a second administrator decides, as with powerful roles (with nobody else to ask, it goes ahead).
+    const staffAccount = STAFF.includes(t.profile?.role ?? '') && targetId !== caller.id;
+    if (staffAccount && await approverExists(t.profile?.branch ?? null, targetId)) {
+      await admin.from('role_requests').update({ status: 'la joojiyay', decided_at: new Date().toISOString() })
+        .eq('user_id', targetId).eq('kind', 'reset_2fa').eq('status', 'sugaya');
+      const { error } = await admin.from('role_requests').insert({
+        user_id: targetId, role: t.profile!.role, branch: t.profile?.branch ?? null, requested_by: caller.id, kind: 'reset_2fa',
+      });
+      if (error) return reply({ error: 'Codsiga lama samayn karin: ' + error.message }, 500, origin);
+      await log('codsaday dib u dejin laba-tallaabo', `${t.name} (sugaya maamule labaad)`, targetId);
+      return reply({ ok: true, pending: true }, 200, origin);
     }
+    const removed = await clearTwoStep(targetId);
+    if (removed < 0) return reply({ error: 'Lama akhrin karin abka xaqiijinta.' }, 500, origin);
     await log('dib u dejiyay laba-tallaabada', `${t.name} (${removed})`, targetId);
+    await tellTwoStepReset(t.user.email, t.name);
     return reply({ ok: true, removed }, 200, origin);
   }
 

@@ -96,6 +96,12 @@
         {
           "faceIDPermission": "Fiqi Group wuxuu isticmaalaa Face ID si uu u furo qaybta shaqaalaha, si xogta dadka loo ilaaliyo."
         }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true
+        }
       ]
     ],
     "experiments": {

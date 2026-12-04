@@ -7,7 +7,7 @@
  */
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
-import { type Campaign } from './api';
+import { type Campaign, fetchAll } from './api';
 import { listThreads, subscribeChat, type Thread } from './chat';
 import { listenLive } from './live';
 import { useSession } from './session';
@@ -33,7 +33,8 @@ async function load(me: string): Promise<Desk> {
     supabase.from('support_messages').select('id, name, message, campaign_id, created_at').eq('status', 'sugaya').limit(50),
     supabase.from('fundraisers').select('id, display_name, title, story, campaign_id, created_at').eq('status', 'sugaya').limit(50),
     supabase.from('campaign_totals').select('*'),
-    supabase.from('contributions').select('amount, received_on').eq('status', 'la helay').gte('received_on', since.toISOString().slice(0, 10)).limit(5000),
+    // every gift of the six months, page by page (one request stops at 1,000)
+    fetchAll<{ amount: number; received_on: string }>(() => supabase.from('contributions').select('amount, received_on').eq('status', 'la helay').gte('received_on', since.toISOString().slice(0, 10)).order('id')),
     supabase.from('audit_log').select('id, at, actor_name, action, entity, summary').order('at', { ascending: false }).limit(12),
     supabase.from('profiles').select('id, full_name'),
     supabase.from('notices').select('id, kind, title, body, name, contact, created_at').eq('status', 'sugaya').limit(50),

@@ -109,7 +109,7 @@ export default function Home() {
 
         {/* the community at a glance (once there is any money to show) */}
         {loading ? <Skeleton h={190} r={Radius.xl} /> : data && (raised || data.pulse.length) ? (
-          <Pulse weeks={weekly(data.pulse, 8)} raised={raised} spent={spent} gifts={data.pulse.length} onMore={() => router.push('/xisaab')}
+          <Pulse weeks={weekly(data.pulse, 8)} raised={raised} spent={spent} gifts={data.pulse.reduce((s: number, r: { n?: number }) => s + (r.n ?? 1), 0)} onMore={() => router.push('/xisaab')}
             phases={impact?.projects} onProgress={() => router.push('/horumarka')}
             projects={camps.filter((c) => c.status === 'furan').length} done={data.updates.filter((u) => u.kind === 'dhammays').length} />
         ) : null}

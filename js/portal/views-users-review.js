@@ -174,20 +174,21 @@ export function roleRequestsPanel({ adminFn, ctx }) {
     const b = e.currentTarget; b.disabled = true;
     try {
       await adminFn({ action, request_id: r.id });
-      toast(action === 'approve_role' ? `${person(r.user_id)?.full_name || 'Qofka'} hadda waa ${ROLE[r.role].label}` : 'Codsiga waa la diiday');
+      const who = person(r.user_id)?.full_name || 'Qofka';
+      toast(action !== 'approve_role' ? 'Codsiga waa la diiday' : r.kind === 'reset_2fa' ? `Laba-tallaabada ${who} waa la dib u dejiyay` : `${who} hadda waa ${ROLE[r.role].label}`);
       await ctx.refresh();
     } catch (err) { toast(err.message); b.disabled = false; }
   };
   return h('div', { class: 'panel', style: 'margin-bottom:18px;border-color:var(--app-warn, #b7791f)' },
     h('div', { class: 'panel-h' }, h('div', {},
-      h('h2', {}, 'Codsiyada doorarka ', tag(String(open.length), 'warn')),
-      h('p', { text: 'Maamule iyo xisaabiye waxay maareeyaan lacag iyo dad — waxaa bixiya laba maamule: mid codsada, mid kale oo ansixiya.' }))),
+      h('h2', {}, 'Codsiyada sugaya maamule labaad ', tag(String(open.length), 'warn')),
+      h('p', { text: 'Doorarka maamule iyo xisaabiye, iyo dib u dejinta laba-tallaabada shaqaalaha — waxaa go’aamiya laba maamule: mid codsada, mid kale oo ansixiya.' }))),
     h('div', { class: 'panel-b' }, open.map((r) => {
       const mine = r.requested_by === me.profile?.id;
       return h('div', { class: 'todo' },
         h('span', { class: 'todo-n', text: ago(r.created_at) }),
         h('span', { style: 'flex:1' },
-          h('b', { text: `${person(r.user_id)?.full_name || '—'} → ${ROLE[r.role].label}` }),
+          h('b', { text: r.kind === 'reset_2fa' ? `${person(r.user_id)?.full_name || '—'} — dib u dejinta laba-tallaabada` : `${person(r.user_id)?.full_name || '—'} → ${ROLE[r.role].label}` }),
           h('small', { text: `Waxaa codsaday ${person(r.requested_by)?.full_name || '—'}${r.branch ? ` · ${countryName(r.branch)}` : ''}${mine ? ' · adiga — maamule kale ayaa go’aaminaya' : ''}` })),
         mine ? null : btn('Ansixi', 'ok', decide(r, 'approve_role'), { sm: true, icon: 'check' }),
         mine ? null : btn('Diid', 'bad', decide(r, 'decline_role'), { sm: true, icon: 'x' }));

@@ -85,8 +85,8 @@ export default function Ledger() {
       </View>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        <Kpi n={moneyShort(raised)} l={tr('La helay', 'Raised')} sub={`${gifts.length} ${tr('tabaruc', 'gifts')}`} />
-        <Kpi n={moneyShort(spent)} l={tr('La bixiyay', 'Spent')} sub={`${spends.length} ${tr('kharash', 'expenses')}`} />
+        <Kpi n={moneyShort(raised)} l={tr('La helay', 'Raised')} sub={`${gifts.reduce((s, g) => s + (g.n ?? 1), 0)} ${tr('tabaruc', 'gifts')}`} />
+        <Kpi n={moneyShort(spent)} l={tr('La bixiyay', 'Spent')} sub={`${spends.reduce((s, x) => s + (x.n ?? 1), 0)} ${tr('kharash', 'expenses')}`} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16, borderRadius: Radius.xl, backgroundColor: t.surface2 }}>
         <Ring pct={used} size={72} stroke={7} />

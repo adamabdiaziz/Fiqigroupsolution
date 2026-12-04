@@ -160,6 +160,9 @@ function render() {
   closeSide();
 }
 
+/** A table that couldn't be read makes the totals built on it wrong: say so. */
+const INCOMPLETE = 'Xogta qaar lama soo dejin karin — tirooyinka qaar ma dhammaystirna. Cusboonaysii bogga.';
+
 /* ---------------------------------------------------------- live updates */
 
 const openedAt = new Date().toISOString();
@@ -206,6 +209,7 @@ function goLive() {
     const keys = [...new Set([...changed].flatMap((a) => AREA_KEYS[a] || []))];
     const before = { gifts: ids(store.contributions), cases: ids(store.cases), msgs: ids(store.messages) };
     await loadAll(keys);
+    if (store.incomplete) toast(INCOMPLETE);
     renderNav(current);
     arrivals(before);
     if (quietMoment()) ctx.rerenderSoft();
@@ -375,9 +379,10 @@ function deny(title, text) {
 
   try {
     await loadAll();
+    if (store.incomplete) toast(INCOMPLETE);
   } catch (e) {
     console.error(e);
-    toast('Xogta qaar lama soo dejin karin');
+    toast(INCOMPLETE);
   }
   // After loading: the branch's name and the country filter need the list of countries.
   document.getElementById('meRole').textContent = [ROLE[profile.role]?.label || profile.role, branchLine()].filter(Boolean).join(' · ');
@@ -385,9 +390,10 @@ function deny(title, text) {
   render();
   goLive();
 
-  // Keep badges honest if the tab is left open.
+  // A full reload now and then, in case a live update was missed (live
+  // updates already refresh what changes within seconds).
   setInterval(async () => {
     if (document.hidden || document.getElementById('drawer').classList.contains('on')) return;
     try { await loadAll(); renderNav(current); } catch { /* offline; try again next tick */ }
-  }, 90_000);
+  }, 10 * 60_000);
 })();

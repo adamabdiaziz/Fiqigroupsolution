@@ -20,6 +20,23 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   global: { headers: { 'x-application-name': 'fiqi-xirsi-web' } },
 });
 
+/**
+ * Every row of a query, a page at a time. The API returns at most 1,000
+ * rows per request, so one request quietly stops there; anything that adds
+ * rows up (totals, reports, counts) must read them all. `build` makes a
+ * fresh query each time; its order must end on a unique column, or pages
+ * could overlap. Resolves like a single query: { data, error }.
+ */
+export async function fetchAll(build, page = 1000) {
+  const rows = [];
+  for (let from = 0; ; from += page) {
+    const { data, error } = await build().range(from, from + page - 1);
+    if (error) return { data: null, error };
+    rows.push(...(data || []));
+    if (!data || data.length < page) return { data: rows, error: null };
+  }
+}
+
 /** Somali-language message for an error we can't do anything about. */
 export const GENERIC_ERROR =
   'Waan ka xumahay — khalad baa dhacay. Fadlan isku day mar kale ama noo soo dir iimayl.';

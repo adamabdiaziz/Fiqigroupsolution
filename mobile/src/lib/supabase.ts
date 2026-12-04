@@ -1,17 +1,18 @@
 /**
- * Supabase client, set up as the Expo guide recommends: sessions persist in
- * expo-sqlite's localStorage, and token refresh pauses in the background.
+ * Supabase client, set up as the Expo guide recommends: the session is kept in
+ * the phone's encrypted store (lib/session-store.ts), and token refresh
+ * pauses in the background.
  */
 import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
-import { authStorage } from './storage';
+import { sessionStorage } from './session-store';
 import { tr } from '@/lib/i18n';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
-    storage: authStorage,
+    storage: sessionStorage,
     storageKey: 'fiqi-group-app-auth',
     autoRefreshToken: true,
     persistSession: true,

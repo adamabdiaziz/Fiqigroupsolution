@@ -10,6 +10,7 @@ import { callsAvailable, setupCalls, watchIncoming } from '@/lib/calls';
 import { CountryProvider, useCountry } from '@/lib/country';
 import { LangKey, LangProvider, tr } from '@/lib/i18n';
 import { getPref } from '@/lib/prefs';
+import { installErrorReporting, setScreen } from '@/lib/report-errors';
 import { NotificationRouter, PushAccountSync, setupNotifications } from '@/lib/push';
 import { can, SessionProvider, useSession } from '@/lib/session';
 import { StaffLock } from '@/lib/staff-lock';
@@ -68,10 +69,15 @@ function IncomingCalls() {
   return null;
 }
 
+installErrorReporting();
+
 export default function RootLayout() {
   const t = Colors.light;
   // The phone's own font: nothing to load before showing the app.
   useEffect(() => { SplashScreen.hideAsync().catch(() => {}); }, []);
+  // Which screen an error happened on (the route pattern, never its values).
+  const segments = useSegments();
+  useEffect(() => { setScreen(segments.join('/')); }, [segments]);
 
   const nav = DefaultTheme;
   return (

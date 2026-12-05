@@ -70,6 +70,7 @@ export default function Me() {
 
       <Group title={tr('Deeqdayda', 'My giving')}>
         <Row first icon="sparkle" title={tr('Saamaynta deeqdayda', 'My impact')} to="/saamayn" />
+        <Row icon="report" title={tr('Bayaanka deeqaha', 'Giving statement')} value={String(new Date().getFullYear())} to="/bayaan" />
         <Row icon="calendar" title={tr('Qorshaha deeqda', 'Giving plan')} value={planLabel} to="/qorshe" />
         <Row icon="sparkle" title={tr('Tobanka habeen · Dul Xijja', 'Ten nights · Dhul Hijjah')} to="/tobanka" />
         <Row icon="heart" title={tr('Qurbaanka', 'Qurbani')} to="/qurbaan" />

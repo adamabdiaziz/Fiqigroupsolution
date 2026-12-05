@@ -82,6 +82,7 @@ read the tables and still expose only what they select.
 | `ololeyaasha.html` | `campaign_totals`, `fund_totals`, approved `expenses` | Every published campaign and its fund split | Draft campaigns, pending or rejected expenses |
 | `olole.html?olole=…` | `campaign_totals`, `contributions_public`, `expenses_public`, `fund_totals`, `campaign_updates_public`, `campaign_matches_public`, `org_settings` | Raised vs goal, donor names (or "Qof qarsoodi ah"), amounts, approved expenses with the **approver's name**, a "Wararka" timeline of updates, a live "every gift doubled" matching banner, 25/50/75% milestones, the three latest supporters, and a printable A4 poster with a QR code | Donor phone numbers, payment references, notes, beneficiaries |
 | `rasiid.html?r=…` | `receipt(token)` RPC | One receipt, found only by its unguessable token | Anonymous donor's name, all but the last 4 characters of the reference |
+| `bayaan.html?sannad=YYYY` | `donor_statement()` RPC (§4g) | A donor's gifts for the year: receipt numbers, totals per currency, by fund, Zakat. Built from their account, the receipts their browser kept, or (staff) their phone number after the `#` | Other donors' gifts; anonymous names from receipt links; the full phone number |
 | `caawimaad.html` | `submit_help_request`, `help_status` | A form to ask for help and a status check by reference | Everything about other requests |
 | `warbixin.html?sannad=YYYY` | Staff only (RLS) | The annual financial report: A4, print or PDF, with fund statement, monthly figures, zakat by category, approvals, reconciliation, community services and signature lines | — |
 | `taageer.html`, footer | `org_settings`, published zakat-eligible `campaigns` | Payment numbers the admin entered; a zakat calculator (nisab from Dejinta, or the visitor's gold price) linking to zakat-eligible campaigns with the amount prefilled | Nothing typed into the calculator leaves the browser |
@@ -385,6 +386,40 @@ strips emails, phone numbers, sign-in tokens and query strings; the page or scre
 kept, not who was using it. At most 300 distinct rows a day are added; after that only
 known errors are counted. Head office administrators read it in Dejinta → Nidaamka. No
 outside service is involved. Tests: `jobs.test.mjs`.
+
+## 4g. Donor statements
+
+A donor's gifts for one calendar year on one page. It lists every received gift with its
+receipt number, then totals per currency (USD and SOS are never added together), the
+split by fund, and the Zakat part. It is built by `donor_statement(year, tokens, phone)`
+(migration `20261220090000`), which returns JSON. There are three ways in:
+
+| Who | How | What they get |
+|---|---|---|
+| A signed-in donor | their session | gifts recorded to their account (`profile_id`), the same rows the contributions policy already shows them |
+| Anyone with receipt links | the receipt tokens their browser or phone kept, at most 200 | the gifts behind those receipts, which the links already open one by one. An anonymous gift's name stays hidden, as on its receipt. |
+| `xisaabiye` / `maamule` | a donor's phone number | that number's gifts, matched on the last nine digits so `+252 61…` and `061…` agree. A branch sees only its own. Each lookup goes in the audit log, with only the last four digits. |
+
+The name at the top is the account's name when every gift is the caller's own. Otherwise
+it is the name the gifts were recorded under, and only if they all agree. When they don't,
+each line shows its own name, so one person's name never heads someone else's gifts.
+
+Where it appears:
+
+- **Website:** `bayaan.html?sannad=YYYY`, an A4 sheet to print or save as PDF, in Somali
+  with English underneath.
+  - The site remembers receipt tokens in the browser (`js/my-receipts.js`) when someone
+    gives or opens a receipt. A staff member opening a donor's receipt doesn't count.
+  - The receipt page links to the year's statement.
+  - For staff, the phone number goes after the `#` (`bayaan.html?sannad=2026#tel=…`), so
+    it never reaches the server or its logs. The treasurer's copy has signature and stamp
+    lines.
+- **Portal:** Tabaruca → **Bayaan** (look a donor up by phone). Each receipt drawer also
+  has that donor's statement for the year. Members get **Bayaankayga**.
+- **App:** Akoonkayga → Deeqdayda → *Bayaanka deeqaha*, and a card on Saamaynta. "Wadaag
+  PDF" makes the same bilingual document with `expo-print` and opens the share sheet.
+
+Tests: `statement.test.mjs`.
 
 ## 5. Files
 

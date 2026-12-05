@@ -132,6 +132,7 @@ function AppStack() {
       <Stack.Screen name="dalka" options={{ title: tr('Dalkaaga', 'Your country'), presentation: 'modal' }} />
       <Stack.Screen name="sheeko" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
       <Stack.Screen name="saamayn" options={{ title: tr('Saamaynta', 'Impact') }} />
+      <Stack.Screen name="bayaan" options={{ title: tr('Bayaanka deeqaha', 'Giving statement') }} />
       <Stack.Screen name="ogeysiisyada" options={{ title: tr('Ogeysiisyada', 'Notifications') }} />
       <Stack.Screen name="munaasabado" options={{ title: tr('Munaasabadaha', 'Events') }} />
       <Stack.Screen name="munaasabad/[id]" options={{ title: '' }} />

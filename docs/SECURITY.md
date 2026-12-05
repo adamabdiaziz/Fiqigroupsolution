@@ -160,6 +160,8 @@ From the Supabase security advisor and a review of the live site:
 
 **Error reports.** The site, portal and app report script errors to our own table (`client_errors`), not to an outside service. Anyone can add a report, as with the public forms, so the function strips emails, phone numbers, tokens and query strings, caps the size of each report and of the day's new rows, and keeps rows for 60 days. Only head office administrators can read them.
 
+**Donor statements.** `donor_statement()` shows a signed-in donor only their own gifts. With receipt tokens it shows only what those receipts already show, and an anonymous gift's name stays hidden. Looking a donor up by phone number is limited to treasurers and administrators, scoped to their branch, and written to the audit log with only the last four digits. The website carries that number after the `#`, so it never reaches the server's logs. A statement never puts one name over gifts recorded under different names. Browsers keep receipt tokens for the statement, but staff browsers don't, and the page has a button to forget them on a shared computer.
+
 ## Checklist before going live with online payments
 
 - [ ] Sandbox keys in Supabase secrets; webhook registered; one sandbox payment approved, one declined, one reversed. Each showed correctly in the portal and on the public page.

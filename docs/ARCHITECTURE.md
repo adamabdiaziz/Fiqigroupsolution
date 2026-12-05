@@ -373,7 +373,9 @@ allows no others. Tests: `payment.test.mjs`.
 |---|---|---|
 | `fiqi-retry-outbox` → `job_retry_outbox()` | every 10 minutes | If an email (fewer than 5 tries, under 3 days old) or a push (under a day old) is still waiting, ask `ogeysiis` to flush. Nothing waiting: no call. |
 | `fiqi-weekly-summary` → `job_weekly_summary()` | Saturday 05:00 (08:00 in Mogadishu) | Queue the `toddobaad` email once per ISO week. `ogeysiis` reads `week_summary()` and sends it to head office's `maamule`, `xisaabiye` and `guddi`. A week with nothing in it and nothing waiting sends nothing. Switch: Dejinta → Email. |
-| `fiqi-prune` → `job_prune()` | daily 00:30 | Delete error-log rows older than 60 days. |
+| `fiqi-prune` → `job_prune()` | daily 00:30 | Delete error-log rows older than 60 days, and contact records older than two years (§4h). |
+| `fiqi-dues-reminders` → `job_dues_reminders()` | 1st of the month, 06:00 (09:00 in Mogadishu) | App reminder to each active member with the app whose month isn't recorded as paid. Once a month each (§4h). |
+| `fiqi-pledge-reminders` → `job_pledge_reminders()` | daily 06:00 | App reminder for a pledge made while signed in, once, when it falls due (§4h). |
 
 The jobs are plain functions, so the tests call them directly, and an administrator can
 run one by hand in the SQL editor (`select public.job_retry_outbox();`). To see the
@@ -420,6 +422,67 @@ Where it appears:
   PDF" makes the same bilingual document with `expo-print` and opens the share sheet.
 
 Tests: `statement.test.mjs`.
+
+## 4h. Reminders, and who was contacted
+
+**The contact record.** `donor_contacts` (migration `20261221090000`) keeps one row for
+each receipt sent, reminder and thank-you, with who sent it and when. The portal's
+WhatsApp buttons write it through `log_contact(kind, contribution, member, phone,
+channel)`; the helpers are in `js/portal/contacts.js`.
+
+| Kind | What was sent | It needs |
+|---|---|---|
+| `rasiid` | the receipt link | a received gift |
+| `ballanqaad` | a pledge reminder | an open pledge |
+| `xubinnimo` | a dues reminder (for the current month) | a member |
+| `mahadsanid`, `war` | a thank-you; the latest news from the campaign they gave to | a phone number or a gift |
+
+How it behaves:
+
+- **Who can log:** only `xisaabiye` and `maamule`, signed in with 2FA, and only within
+  their branch. A double click counts as one contact.
+- **Who can read:** staff in that branch. The public and members see nothing.
+- **What counts as sent:** WhatsApp can't confirm a message went out, so pressing the
+  button counts. "Calaamadi" marks one sent another way, recorded with channel `kale`.
+- **App reminders:** the jobs below record their own rows, with channel `app`.
+- **Retention:** rows are deleted after two years by `job_prune()`.
+
+Where the portal uses it:
+
+- **Sugaya:** a new "Rasiidyo aan la dirin" list shows gifts recorded by hand in the
+  last 60 days whose receipt nobody has sent. Online donors are left out because they see
+  their receipt at once. Pledge reminders there show when they were last sent.
+- **Tabaruca:** a "Rasiid lama dirin" filter. Each row shows when its receipt went, and
+  the receipt drawer has "Calaamadi in la diray".
+- **Xubnaha:** each member shows when they were last reminded, including by the app.
+- **Bixiyayaasha:** a "Muddo aan bixin" filter lists donors with no gift for six months
+  or more. Each has a "War" button that sends the latest published news or proof from the
+  campaign they last gave to. The donor drawer logs thank-yous and pledge reminders.
+
+**WhatsApp links.** Every link now goes through `intlPhone()`, the same helper the help
+requests already used, so a number written `061…` opens as `252 61…`. Before this, the
+members, donors and receipt links used the digits as typed, and `wa.me` opened nothing
+for local numbers.
+
+**App reminders.** Two jobs queue push events. `_shared/push.ts` checks again at send
+time and skips the reminder if the month was paid or the pledge received in between.
+
+| Event | When | To | Opens |
+|---|---|---|---|
+| `xubinnimo` | 1st of the month | the member's phones | Aniga (dues) |
+| `ballanqaad` | the pledge's due date, catching up for 30 days | the donor's phones | the campaign |
+
+They can be switched off at two levels:
+
+- **Per phone:** a fifth switch, `xasuusin`, added to `push_clean_prefs`. Older apps that
+  don't know it leave it on.
+- **Organisation-wide:** head office can stop both jobs in Dejinta → Nidaamka, which sets
+  `org_settings.notify.xasuusin`. Saving the Email settings keeps that key.
+
+Members can't pay dues inside the app, so the dues reminder only reminds them. The
+treasurer still records each payment.
+
+Tests: `reminders.test.mjs`.
 
 ## 5. Files
 

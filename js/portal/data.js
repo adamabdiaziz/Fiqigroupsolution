@@ -68,7 +68,7 @@ export const store = {
   profiles: [], invites: [], audit: [], messages: [], invitations: [],
   wells: [], intents: [], updates: [], members: [], matches: [], countries: [], events: [], rsvps: [], roleRequests: [],
   cases: [], accounts: [], transfers: [], checks: [], closed: [], fundraisers: [], support: [], polls: [], pollResults: [], notices: [], comments: [], fundraiserPosts: [], outbox: [], clientErrors: [], volunteers: [], followers: [], notes: [],
-  payChanges: [],
+  payChanges: [], contacts: [],
   settings: null, loadedAt: null,
 };
 
@@ -100,6 +100,8 @@ export async function loadAll(only = null) {
     members: () => q(supabase.from('members').select('*').order('full_name')),
   };
   if (staff) {
+    // Who was contacted (receipts sent, reminders, thank-yous): the last two years, newest first.
+    jobs.contacts = () => qAll(() => supabase.from('donor_contacts').select('*').order('at', { ascending: false }).order('id'));
     jobs.beneficiaries = () => qAll(() => supabase.from('beneficiaries').select('*').order('created_at', { ascending: false }).order('id'));
     jobs.profiles = () => q(supabase.from('profiles').select('id, full_name, phone, role, is_active, created_at, branch').order('full_name'));
     jobs.audit = () => q(supabase.from('audit_log').select('*').order('at', { ascending: false }).limit(400));
@@ -150,7 +152,7 @@ export async function loadAll(only = null) {
  */
 export const AREA_KEYS = {
   campaigns: ['campaigns', 'audit'],
-  money: ['contributions', 'expenses', 'matches', 'audit'],
+  money: ['contributions', 'expenses', 'matches', 'contacts', 'audit'],
   updates: ['updates', 'comments', 'audit'],
   events: ['events', 'rsvps', 'audit'],
   community: ['fundraisers', 'support', 'polls', 'pollResults', 'notices', 'fundraiserPosts', 'audit'],

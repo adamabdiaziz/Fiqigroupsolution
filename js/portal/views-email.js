@@ -126,7 +126,8 @@ export function emailSettings(ctx) {
       if (bad.length) return toast(`Iimayl khaldan: ${bad.join(', ')}`);
       b.disabled = true;
       try {
-        const notify = Object.fromEntries(Object.entries(boxes).map(([k, el]) => [k, el.checked]));
+        // Keep switches that live elsewhere (the app reminders in Nidaamka).
+        const notify = { ...(store.settings?.notify || {}), ...Object.fromEntries(Object.entries(boxes).map(([k, el]) => [k, el.checked])) };
         await write(supabase.from('org_settings').update({ notify, notify_extra: extra.value.trim() || null, updated_at: new Date().toISOString(), updated_by: me.profile.id }).eq('id', 1));
         saved.replaceChildren(icon('check', 15), ' Waa la kaydiyay'); setTimeout(() => saved.replaceChildren(), 3000);
         await ctx.refreshQuiet();
@@ -152,14 +153,34 @@ const SOURCE = { site: 'Bogga', portal: 'Portalka', app: 'App-ka' };
  * What runs on its own, and the errors people hit (public.client_errors): one row per
  * distinct error per day with how many times it happened. Head office administrators only.
  */
-export function systemPane() {
+export function systemPane(ctx) {
+  // The app reminders' switch (org_settings.notify.xasuusin, on unless turned off).
+  const remindOn = store.settings?.notify?.xasuusin !== false;
+  const remind = h('input', { type: 'checkbox', checked: remindOn, 'aria-label': 'Xasuusinta app-ka',
+    on: { change: async (e) => {
+      const el = e.currentTarget;
+      el.disabled = true;
+      try {
+        const notify = { ...(store.settings?.notify || {}), xasuusin: el.checked };
+        await write(supabase.from('org_settings').update({ notify, updated_at: new Date().toISOString(), updated_by: me.profile.id }).eq('id', 1));
+        if (store.settings) store.settings.notify = notify;
+        toast(el.checked ? 'Xasuusinta app-ka waa shidan tahay' : 'Xasuusinta app-ka waa la joojiyay');
+        await ctx?.refreshQuiet?.();
+      } catch (err) { el.checked = !el.checked; toast(err.message); }
+      finally { el.disabled = false; }
+    } } });
   const jobs = h('div', { class: 'setcard' },
     h('div', { class: 'fc-h' }, h('h2', { text: 'Shaqooyinka iskood u socda' }),
       h('p', { text: 'Database-ku wuxuu waqti go’an u qabtaa shaqooyinkan — qofna uma baahna inuu riixo.' })),
     h('div', { class: 'fc-b' }, h('div', { class: 'olist' },
       h('div', { class: 'olist-row', style: JOB_ROW }, h('b', { text: '10-kii daqiiqoba' }), h('span', { text: 'Email ama ogeysiis app oo aan gaarin ayaa mar kale la isku dayaa (ilaa 5 jeer).' })),
       h('div', { class: 'olist-row', style: JOB_ROW }, h('b', { text: 'Sabtida 08:00' }), h('span', { text: 'Warbixinta toddobaadka ayaa loo diraa maamulka xafiiska dhexe (Dejinta → Email si loo joojiyo).' })),
-      h('div', { class: 'olist-row', style: JOB_ROW }, h('b', { text: 'Maalin kasta' }), h('span', { text: 'Khaladaadka ka da’ weyn 60 maalmood waa la tirtiraa.' })))));
+      h('div', { class: 'olist-row', style: JOB_ROW }, h('b', { text: 'Bisha 1-deeda 09:00' }), h('span', { text: 'Xubnaha app-ka haysta ee aan bishan bixin waxaa loo diraa xasuusin xubinnimo — hal mar bishii.' })),
+      h('div', { class: 'olist-row', style: JOB_ROW }, h('b', { text: 'Maalin kasta 09:00' }), h('span', { text: 'Ballanqaad la sameeyay iyadoo la soo galay: hal xasuusin app ah marka waqtigiisu yimaado.' })),
+      h('div', { class: 'olist-row', style: JOB_ROW }, h('b', { text: 'Maalin kasta' }), h('span', { text: 'Khaladaadka ka da’ weyn 60 maalmood waa la tirtiraa; diiwaanka xiriirka (rasiidyada la diray, xasuusinta) ka da’ weyn laba sano.' }))),
+      h('label', { class: 'chk', style: 'margin-top:14px;display:flex;gap:10px;align-items:flex-start' }, remind,
+        h('span', {}, h('b', { text: 'Xasuusinta app-ka (xubinnimada iyo ballanqaadka)' }),
+          h('small', { style: 'display:block;color:var(--app-mute)', text: 'Marka la joojiyo, labada xasuusin ee kor ku xusan ma baxaan. Qof kasta wuxuu sidoo kale ka joojin karaa taleefankiisa.' })))));
 
   const rows = store.clientErrors || [];
   const list = rows.length

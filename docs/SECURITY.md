@@ -160,6 +160,8 @@ From the Supabase security advisor and a review of the live site:
 
 **Error reports.** The site, portal and app report script errors to our own table (`client_errors`), not to an outside service. Anyone can add a report, as with the public forms, so the function strips emails, phone numbers, tokens and query strings, caps the size of each report and of the day's new rows, and keeps rows for 60 days. Only head office administrators can read them.
 
+**Contact record and reminders.** `donor_contacts` records when a donor or member was sent a receipt, reminder or thank-you. It is written only by `log_contact()` (treasurers and administrators, with 2FA, in their branch) and by the reminder jobs. Staff read it within their branch; the public and members cannot. It stores the last nine digits of a phone number, not the message, and is deleted after two years. App reminders go only to the person's own signed-in phones and can be switched off on the phone or, for everyone, by head office.
+
 **Donor statements.** `donor_statement()` shows a signed-in donor only their own gifts. With receipt tokens it shows only what those receipts already show, and an anonymous gift's name stays hidden. Looking a donor up by phone number is limited to treasurers and administrators, scoped to their branch, and written to the audit log with only the last four digits. The website carries that number after the `#`, so it never reaches the server's logs. A statement never puts one name over gifts recorded under different names. Browsers keep receipt tokens for the statement, but staff browsers don't, and the page has a button to forget them on a shared computer.
 
 ## Checklist before going live with online payments
